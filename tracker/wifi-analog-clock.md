@@ -1,14 +1,11 @@
 # WiFi-synced analog clock (ESP32 retrofit of a quartz movement)
-**Status:** Backlog
+**Status:** Closed
 **Priority:** P3
 **Cost:** ?
 **Effort:** ?
 
-#### Open items
-- [ ] **Pramod:** open a spare movement and confirm the coil can be freed from its quartz chip and pulsed by hand - that one bench test decides the project
-
 **Why:** a wall clock that is simply always right, with no twice-a-year fiddling and no drift to correct by hand.
-**State:** idea only. **Feasibility: settled - it works, and it is a well-trodden build.** Several independent projects do exactly this ([ESPCLOCK](https://hackaday.io/project/16742-espclock), [jim11662418/ESP8266-WiFi-Analog-Clock](https://github.com/jim11662418/ESP8266-WiFi-Analog-Clock), [randseq.org's write-up](https://www.randseq.org/2016/10/hacking-analog-clock-to-sync-with-ntp_29.html)).
+**Outcome:** closed 2026-11-28 - not needed (user). Never built; the research below stays for reference. **Feasibility: settled - it works, and it is a well-trodden build.** Several independent projects do exactly this ([ESPCLOCK](https://hackaday.io/project/16742-espclock), [jim11662418/ESP8266-WiFi-Analog-Clock](https://github.com/jim11662418/ESP8266-WiFi-Analog-Clock), [randseq.org's write-up](https://www.randseq.org/2016/10/hacking-analog-clock-to-sync-with-ntp_29.html)).
 
 #### How it works
 It is simpler than it sounds. A cheap quartz movement drives its hands with a [Lavet-type stepping motor](https://en.wikipedia.org/wiki/Lavet-type_stepping_motor): one coil that gets an alternating-polarity pulse once a second. The retrofit is to cut the coil off the movement's own quartz chip and solder its two leads to an H-bridge driven by two ESP32 pins. Every pulse advances the second hand one step, so "set the clock" means "send the right number of pulses".
@@ -56,3 +53,4 @@ Then it verifies itself slowly: leave it a few days against a known-good clock, 
 
 #### Log
 - 2026-09-18: noted and researched; feasibility settled, radio-clock and readymade options checked.
+- 2026-11-28: closed - not needed (user).
