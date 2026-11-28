@@ -109,9 +109,13 @@ ch 10:                              [=========]   <- overlaps BOTH 6 and 11
   extender, Settings → Wireless → Extended Network, set WPA2-PSK / AES if the
   model offers it.
 
-- **LAN:** IP from the router (keep). **DHCP server: Auto** - it starts handing
-  out addresses itself when it thinks the router's DHCP is gone, which can
-  leave a phone "connected but broken". Should be **Off**.
+- **LAN:** static `192.168.1.7` set on the extender (2026-11-28): gateway
+  `192.168.1.1`, DNS `192.168.1.123`. Outside the router's DHCP pool
+  (`.8`-`.122`). It can't be pinned on the router: it shares one MAC with
+  every client behind it.
+- **DHCP server: Off** (confirmed 2026-11-28). On Auto it starts handing out
+  addresses itself when it thinks the router's DHCP is gone, which can leave
+  a phone "connected but broken".
 - **Admin password unknown** (2026-11-06): not on the label; Tether's change
   password needs the current one. Only a factory reset gets in.
 - **Clients look identical from xero:** the extender rewrites MACs, so every

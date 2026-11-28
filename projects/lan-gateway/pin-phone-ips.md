@@ -8,12 +8,12 @@ reserve IPs for devices behind it (`README.md`, "Known limits").
 
 ## 0. Router, once (http://192.168.1.1 -> LAN -> DHCP)
 
-- [ ] **IP range:** change `192.168.1.2 - 192.168.1.254` to
-      `192.168.1.2 - 192.168.1.199`. Leave the gateway (`192.168.1.123`) and
-      DNS (`192.168.1.123,192.168.1.124`) as they are. Save.
+- [x] **IP range:** done 2026-11-28 as `192.168.1.8 - 192.168.1.122`
+      (not the `.2 - .199` first planned here): `.123` and up are the fixed
+      devices, `.7` the extender. Gateway and DNS unchanged.
 
-`.200` and up are then never handed out by the router, so they are free for
-the manual addresses below.
+`.200` and up are never handed out by the router, so they are free for the
+manual addresses below.
 
 ## 1. Router WiFi (`dlink_pramod`) - stop the MAC changing
 
