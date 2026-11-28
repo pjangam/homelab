@@ -267,6 +267,58 @@ pi_spotifyd_problem_bool=false
 { [ "$pi_spotifyd_advertising" = false ] || [ "$pi_spotifyd_listed" = false ] || \
   [ "${pi_spotifyd_restarts_24h:--1}" -ge "$SPOTIFYD_RESTART_THRESHOLD" ]; } && pi_spotifyd_problem_bool=true
 
+# Audio MQTT bridges: white-noise-mqtt.py and volume-mqtt.py publish a
+# retained `<node>/available` "online" on connect, with a last will
+# "offline". Until 2026-11-28 nothing read those back, so a dead bridge
+# only showed as a greyed-out switch/slider in HA. Read straight from the
+# broker, so "missing" (never published, e.g. retained cleared) counts too.
+# whitenoise/ and volume/ are the wol Pi's (since 2026-09-24; xero's copies
+# are disabled), volume_xero/ is xero's own speaker bridge.
+# Same debounce as the Pi advertising check: the tile goes red on the first
+# bad run, the alert waits for a second (~15m), so a bridge restart or a
+# broker blip never pages. A broker that does not answer at all is "can't
+# tell" (the mosquitto container check covers it), not an alarm.
+AUDIO_BRIDGE_TOPICS=${AUDIO_BRIDGE_TOPICS:-"whitenoise/available|wol Pi|ssh pramod@192.168.1.124 'systemctl --user status white-noise-mqtt'
+volume/available|wol Pi|ssh pramod@192.168.1.124 'systemctl --user status volume-mqtt'
+volume_xero/available|xero|systemctl --user status volume-mqtt"}
+AUDIO_BRIDGE_FAIL_FILE="$HOME/.cache/healthcheck/audio-bridges-failing-since"
+mosq_sub() { docker exec mosquitto mosquitto_sub -h localhost -u "$MQTT_USERNAME" -P "$MQTT_PASSWORD" "$@" 2>/dev/null; }
+audio_bridges_problem_bool=false
+audio_bridges_bad=()
+audio_bridges_states="{}"
+if [ -n "$(mosq_sub -t '$SYS/broker/version' -C 1 -W 5)" ]; then
+  ab_topic_args=(); ab_n=0
+  while IFS='|' read -r ab_topic _; do
+    [ -n "$ab_topic" ] && { ab_topic_args+=(-t "$ab_topic"); ab_n=$((ab_n + 1)); }
+  done <<< "$AUDIO_BRIDGE_TOPICS"
+  ab_seen=$(mosq_sub -v --retained-only -C "$ab_n" -W 3 "${ab_topic_args[@]}")
+  ab_details=()
+  while IFS='|' read -r ab_topic ab_host ab_hint; do
+    [ -n "$ab_topic" ] || continue
+    ab_state=$(awk -v t="$ab_topic" '$1 == t { print $2 }' <<< "$ab_seen" | tail -1)
+    ab_state=${ab_state:-missing}
+    audio_bridges_states=$(jq -c --arg t "$ab_topic" --arg s "$ab_state" '. + {($t): $s}' <<< "$audio_bridges_states")
+    if [ "$ab_state" != online ]; then
+      audio_bridges_bad+=("${ab_topic%/available} ($ab_host)")
+      ab_details+=("  ${ab_topic} is ${ab_state}: $ab_hint")
+    fi
+  done <<< "$AUDIO_BRIDGE_TOPICS"
+  if [ ${#audio_bridges_bad[@]} -gt 0 ]; then
+    audio_bridges_problem_bool=true
+    mkdir -p "$(dirname "$AUDIO_BRIDGE_FAIL_FILE")"
+    if [ -f "$AUDIO_BRIDGE_FAIL_FILE" ]; then
+      ab_list=$(printf '%s, ' "${audio_bridges_bad[@]}"); ab_list=${ab_list%, }
+      problems+=("🔈 audio bridge offline: $ab_list (since $(date -d "@$(cat "$AUDIO_BRIDGE_FAIL_FILE")" '+%H:%M'))"$'\n'"  HA's white noise switch / volume slider there is unavailable"$'\n'"$(printf '%s\n' "${ab_details[@]}")")
+    else
+      date +%s > "$AUDIO_BRIDGE_FAIL_FILE"
+    fi
+  else
+    rm -f "$AUDIO_BRIDGE_FAIL_FILE"
+  fi
+else
+  rm -f "$AUDIO_BRIDGE_FAIL_FILE"
+fi
+
 # MirAIe AC: is the climate entity actually usable in HA? Nothing watched
 # this until 2026-09-11, when it broke twice in one evening from two
 # unrelated causes (the indoor unit going silent to the MirAIe cloud, then an
@@ -627,6 +679,8 @@ curl -fsS -m 10 --retry 3 "$HEALTHCHECK_PING_URL" -o /dev/null || true
     --argjson pi_spotifyd_advertising "$pi_spotifyd_advertising" \
     --argjson pi_spotifyd_listed "$pi_spotifyd_listed" \
     --arg pi_spotifyd_restarts_24h "${pi_spotifyd_restarts_24h:--1}" \
+    --argjson audio_bridges_problem "$audio_bridges_problem_bool" \
+    --argjson audio_bridges_states "$audio_bridges_states" \
     --argjson miraie_ac_ok "$miraie_ac_ok" \
     --arg miraie_ac_unavailable_minutes "${miraie_ac_unavailable_minutes:-}" \
     --arg miraie_ac_autofixes_24h "$miraie_ac_autofixes_24h" \
@@ -656,6 +710,8 @@ curl -fsS -m 10 --retry 3 "$HEALTHCHECK_PING_URL" -o /dev/null || true
       pi_spotifyd_advertising: $pi_spotifyd_advertising,
       pi_spotifyd_listed: $pi_spotifyd_listed,
       pi_spotifyd_restarts_24h: (if ($pi_spotifyd_restarts_24h|tonumber) < 0 then null else ($pi_spotifyd_restarts_24h|tonumber) end),
+      audio_bridges_problem: $audio_bridges_problem,
+      audio_bridges_states: $audio_bridges_states,
       miraie_ac_ok: $miraie_ac_ok,
       miraie_ac_unavailable_minutes: (if $miraie_ac_unavailable_minutes == "" then null else ($miraie_ac_unavailable_minutes|tonumber) end),
       miraie_ac_autofixes_24h: ($miraie_ac_autofixes_24h|tonumber),

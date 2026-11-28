@@ -74,6 +74,10 @@ BINARY_SENSORS = {
     # it, or its watchdogs keep restarting it. Added 2026-11-05 after it sat
     # disabled for two days with nothing on the board noticing.
     "pi_spotifyd": binary_sensor("pi_spotifyd", "Homelab Spotifyd (wol Pi)", "mdi:spotify"),
+    # The white noise and volume MQTT bridges (wol Pi, plus xero's own volume
+    # bridge): red when a retained `<node>/available` is offline or missing.
+    # One tile for all three; its attributes say which. Added 2026-11-28.
+    "audio_bridges": binary_sensor("audio_bridges", "Homelab Audio Bridges", "mdi:speaker-wireless"),
     # The AC entity being unusable in HA, whatever the cause. Deliberately
     # not a node-red/bridge tile: the bridge was green through both
     # 2026-09-11 outages while the entity was unusable for ~2h total.
@@ -151,6 +155,11 @@ def main():
             "listed_by_spotify": data.get("pi_spotifyd_listed"),
             "restarts_24h": data.get("pi_spotifyd_restarts_24h"),
         },
+    )
+    pub_binary(
+        "audio_bridges",
+        data.get("audio_bridges_problem", False),
+        data.get("audio_bridges_states", {}),
     )
     # device_class "problem": ON = problem, so invert - advertising is healthy.
     pub_binary(

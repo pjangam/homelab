@@ -9,7 +9,8 @@ What it checks: containers, systemd units, `systemd --user` linger (the gotcha
 that broke white noise), ZFS pool health, disk space, backup freshness, CPU and
 SSD temperature, TLS cert expiry
 ([`projects/certs-backup/check_certs.sh`](../certs-backup/README.md)) and
-whether each room's spoken voice-reply bridge is online (more than 15 min off alerts, [`projects/voice-assistant/`](../voice-assistant/README.md#spoken-replies-and-play-button-since-2026-11-18)), and
+whether each room's spoken voice-reply bridge is online (more than 15 min off alerts, [`projects/voice-assistant/`](../voice-assistant/README.md#spoken-replies-and-play-button-since-2026-11-18)),
+whether the white noise and volume MQTT bridges are online (retained `whitenoise/available`, `volume/available` on the wol Pi, `volume_xero/available` on xero, read from the broker; tile "Homelab Audio Bridges", alert after two runs offline or missing; since 2026-11-28), and
 whether the MirAIe AC is actually usable
 ([`projects/miraie-ac/`](../miraie-ac/README.md)) - which it also auto-fixes
 once per outage.
@@ -22,6 +23,7 @@ once per outage.
 | `verify_healthcheck_entities.sh` | does HA really hold what we published? Closes the "a monitor that cannot report its own failure" gap |
 | `add_stats_dashboard_tile.py` | add a tile over HA's websocket API, no HA restart (idempotent, snapshots the dashboard first) |
 | `test_cpu_temp_check.sh`, `test_ssd_temp_check.sh`, `test_healthcheck_dashboard_verify.sh` | tests |
+| `test_audio_bridges_check.sh` | runs the audio-bridge block alone against the live broker; `--fake` proves the alarm path on throwaway topics (no mail, real bridges untouched) |
 
 Alert routing (email + ntfy, and which topic) is in
 [`services/ntfy/README.md`](../../services/ntfy/README.md).
