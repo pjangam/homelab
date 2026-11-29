@@ -1,12 +1,11 @@
 # xero's UPS (CRU12V3A) dead - xero off until it is replaced
 **Status:** Active
 **Priority:** P1
-**Cost:** ?
-**Effort:** ?
+**Cost:** ₹0 (warranty repair; a new one would be ~₹2-3k if refused)
+**Effort:** ~1 evening (reply to Resonate, re-fit, re-measure runtime and raise the watchdog threshold)
 
 #### Open items
-- [ ] **Pramod:** chase Resonate for the CRU12V3A warranty repair (in progress since 2026-10-22)
-- [ ] **Claude:** before the router goes back on a UPS, land the watchdog's ping signal ("Pi audio move follow-ups" step 3), or the watchdog goes blind
+- [ ] **Pramod:** reply to Resonate's warranty email for the CRU12V3A (they asked a few questions, not answered yet)
 - [ ] **Claude:** when the UPS is back, restore a measured `DOWN_THRESHOLD_MIN` (10 min for now)
 - [ ] **Together:** decide on a "UPS stopped charging" alert (the ESP32 UPS LED monitor idea would cover it)
 
@@ -23,6 +22,7 @@ xero stays off rather than run without a UPS. Meanwhile: DNS falls back to the w
 `zpool status` (uncontrolled power loss), check containers, start `pihole` if Docker leaves it stopped.
 
 #### Log
+- 2026-11-29: the watchdog's ping signal is done ("Pi audio move follow-ups"), so the router can go back on its UPS once the CRU12V3A returns. Resonate's email with their questions still needs a reply (user).
 - 2026-10-08: a mains power cut earlier in the day (xero was off the UPS for memtest then), then xero went back on its RouterUPS. That afternoon the UPS did not charge, and at about 17:11 it cut out under a memtester full-load test, taking xero down uncontrolled (memtester had found 0 errors; the CPU was at 94°C and rising on the pegboard). Afterwards **all four of the UPS's LEDs stay off on mains**, with a different socket and a different adapter. The power watchdog could not see this: mains stayed up, and it only watches for a mains outage. Decision: xero stays off.
 - 2026-10-08: shutdown threshold cut 200 -> 10 min (`DOWN_THRESHOLD_MIN`).
 - 2026-10-22 (user): the CRU12V3A is out for warranty with Resonate; xero runs on the router's mini UPS, the router on none. A ~56min outage that afternoon: watchdog shut xero down cleanly after 10min; WoL failed to bring it back (fixed, see "Power-outage watchdog" Log).
