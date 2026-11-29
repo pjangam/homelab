@@ -8,7 +8,7 @@
 - [ ] **Claude:** xero cleanup (step 2): remove the disabled `white-noise` and `white-noise-mqtt` units; keep `spotifyd` and `volume-mqtt` (enabled, in use); update `projects/white-noise/README.md` and `white_noise_buttons_setup.md`
 
 **Why:** white noise and Spotify moved to the wol Pi on 2026-09-24 (see "Move white noise and spotifyd from xero to the wol Pi" in Done). The cutover is done, but nothing watches the Pi's audio, and xero still carries the disabled copies.
-**State:** xero moved to the router on 2026-10-17 (step 3), ahead of the watchdog change it was waiting on. The watchdog **still works for now**: the only working UPS backs xero and the router has none (user, 2026-10-22), so the router drops with mains and takes xero's carrier with it - it shut xero down cleanly in the 2026-10-22 outage. It goes blind the day the router is back on a UPS (when xero's CRU12V3A returns from warranty). Step 1 done 2026-11-28 (the Pi's spotifyd and audio bridges are both watched); step 2 not started; xero's spotifyd tile stays green only because its check now exits "not applicable".
+**State:** xero moved to the router on 2026-10-17 (step 3). The watchdog now has two outage signals (carrier loss, and the extender + living-room satellite both silent, since 2026-11-29), so it keeps working when the router is back on a UPS. Step 1 done 2026-11-28 (the Pi's spotifyd and audio bridges are both watched); step 2 not started; xero's spotifyd tile stays green only because its check now exits "not applicable".
 
 #### Steps
 1. **Monitoring - the real gap.**
