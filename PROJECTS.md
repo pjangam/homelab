@@ -2,7 +2,7 @@
 
 **Generated from `tracker/` by `tools/repo-tools/tracker.py index` - do not edit by hand.** One file per project lives in [`tracker/`](tracker/); how they work is in [`tracker/README.md`](tracker/README.md). The dashboard: `https://xero.<tailnet>/projects`.
 
-## 🟢 Active (17) · ₹19,140-₹25,820 + 8 unbudgeted
+## 🟢 Active (18) · ₹19,140-₹25,820 + 8 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -17,6 +17,7 @@
 | [Clawlight jump-to-console from the iPhone (Termius -> ssh -> tmux attach)](tracker/clawlight-iphone-console.md) | P3 | ? | ? |
 | [datapool storage headroom](tracker/datapool-headroom.md) | P3 | ₹16,000-17,000 (the backup HDD) | ~2 weekends (HDD pool + syncoid, then the `copies=1` rewrite) |
 | [Door rim lock whose spring latch sticks on the way out](tracker/door-latch-repair.md) | P3 | ₹100-1,700 | ~1 evening (1-3h) |
+| [HA Spotify card: song clicks fail with "403 Restriction violated"](tracker/spotifyd-webapi-song-clicks.md) | P3 | ₹0 | 1 evening (done); switching back to a release is minutes |
 | [Home power audit - smart/network devices + major appliances](tracker/home-power-audit.md) | P3 | ? | ? |
 | [Humidity-triggered AC dry mode and mister (temperature/humidity sensor on an ESP32)](tracker/humidity-dry-mode.md) | P3 | ₹300-500 | ~2 evenings (4-6h) |
 | [Kitchen exhaust fan on stove heat and smoke (IR thermometer + PM2.5, ESP32)](tracker/kitchen-exhaust-fan.md) | P3 | ₹2,000-4,500 | ~1 weekend (8-12h) + 2-3 evenings tuning thresholds |

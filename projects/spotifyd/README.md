@@ -19,6 +19,16 @@ enabled. The setup below is xero's, which is where it was first built.
 | **xero's speaker: Bluetooth reconnect (cron, every minute)** | `bt_speaker_reconnect.sh`: connects the Portronics Apollo One if it is not, and makes it PipeWire's default output; `--dry-run` reports only. Log: `~/code/homelab/bt-speaker-reconnect.log` |
 | **xero's speaker: reconnect on voice play** | `bt_speaker_mqtt.py` as `bt-speaker-mqtt.service` (`systemd --user`): HA publishes `bt_speaker_xero/connect`, it reconnects and answers on `bt_speaker_xero/state` |
 | **Build for the Pi** | `build_spotifyd_arm64.sh`, `build_spotifyd_on_pi.sh`, `install_raspotify_pi.sh` |
+| **xero: patched build for HA song clicks** | `build_spotifyd_webapi_fix.sh` (one core, stops at 85°C) then `install_spotifyd_xero.sh` (keeps `~/.local/bin/spotifyd.prev`) |
+
+### Trap: clicking a song in HA's Spotify card gives "403 Restriction violated" (2026-11-29)
+
+- **Symptom:** `Failed to perform the action media_player/play_media. Player command failed: Restriction violated`. Playlists, albums and Liked Songs as a whole still play.
+- **Cause:** HA plays a single song as a Web API play with `uris: [track]`. Spotify sends the device a `spotify:webapi:<id>` context, librespot 0.8.0 (in spotifyd 0.4.2, the newest release) tries to resolve it, gets 400 and fails. spotifyd logs `Client specified an invalid argument { 400 }` then `failed to handle request: Invalid state { context is not available. type: Default }`. A restart does not help.
+- **Not it:** the songs (Spotify reports them playable in IN) or a stale session. The `couldn't load context info` warning alone is harmless - it also appears on plays that work.
+- **Fix:** librespot PR [#1875](https://github.com/librespot-org/librespot/pull/1875) (also #1870), unmerged as of 2026-11-29. `build_spotifyd_webapi_fix.sh` builds 0.4.2 with it. Drop the patched build once a spotifyd release includes it.
+- **Rollback:** `install -m 755 ~/.local/bin/spotifyd.prev ~/.local/bin/spotifyd && systemctl --user restart spotifyd`
+- **The Pi** still runs the unpatched build; song clicks played to it fail the same way.
 
 
 Running spotifyd as a Spotify Connect daemon — no GUI needed.
