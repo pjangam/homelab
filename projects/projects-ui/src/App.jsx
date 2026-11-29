@@ -6,6 +6,7 @@ import { ShoppingList } from './components/ShoppingList'
 import { OpenItemsOverview } from './components/OpenItems'
 import { mergeParts, selectedParts } from './lib/parts'
 import { PRIORITIES } from './lib/parseProjects'
+import { formatSavedAt } from './lib/savedAt'
 import './App.css'
 
 function matchesSearch(project, term) {
@@ -53,7 +54,7 @@ function toggleInSet(setter, id) {
 }
 
 export default function App() {
-  const { status, sections, error } = useProjects()
+  const { status, sections, error, savedAt } = useProjects()
   const [search, setSearch] = useState('')
   const [disabledStatuses, setDisabledStatuses] = useState(() => new Set())
   const [disabledPriorities, setDisabledPriorities] = useState(() => new Set())
@@ -131,6 +132,13 @@ export default function App() {
         <h1>Homelab Projects</h1>
         <p className="subtitle">Live view of tracker/</p>
       </header>
+
+      {/* xero unreachable: the service worker served its saved copy. */}
+      {status === 'ready' && savedAt && (
+        <p className="offline-banner" role="status">
+          Showing saved copy from {formatSavedAt(savedAt)}
+        </p>
+      )}
 
       {status === 'loading' && <p className="status-message">Loading…</p>}
       {status === 'error' && (

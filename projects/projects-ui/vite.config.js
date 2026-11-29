@@ -9,6 +9,9 @@ export default defineConfig({
   // asset URLs (and useProjects.js's default fetch of tracker/) resolve
   // correctly through the proxy, not just when hit directly on :8125.
   base: '/projects/',
+  // Names the service worker's app cache (src/lib/registerServiceWorker.js):
+  // each build gets a new one and the old is deleted on activate.
+  define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
   plugins: [react()],
   test: {
     environment: 'jsdom',

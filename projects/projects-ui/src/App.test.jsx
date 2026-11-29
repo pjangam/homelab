@@ -154,4 +154,18 @@ describe('App priorities', () => {
     expect(screen.getByText('Urgent thing')).toBeInTheDocument()
     expect(screen.getByText('Finished thing')).toBeInTheDocument()
   })
+
+  it('shows no saved-copy banner when the tracker loaded live', async () => {
+    await renderApp()
+    expect(screen.queryByText(/showing saved copy/i)).not.toBeInTheDocument()
+  })
+
+  it('shows when the saved copy is from when xero was unreachable', async () => {
+    const savedAt = new Date(2026, 10, 28, 9, 5) // local time, as the banner shows it
+    mockTracker(FILES, { 'second.md': savedAt.toISOString() })
+    render(<App />)
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Showing saved copy from 28 Nov 09:05')
+    expect(screen.getByText('Robot vacuum firmware')).toBeInTheDocument()
+  })
 })
