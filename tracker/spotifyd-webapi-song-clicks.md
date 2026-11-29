@@ -18,7 +18,7 @@
 #### Fix (2026-11-29)
 | Step | What |
 |---|---|
-| Build | `build_spotifyd_webapi_fix.sh`: spotifyd 0.4.2 + PR #1875's one-line change to librespot-connect, one core, 85°C guard; 11 min, peak ~61°C |
+| Build | `build_spotifyd_webapi_fix.sh`: spotifyd 0.4.2 + PR #1875's one-line change to librespot-connect, one core, 85°C guard; 11 min, peak 67°C (Prometheus) |
 | Install | `install_spotifyd_xero.sh`; official build kept at `~/.local/bin/spotifyd.prev` |
 | Verified | a bare `uris: [track]` Web API play to xero loaded the track (was failing before) |
 | Not done | the Pi still runs the official build, so song clicks played to it still fail |
