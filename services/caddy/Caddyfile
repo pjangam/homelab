@@ -94,3 +94,15 @@ xero.{$TAILNET_SUFFIX}:3443 {
     reverse_proxy localhost:3000
 }
 
+
+# LAN shortcut to the endpoint index (user, 2026-11-29): plain http on port 80
+# so http://192.168.1.123 works from any device on the home WiFi, without
+# Tailscale or remembering the tailnet name. Serves ONLY the endpoints page;
+# every other path and service stays on the tailnet site above. Readable by
+# anyone on the WiFi (guests too) - it lists addresses, never credentials.
+:80 {
+    redir /endpoints /endpoints/
+    uri strip_prefix /endpoints
+    root * /srv/endpoints
+    file_server
+}
