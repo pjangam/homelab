@@ -117,7 +117,11 @@ ch 10:                              [=========]   <- overlaps BOTH 6 and 11
   addresses itself when it thinks the router's DHCP is gone, which can leave
   a phone "connected but broken".
 - **Admin password unknown** (2026-11-06): not on the label; Tether's change
-  password needs the current one. Only a factory reset gets in.
+  password needs the current one.
+  - **Tether on the iPhone still gets in with no prompt** (checked 2026-11-29):
+    it kept the login, and the static `.7` was set this way.
+  - Losing that login (new phone, app reinstall, Tether logout) leaves only a
+    factory reset, steps below.
 - **Clients look identical from xero:** the extender rewrites MACs, so every
   device behind it shows as `c2:c9:e3:09:e6:be` in `ip neigh`. Its own IP
   doesn't serve HTTP from the LAN side.
