@@ -45,14 +45,12 @@ async function shoot(page, name) {
   await page.close()
 }
 
-// Open items: the overview panel above the panes, and clicking an item's
-// project opens that entry with its checklist at the top.
+// Open items: a project with an open checklist shows it at the top of its detail.
 {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } })
   await page.goto(url)
   await page.getByRole('navigation').getByRole('button').first().waitFor()
-  const panel = page.getByRole('complementary', { name: /open items across projects/i })
-  await panel.locator('.open-item-project').first().click()
+  await page.locator('.project-link', { has: page.locator('.open-badge') }).first().click()
   await shoot(page, 'desktop-6-open-items')
   await page.close()
 }

@@ -13,13 +13,13 @@ every file, live through the repo bind mount (`src/hooks/useProjects.js`),
 joins them back into one document (`src/lib/trackerFiles.js`), parses it
 (`src/lib/parseProjects.js`), groups projects by Status, shows each one's
 Cost / Effort under its title,
-and pulls out two cross-cutting views:
+and adds:
 
-- **Open items** (`src/lib/openItems.js`, `components/OpenItems.jsx`) - every
-  project's `#### Open items` checklist in one panel, so what is waiting on whom
-  is visible at a glance. This is why the checklist format is enforced at
-  commit time by `.githooks/pre-commit`: an item that breaks the format is
-  invisible here, which means it is effectively forgotten.
+- **Open items** (`components/OpenItems.jsx`) - each project's `#### Open items`
+  checklist at the top of its detail, with an "N open" count in the list. The
+  panel that gathered every project's items above the panes was removed on
+  2026-11-29 (user). An item that breaks the checklist format does not render,
+  which is why `.githooks/pre-commit` enforces it.
 - **Shopping list** (`src/lib/parts.js`, `components/ShoppingList.jsx`) - the
   parts named across projects, collected.
 
