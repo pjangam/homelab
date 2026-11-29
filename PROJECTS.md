@@ -34,7 +34,7 @@
 | [xero OS: stay on Ubuntu 24.04 LTS, no 26.04 upgrade yet](tracker/xero-os-version.md) | P3 | ? | ? |
 | [ZFS mirror (real redundancy for datapool)](tracker/zfs-mirror.md) | P3 | ? | ? |
 
-## 💡 Backlog ideas (38) · 23 unbudgeted
+## 💡 Backlog ideas (37) · 23 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -65,7 +65,6 @@
 | [Old duplicity backup in Google Drive - keep or delete](tracker/old-duplicity-backup.md) | P3 | ? | ? |
 | [On-demand Bluetooth for xero's speaker (after the servo)](tracker/bt-speaker-on-demand.md) | P3 | ₹0 | ~1 evening (3-4h), after the servo build |
 | [Photo requests from a session to the phone, through the Discord idea-bot](tracker/phone-photo-requests.md) | P3 | ₹0 | ~1-2 evenings (4-7h) |
-| [Pi audio move follow-ups: monitoring, xero cleanup, then xero to the router](tracker/pi-audio-move-followups.md) | P3 | ₹0 (no parts) | ~1 evening (xero cleanup) |
 | [Pigeon deterrent - motion-triggered sprinkler (balcony railing/parapet)](tracker/pigeon-deterrent.md) | P3 | ? | ? |
 | [Replace Alfred Camera with a free, local baby monitor on the iPhone SE](tracker/baby-monitor-local.md) | P3 | ? | ? |
 | [Shopping list display (touchscreen e-ink)](tracker/shopping-list-display.md) | P3 | ? | ? |
@@ -87,7 +86,7 @@
 | [Kubernetes (k3s / minikube) instead of Docker Compose](tracker/kubernetes.md) | - |
 | [MacBook DNS keeps breaking - root cause closed out (OpenVPN Connect, at connect); no client-side cure](tracker/macbook-dns.md) | - |
 
-## ✅ Done (60)
+## ✅ Done (61)
 
 | Project | Actual cost |
 |---|---|
@@ -95,6 +94,7 @@
 | [datapool SSD temperature guard](tracker/ssd-temp-guard.md) | - |
 | [Check RAM in Lenovo Flex](tracker/lenovo-flex-ram.md) | - |
 | [Grafana for all stats](tracker/grafana.md) | - |
+| [Pi audio move follow-ups: monitoring, xero cleanup, then xero to the router](tracker/pi-audio-move-followups.md) | - |
 | [Wishlist page (expensive purchases)](tracker/wishlist.md) | - |
 | [xero stats as percentiles (xero-stats)](tracker/xero-stats.md) | - |
 | [A clean HA dashboard, next to Overview rather than instead of it](tracker/ha-dashboard.md) | - |
