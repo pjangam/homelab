@@ -6,7 +6,6 @@
 
 #### Open items
 - [ ] **Claude:** when a spotifyd release ships with librespot's Web API fix (PR #1875 / #1870 merged), put the official binary back on xero and drop `build_spotifyd_webapi_fix.sh` - releases only from then on (user, 2026-11-29)
-- [ ] **Pramod:** confirm clicking a single song in HA's Spotify card plays on xero
 
 **Why:** clicking a song in HA's Spotify card (`media_player.spotify_pramod`, Liked Songs → song) failed with `Failed to perform the action media_player/play_media. Player command failed: Restriction violated`. Playing a whole playlist or Liked Songs still worked.
 **Code:** `projects/spotifyd/` - trap and rollback in its README.
@@ -26,3 +25,4 @@
 
 #### Log
 - **2026-11-29:** diagnosed, patched build installed on xero and verified with a direct Web API play. User accepted the unreviewed patch this once; future upgrades use released versions only.
+- **2026-11-29:** user confirmed clicking a song in HA's Spotify card now plays on xero.
