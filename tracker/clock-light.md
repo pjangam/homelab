@@ -6,15 +6,13 @@
 
 #### Open items
 - [ ] **Pramod:** test single-LED brightness on the bench (no LDR yet): one warm-white (or the spare LED's red die) on the USB charger, 220R/330R, held where it would mount, at night - dial readable without glare?
-- [ ] **Pramod:** then choose LDR (dark-activated) or timer to switch it on only when dark
-- [ ] **Pramod:** say which room the clock is in (decides warm/red light, dim level, and whether a bedtime schedule matters)
 - [ ] **Pramod:** decide if HA dimming/scheduling is worth an ESP32, or a plain LED with the LDR/timer is enough
 - [ ] **Pramod:** decide if the clock must stay lit in a night power cut (only the battery variant does)
 - [ ] **Pramod:** buy the parts for the option picked (local shop)
 - [ ] **Claude:** if the ESP32 option is picked: ESPHome config (PWM `monochromatic` light, or 2-4 px WS2812), HA schedule, Home dashboard tile in its room, `docs/hardware.md` entry
 
-**Why:** the analog wall clock cannot be read in the dark; Pramod wants a small light on it for night visibility (2026-11-30). He is tinkering on the bench now, hence Active rather than Backlog.
-**Decided (user, 2026-11-30):** whichever light wins, it is **on only when dark - switched by an LDR or a timer**. The current bench test skips the LDR on purpose, to judge single-LED brightness first.
+**Why:** the analog wall clock cannot be read in the dark; Pramod wants a small light on it for night visibility (2026-11-30). Pramod is tinkering on the bench now, hence Active rather than Backlog.
+**Decided (user, 2026-11-30):** the clock is in the **bedroom** (so warm white or red, dim), and the final build is **switched by an LDR**, not a timer - it follows actual darkness rather than a set time. The current bench test skips the LDR on purpose, to judge single-LED brightness first.
 
 **State:** bench experiment in progress (2026-11-30). An RGB/bicolour LED on a 5V USB phone charger, +5V -> 1k -> each colour leg, long leg (common cathode) -> GND, from a ChatGPT diagram. Reviewed the same day:
 - **Safe, but dim:** ~2-3 mA per channel, and every channel is always on (no way to pick a colour).
@@ -46,7 +44,7 @@
 4. **Options 1-2 rejected as the default:** brighter than needed, harder to keep glare off the glass, and a 0.5W mains spot means 230V wiring at the clock. Fine if a ready-made mini spot turns up cheap locally and the bench test shows the LED is too weak.
 
 #### Design notes
-- **Colour: warm white or red.** Red preserves night vision and disturbs sleep least; warm white (2700-3000K) reads the dial better. Cool white and blue are the worst choice for a bedroom. Room is an open item.
+- **Colour: warm white or red.** Red preserves night vision and disturbs sleep least; warm white (2700-3000K) reads the dial better. Cool white and blue are the worst choice for a bedroom. Room: bedroom (decided 2026-11-30), so keep it warm/red and dim.
 - **Resistors at 5V** (Vf: red ~2.0V, white/warm-white ~3.0V): red 330R ≈ 9 mA; white 220R ≈ 9 mA. Start at 10 mA and go down - at night, dimmer is better. A 1k pot or a second resistor value on the bench finds the level fast.
 - **ESP32 (4b) wiring trap:** a white LED (Vf ~3V) off a 3.3V GPIO through a resistor leaves almost no headroom - dim and inconsistent. Drive it from 5V through a low-side NPN (2N2222/BC547, 1k base) or a logic-level MOSFET (AO3400), GPIO as PWM. Red works directly off 3.3V GPIO (as clawlight does).
 - **WS2812 (3) traps:** RGB "white" is cold/pinkish; SK6812 RGBW warm-white is the better pixel if it is bought. Cap brightness in firmware. Data line needs the usual ~330R series resistor.
@@ -112,4 +110,5 @@ qty | item | est | note
 - **ESP32 option only - 2-4h:** ESPHome YAML (PWM light or WS2812), transistor on perfboard, flash, HA schedule/automation, then the CLAUDE.md finish (hardware.md, dashboard tile in its room).
 
 #### Log
+- 2026-11-30: user decided: clock is in the bedroom; final build uses an LDR ("more accurate than timer"). Circuit diagrams with and without the LDR are being drawn in `projects/clock-light/`.
 - 2026-11-30: recorded as Active while Pramod bench-tests a common-cathode LED on a USB charger (1k per leg, reviewed: safe but dim). Options compared: 5V USB focus lamp, 0.5W focus lamp, WS2812 + ESP32, single LED; recommended single warm-white/red LED first, ESP32 PWM if scheduling is wanted. Imported USB spots (~₹3,400) rejected. User: every option is switched on only when dark, by an LDR or a timer; the bench test skips the LDR to judge brightness first.
