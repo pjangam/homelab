@@ -291,6 +291,25 @@ services:
       WEBSOCKET_ENABLED: 'true'
       SIGNUPS_ALLOWED: 'false'
       DOMAIN: 'https://xero.${TAILNET_SUFFIX}'
+
+  # Vaultwarden's own tailnet name, https://vault.<tailnet> (phase 1 of moving
+  # it off the root of xero.<tailnet>, tracker/vaultwarden-own-hostname.md).
+  # Same Vaultwarden behind both names until every client is re-pointed; then
+  # DOMAIN moves here and Caddy's catch-all goes. Own auto-renewing cert.
+  vault-tailscale:
+    <<: *tailscale-sidecar
+    container_name: vault-tailscale
+    hostname: vault
+    environment:
+      <<: *tailscale-sidecar-env
+      TS_AUTHKEY: ${TS_AUTHKEY_VAULT}
+      TS_HOSTNAME: vault
+    volumes:
+      - vault-tailscale-state:/var/lib/tailscale
+      # Rendered by tools/network/render_ts_serve_config.sh.
+      - ./services/tailscale/vault:/config
+    depends_on:
+      - vaultwarden
   homeassistant:
     container_name: homeassistant
     image: "ghcr.io/home-assistant/home-assistant:stable"
@@ -814,6 +833,7 @@ volumes:
   caddy_config:
   ha-tailscale-state:
   photos-tailscale-state:
+  vault-tailscale-state:
   syncthing-config:
   stp-models:
   stp-train:

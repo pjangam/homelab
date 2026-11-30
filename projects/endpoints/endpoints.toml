@@ -47,7 +47,16 @@ blurb = "Things a browser opens. Everything under xero is behind Caddy on one ho
   url = "https://xero.{tailnet}/"
   desc = "Password manager. Caddy's catch-all - anything not matched by /projects or /clawlight lands here."
   who = "Browser extensions and the iOS app. Signups are disabled; existing accounts only."
-  note = "Also on the LAN at http://192.168.1.123:8080 with no TLS. Backed up nightly to Dropbox by projects/certs-backup/backup_vaultwarden.sh."
+  note = "Also on the LAN at http://192.168.1.123:8080 with no TLS. Backed up nightly to Dropbox by projects/certs-backup/backup_vaultwarden.sh. Moving to https://vault.{tailnet} (below); this URL retires once every client is re-pointed."
+
+  [[group.endpoint]]
+  name = "Vaultwarden (own hostname)"
+  proto = "https"
+  host = "vault.{tailnet}"
+  port = 443
+  url = "https://vault.{tailnet}/"
+  desc = "The same Vaultwarden on its own tailnet name (since 2026-11-30), via the vault-tailscale sidecar with its own auto-renewing cert. Phase 1 of moving it off the root of xero.{tailnet} (tracker/vaultwarden-own-hostname.md)."
+  who = "Bitwarden apps and extensions, once re-pointed here (phase 2)."
 
   [[group.endpoint]]
   name = "Projects dashboard"

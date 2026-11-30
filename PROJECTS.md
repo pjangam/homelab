@@ -2,7 +2,7 @@
 
 **Generated from `tracker/` by `tools/repo-tools/tracker.py index` - do not edit by hand.** One file per project lives in [`tracker/`](tracker/); how they work is in [`tracker/README.md`](tracker/README.md). The dashboard: `https://xero.<tailnet>/projects`.
 
-## 🟢 Active (18) · ₹19,140-₹25,820 + 7 unbudgeted
+## 🟢 Active (19) · ₹19,140-₹25,820 + 7 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -23,6 +23,7 @@
 | [Kitchen exhaust fan on stove heat and smoke (IR thermometer + PM2.5, ESP32)](tracker/kitchen-exhaust-fan.md) | P3 | ₹2,000-4,500 | ~1 weekend (8-12h) + 2-3 evenings tuning thresholds |
 | [Peer-to-peer sensitive document sync (Syncthing) - Dropbox replacement](tracker/syncthing-doc-sync.md) | P3 | ? | ? |
 | [Use xero's spare RAM](tracker/xero-spare-ram.md) | P3 | ? | ? |
+| [Vaultwarden on its own hostname (vault.<tailnet>)](tracker/vaultwarden-own-hostname.md) | P3 | ₹0 | ~1 evening left (DOMAIN switch, re-point clients, retire the old name) |
 | [Voice assistant (HA Assist): Spotify, room replies, wake word](tracker/voice-assistant.md) | P3 | ₹40-120 (bedroom button) | ~1 evening |
 
 ## 🟡 Parked (4) · ₹0 + 3 unbudgeted

@@ -16,7 +16,7 @@ binwiederhier/ntfy#1009).
   upstream. The upstream is the only thing that differs, so it is the only
   parameter. Render with
   [`tools/network/render_ts_serve_config.sh`](../../tools/network/README.md).
-- `ha/`, `ntfy/`, `photos/` - the rendered configs in use. `albums/` is
+- `ha/`, `ntfy/`, `photos/`, `vault/` (Vaultwarden, since 2026-11-30) - the rendered configs in use. `albums/` is
   gitignored: it carries the secret album path.
 
 **Gotchas that have bitten:** these need `TS_AUTHKEY`, because `containerboot`
