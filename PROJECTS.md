@@ -23,7 +23,7 @@
 | [Kitchen exhaust fan on stove heat and smoke (IR thermometer + PM2.5, ESP32)](tracker/kitchen-exhaust-fan.md) | P3 | ₹2,000-4,500 | ~1 weekend (8-12h) + 2-3 evenings tuning thresholds |
 | [Peer-to-peer sensitive document sync (Syncthing) - Dropbox replacement](tracker/syncthing-doc-sync.md) | P3 | ? | ? |
 | [Use xero's spare RAM](tracker/xero-spare-ram.md) | P3 | ? | ? |
-| [Vaultwarden on its own hostname (vault.<tailnet>)](tracker/vaultwarden-own-hostname.md) | P3 | ₹0 | ~1 evening left (DOMAIN switch, re-point clients, retire the old name) |
+| [Vaultwarden on its own hostname (vault.<tailnet>)](tracker/vaultwarden-own-hostname.md) | P3 | ₹0 | ~1 evening left (re-point clients, retire the old name) |
 | [Voice assistant (HA Assist): Spotify, room replies, wake word](tracker/voice-assistant.md) | P3 | ₹40-120 (bedroom button) | ~1 evening |
 
 ## 🟡 Parked (4) · ₹0 + 3 unbudgeted

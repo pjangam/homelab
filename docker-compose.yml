@@ -290,7 +290,7 @@ services:
     environment:
       WEBSOCKET_ENABLED: 'true'
       SIGNUPS_ALLOWED: 'false'
-      DOMAIN: 'https://xero.${TAILNET_SUFFIX}'
+      DOMAIN: 'https://vault.${TAILNET_SUFFIX}'
 
   # Vaultwarden's own tailnet name, https://vault.<tailnet> (phase 1 of moving
   # it off the root of xero.<tailnet>, tracker/vaultwarden-own-hostname.md).

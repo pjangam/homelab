@@ -13,6 +13,10 @@ independent expiry check.
 Paths under `xero.<tailnet>`: `/projects`, `/clawlight`, `/wishlist`,
 `/endpoints`, `/grafana`, and a catch-all to Vaultwarden. Grafana also gets
 port `3443` at its own root, for mobile apps that keep only `scheme://host:port`.
+**Vaultwarden usage log** (since 2026-11-30, until the old name retires):
+the `xero.<tailnet>` site logs every request except its named handles
+(`log_skip`), i.e. only the catch-all's Vaultwarden traffic, to
+`/data/vault-old-host.log`; read by `services/vaultwarden/old_host_usage.py`.
 **Port 80, plain http** (since 2026-11-29): `http://xero.home/endpoints` (a
 Pi-hole record, see `services/pihole-secondary/README.md`) or
 `http://192.168.1.123/endpoints` serves only the endpoint index, so it opens from the home WiFi without

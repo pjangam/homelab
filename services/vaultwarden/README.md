@@ -12,9 +12,17 @@ since 2026-11-30, also at **`https://vault.<tailnet>/`** (the `vault-tailscale`
 sidecar, own auto-renewing cert). Moving to the new name in phases:
 [`tracker/vaultwarden-own-hostname.md`](../../tracker/vaultwarden-own-hostname.md).
 
-- **`DOMAIN` is still `https://xero.<tailnet>`** - `/api/config` hands clients
-  that base for API, identity and notifications, so a client set to `vault.`
-  still calls `xero.` for some requests until `DOMAIN` moves.
+- **`DOMAIN` is `https://vault.<tailnet>` since 2026-11-30** - `/api/config`
+  hands clients that base for API, identity and notifications. Clients still
+  set to the old name keep working through it until phase 3.
+- **Who still uses the old name:** `services/vaultwarden/old_host_usage.py`
+  (device, Bitwarden client, request count, last use). Caddy logs only the
+  old name's Vaultwarden requests to `/data/vault-old-host.log` in the `caddy`
+  container (access tokens stripped, auth headers redacted). Timer
+  `job-vault-old-host-usage` runs it daily at 09:00 with `--notify`: one ntfy
+  push once no client has used the old name for 7 days. Requests from xero
+  itself are shown as "xero (tests)" and do not count. Not covered: the LAN's
+  plain `http://192.168.1.123:8080`, which skips Caddy.
 - **The old "never move it" reason no longer holds:** it was that changing
   `DOMAIN` invalidates WebAuthn/passkey 2FA, but no two-step login is set up
   (checked 2026-11-30). Passkeys stored *in* the vault for other sites do not

@@ -102,6 +102,14 @@ log = "backup.log"
 network = true
 
 [[job]]
+name = "vault-old-host-usage"
+host = "xero"
+desc = "Reports which clients still use Vaultwarden on the old xero.<tailnet> name; ntfy once it has been quiet 7 days"
+on_calendar = "*-*-* 09:00:00"
+command = "services/vaultwarden/old_host_usage.py --notify"
+log = "vault-old-host-usage.log"
+
+[[job]]
 name = "backup-homeassistant"
 host = "xero"
 desc = "Copies HA's backups to Dropbox, keeps the newest few"
