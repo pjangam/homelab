@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""Hourly watcher for the user's own GitHub PRs; posts what changed to Discord.
+
+Reads every open PR authored by the gh-logged-in user (`gh api graphql`, the
+login xero already has), compares with the last run's snapshot, and posts one
+Discord message (webhook) listing what happened since: new reviews (approved,
+changes requested, commented), new comments, checks turning red or green,
+merge conflicts, merged, closed. Nothing new -> nothing posted.
+
+    pr_watch.py             # hourly job (job-pr-watch)
+    pr_watch.py --dry-run   # print the message instead of posting; state still saved
+    pr_watch.py --summary   # post the current status of every open PR (by hand only)
+
+Config: ~/.config/pr-watch/env, never in git: DISCORD_WEBHOOK_URL=... and
+GH_TOKEN=... (a token only this job uses; without it, xero's gh login).
+State:  ~/.local/state/pr-watch/state.json  (snapshot per PR).
+Posts only when something changed since the last run (user, 2026-11-30); the
+first run just records the baseline silently.
+"""
+import json
+import os
+import subprocess
+import sys
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
+ENV_FILE = os.path.expanduser("~/.config/pr-watch/env")
+STATE_FILE = os.path.expanduser("~/.local/state/pr-watch/state.json")
+DISCORD_LIMIT = 1900  # Discord's hard limit is 2000 characters per message
+
+PR_FIELDS = """
+  ... on PullRequest {
+    id number title url state merged isDraft mergeable reviewDecision
+    repository { nameWithOwner }
+    reviews(last: 30) { nodes { id author { login } state submittedAt url bodyText } }
+    comments(last: 30) { nodes { id author { login } createdAt url bodyText } }
+    reviewThreads(last: 50) { nodes { isResolved comments(last: 20) { nodes { id author { login } createdAt url bodyText } } } }
+    commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+  }"""
+
+QUERY = """
+query($q: String!) {
+  viewer { login }
+  search(query: $q, type: ISSUE, first: 50) { nodes { %s } }
+}""" % PR_FIELDS
+
+
+def gh_search(q):
+    # GH_TOKEN from ~/.config/pr-watch/env (a token only this job uses) wins
+    # over the gh login; gh reads it from the environment.
+    out = subprocess.run(["gh", "api", "graphql", "-f", f"query={QUERY}", "-f", f"q={q}"],
+                         capture_output=True, text=True, check=True).stdout
+    data = json.loads(out)["data"]
+    return data["viewer"]["login"], [n for n in data["search"]["nodes"] if n]
+
+
+def snapshot(pr, me):
+    """The parts of a PR we diff on, keyed so a new item is a new id."""
+    comments = {}
+    for c in pr["comments"]["nodes"]:
+        comments[c["id"]] = c
+    unresolved = 0
+    for t in pr["reviewThreads"]["nodes"]:
+        if not t["isResolved"]:
+            unresolved += 1
+        for c in t["comments"]["nodes"]:
+            comments[c["id"]] = c
+    rollup = (pr["commits"]["nodes"] or [{}])[0].get("commit", {}).get("statusCheckRollup") or {}
+    return {
+        "repo": pr["repository"]["nameWithOwner"].split("/")[-1],
+        "number": pr["number"],
+        "title": pr["title"],
+        "url": pr["url"],
+        "state": "MERGED" if pr["merged"] else pr["state"],
+        "draft": pr["isDraft"],
+        "mergeable": pr["mergeable"],
+        "decision": pr["reviewDecision"],
+        "checks": rollup.get("state"),
+        "unresolved": unresolved,
+        # Only other people's reviews and comments are news.
+        "reviews": {r["id"]: {"who": (r["author"] or {}).get("login", "ghost"), "state": r["state"],
+                              "url": r["url"], "text": r["bodyText"]}
+                    for r in pr["reviews"]["nodes"] if (r["author"] or {}).get("login") != me},
+        "comments": {cid: {"who": (c["author"] or {}).get("login", "ghost"), "url": c["url"],
+                           "text": c["bodyText"]}
+                     for cid, c in comments.items() if (c["author"] or {}).get("login") != me},
+    }
+
+
+def short(text, n=120):
+    text = " ".join((text or "").split())
+    return text if len(text) <= n else text[: n - 1] + "…"
+
+
+def diff(old, new):
+    """Events for one PR, as display lines (without the PR header)."""
+    ev = []
+    if new["state"] != old["state"]:
+        ev.append({"MERGED": "🟣 merged", "CLOSED": "⚫ closed without merging",
+                   "OPEN": "🟢 reopened"}.get(new["state"], new["state"].lower()))
+    for rid, r in new["reviews"].items():
+        if rid in old["reviews"]:
+            continue
+        if r["state"] == "APPROVED":
+            ev.append(f"✅ approved by {r['who']}")
+        elif r["state"] == "CHANGES_REQUESTED":
+            ev.append(f"🔴 changes requested by {r['who']}: {short(r['text'])}" if r["text"].strip()
+                      else f"🔴 changes requested by {r['who']}")
+        elif r["state"] == "DISMISSED":
+            ev.append(f"review by {r['who']} dismissed")
+        elif r["text"].strip():  # COMMENTED with a body; bare ones carry inline comments, listed below
+            ev.append(f"💬 {r['who']} reviewed: {short(r['text'])}")
+    new_comments = [c for cid, c in new["comments"].items() if cid not in old["comments"]]
+    for c in new_comments[:3]:
+        ev.append(f"💬 {c['who']}: {short(c['text'])} <{c['url']}>")
+    if len(new_comments) > 3:
+        ev.append(f"💬 … and {len(new_comments) - 3} more comments")
+    if new["checks"] != old["checks"] and new["state"] == "OPEN":
+        if new["checks"] in ("FAILURE", "ERROR"):
+            ev.append("❌ checks failing")
+        elif new["checks"] == "SUCCESS" and old["checks"] in ("FAILURE", "ERROR"):
+            ev.append("✔️ checks green again")
+    # Only MERGEABLE -> CONFLICTING is news: GitHub says UNKNOWN while it
+    # recomputes, and carry_forward() keeps the last known value over it.
+    if new["mergeable"] == "CONFLICTING" and old["mergeable"] == "MERGEABLE" and new["state"] == "OPEN":
+        ev.append("⚠️ merge conflict")
+    return ev
+
+
+def carry_forward(old, new):
+    """GitHub returns mergeable UNKNOWN and checks None while recomputing;
+    keep the last known value so a recompute is not reported as a change."""
+    if new["mergeable"] == "UNKNOWN" and old:
+        new["mergeable"] = old["mergeable"]
+    if new["checks"] is None and old:
+        new["checks"] = old["checks"]
+    return new
+
+
+def status_line(s):
+    bits = []
+    if s["draft"]:
+        bits.append("draft")
+    bits.append({"APPROVED": "approved", "CHANGES_REQUESTED": "changes requested",
+                 "REVIEW_REQUIRED": "awaiting review"}.get(s["decision"], "no review needed"))
+    if s["checks"] in ("FAILURE", "ERROR"):
+        bits.append("checks failing")
+    if s["mergeable"] == "CONFLICTING":
+        bits.append("conflict")
+    if s["unresolved"]:
+        bits.append(f"{s['unresolved']} unresolved")
+    return ", ".join(bits)
+
+
+def header(s):
+    return f"**{s['repo']}#{s['number']}** [{short(s['title'], 70)}](<{s['url']}>)"
+
+
+def summary(prs):
+    needs = [s for s in prs if s["decision"] == "CHANGES_REQUESTED" or s["checks"] in ("FAILURE", "ERROR")
+             or s["mergeable"] == "CONFLICTING" or s["unresolved"]]
+    rest = [s for s in prs if s not in needs]
+    lines = [f"📋 **{len(prs)} open PRs**"]
+    if needs:
+        lines.append("__Needs you__")
+        lines += [f"• {header(s)} - {status_line(s)}" for s in needs]
+    if rest:
+        lines.append("__Waiting on others__")
+        lines += [f"• {header(s)} - {status_line(s)}" for s in rest]
+    return lines
+
+
+def load_env():
+    if os.path.exists(ENV_FILE):
+        for line in open(ENV_FILE):
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.strip().split("=", 1)
+                os.environ.setdefault(k, v.strip().strip('"').strip("'"))
+
+
+def post(lines, dry_run):
+    chunks, cur = [], ""
+    for line in lines:
+        line = line[:DISCORD_LIMIT]
+        if len(cur) + len(line) + 1 > DISCORD_LIMIT:
+            chunks.append(cur)
+            cur = ""
+        cur += line + "\n"
+    if cur:
+        chunks.append(cur)
+    for chunk in chunks:
+        if dry_run:
+            print(chunk)
+            continue
+        req = urllib.request.Request(
+            os.environ["DISCORD_WEBHOOK_URL"],
+            data=json.dumps({"content": chunk, "allowed_mentions": {"parse": []}}).encode(),
+            headers={"Content-Type": "application/json", "User-Agent": "homelab-pr-watch"})
+        urllib.request.urlopen(req, timeout=20).read()
+
+
+def main():
+    dry_run = "--dry-run" in sys.argv
+    load_env()
+    if not dry_run and not os.environ.get("DISCORD_WEBHOOK_URL"):
+        sys.exit(f"DISCORD_WEBHOOK_URL missing in {ENV_FILE}")
+
+    me, open_prs = gh_search("is:pr author:@me is:open archived:false")
+    current = {pr["id"]: snapshot(pr, me) for pr in open_prs}
+
+    state = {}
+    if os.path.exists(STATE_FILE):
+        state = json.load(open(STATE_FILE))
+    first_run = not state
+
+    # PRs seen open last time but not now: fetch recently closed ones to say merged/closed.
+    gone = [pid for pid in state if pid not in current]
+    if gone:
+        since = (datetime.now(timezone.utc) - timedelta(days=3)).strftime("%Y-%m-%d")
+        _, closed = gh_search(f"is:pr author:@me is:closed updated:>={since}")
+        for pr in closed:
+            if pr["id"] in gone:
+                current[pr["id"]] = snapshot(pr, me)
+
+    lines = []
+    if "--summary" in sys.argv:
+        lines = summary([s for s in current.values() if s["state"] == "OPEN"])
+    elif first_run:
+        pass  # baseline only: posts happen only when a PR changes from this point
+    else:
+        for pid, new in current.items():
+            old = state.get(pid)
+            carry_forward(old, new)
+            if old is None:
+                continue  # newly opened by you: nothing to report yet
+            ev = diff(old, new)
+            if ev:
+                lines.append(header(new) + (f" - {status_line(new)}" if new["state"] == "OPEN" else ""))
+                lines += [f"  {e}" for e in ev]
+    if lines:
+        post(lines, dry_run)
+        print(f"posted {len(lines)} lines" if not dry_run else "")
+    else:
+        print("no changes")
+
+    # Keep only open PRs for next time (merged/closed are reported once).
+    os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
+    tmp = STATE_FILE + ".tmp"
+    json.dump({k: v for k, v in current.items() if v["state"] == "OPEN"}, open(tmp, "w"))
+    os.replace(tmp, STATE_FILE)
+
+
+if __name__ == "__main__":
+    main()

@@ -44,6 +44,7 @@ wol-sender Pi or the Mac; they move into the layout above in a later session.
 | [`pi-health`](projects/pi-health/README.md) | the wol Pi reporting its own health over MQTT |
 | [`power-watchdog`](projects/power-watchdog/README.md) | clean shutdown on an extended power cut (armed) |
 | [`projects-ui`](projects/projects-ui/README.md) | the dashboard that renders `tracker/` at `/projects` |
+| [`pr-watch`](projects/pr-watch/README.md) | hourly Discord post when one of your GitHub PRs changes |
 | [`smart-switch`](projects/smart-switch/README.md) | in-house ESP32 + relay switch, LAN-only (replacing Tinxy); runs the akash kandil |
 | [`spotifyd`](projects/spotifyd/README.md) | headless Spotify Connect on the Pi |
 | [`ssd-temp-guard`](projects/ssd-temp-guard/README.md) | throttles ZFS while the datapool SSD is over its 70°C rating |

@@ -1,0 +1,58 @@
+# pr-watch
+
+Hourly watcher for **your own GitHub PRs** (every open PR you authored, any
+org). Posts one Discord message to `#pr-watch` **only when something changed**
+since the last run; a quiet hour posts nothing. Tracker:
+[`tracker/pr-watch.md`](../../tracker/pr-watch.md).
+
+| | |
+|---|---|
+| **Runs on** | xero, timer `job-pr-watch` (`hourly`, `projects/jobs-dashboard/jobs.toml`), log `pr-watch.log` |
+| **Reads** | GitHub GraphQL through `gh api graphql` |
+| **Auth** | `GH_TOKEN` in the config file (a token only this job uses); without it, xero's own `gh` login |
+| **Posts** | Discord webhook `DISCORD_WEBHOOK_URL`, mentions disabled |
+| **Config** | `~/.config/pr-watch/env` (mode 600, not in git) |
+| **State** | `~/.local/state/pr-watch/state.json` - last snapshot of each open PR |
+
+## What gets posted
+
+| Event | Line |
+|---|---|
+| Review: approved / changes requested / commented with a body | ✅ / 🔴 / 💬 with the reviewer |
+| New comment (PR conversation or review thread) | 💬 who, first 120 characters, link (max 3 per PR, then "… N more") |
+| Checks turn red, or green again after red | ❌ / ✔️ |
+| Mergeable -> conflicting | ⚠️ merge conflict |
+| Merged / closed / reopened | 🟣 / ⚫ / 🟢 |
+
+- Each PR with news gets a header line with its current status (draft, awaiting review / approved / changes requested, checks failing, conflict, N unresolved threads).
+- **Your own** reviews and comments are never news.
+- **First run** records the baseline silently. A PR you open later starts being watched on its first run, also silently.
+- Merged/closed PRs are reported once, then dropped from the state.
+
+## Setup
+
+1. Discord: in the private server, create channel `#pr-watch` -> Edit channel -> Integrations -> Webhooks -> New webhook -> Copy URL.
+2. GitHub: a **fine-grained** token (Settings -> Developer settings -> Fine-grained tokens): resource owner the org, repository access to the repos you open PRs in, **read-only** permissions *Pull requests*, *Commit statuses*, *Checks* (Metadata is automatic). The org may have to approve it.
+3. On xero:
+   ```bash
+   mkdir -p ~/.config/pr-watch && vi ~/.config/pr-watch/env && chmod 600 ~/.config/pr-watch/env
+   # DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+   # GH_TOKEN=github_pat_...
+   projects/pr-watch/pr_watch.py --dry-run          # prints instead of posting; records the baseline
+   projects/jobs-dashboard/install_jobs.py          # installs job-pr-watch
+   ```
+
+## By hand
+
+```bash
+projects/pr-watch/pr_watch.py --dry-run    # what would be posted now (still saves state)
+projects/pr-watch/pr_watch.py --summary    # post every open PR's status (needs-you first)
+rm ~/.local/state/pr-watch/state.json      # reset: next run is a silent baseline
+```
+
+## Traps
+
+- **GitHub's "UNKNOWN" mergeable and empty check rollups** appear while it recomputes; the script keeps the last known value, so only MERGEABLE -> CONFLICTING is reported. Without that, every recompute re-reported old conflicts (found in testing, 2026-11-30).
+- **A fine-grained token covers one resource owner.** PRs in repos outside it (e.g. personal `playground`) vanish from the search; use a second job/config if they matter.
+- **Work data on xero:** PR titles, reviewer names and comment snippets land in the state file, the job log and Discord (user's choice, 2026-11-30).
+- The webhook URL is a write-only secret for that one channel; if it leaks, delete the webhook in Discord and make a new one.
