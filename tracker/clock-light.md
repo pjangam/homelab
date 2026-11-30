@@ -7,12 +7,11 @@
 #### Open items
 - [ ] **Pramod:** test single-LED brightness on the bench (no LDR yet): one warm-white (or the spare LED's red die) on the USB charger, 220R/330R, held where it would mount, at night - dial readable without glare?
 - [ ] **Pramod:** decide if HA dimming/scheduling is worth an ESP32, or a plain LED with the LDR/timer is enough
-- [ ] **Pramod:** decide if the clock must stay lit in a night power cut (only the battery variant does)
 - [ ] **Pramod:** buy the parts for the option picked (local shop)
 - [ ] **Claude:** if the ESP32 option is picked: ESPHome config (PWM `monochromatic` light, or 2-4 px WS2812), HA schedule, Home dashboard tile in its room, `docs/hardware.md` entry
 
 **Why:** the analog wall clock cannot be read in the dark; Pramod wants a small light on it for night visibility (2026-11-30). Pramod is tinkering on the bench now, hence Active rather than Backlog.
-**Decided (user, 2026-11-30):** the clock is in the **bedroom** (so warm white or red, dim), and the final build is **switched by an LDR**, not a timer - it follows actual darkness rather than a set time. The current bench test skips the LDR on purpose, to judge single-LED brightness first.
+**Decided (user, 2026-11-30):** the clock is in the **bedroom** (so warm white or red, dim), and the final build is **switched by an LDR**, not a timer - it follows actual darkness rather than a set time. **Not lit in a power cut:** nice to have but not practical - even a whole-home UPS would likely skip the clock's nearest socket (the AC's); no battery variant. The current bench test skips the LDR on purpose, to judge single-LED brightness first.
 
 **State:** bench experiment in progress (2026-11-30). An RGB/bicolour LED on a 5V USB phone charger, +5V -> 1k -> each colour leg, long leg (common cathode) -> GND, from a ChatGPT diagram. Reviewed the same day:
 - **Safe, but dim:** ~2-3 mA per channel, and every channel is always on (no way to pick a colour).
@@ -110,5 +109,6 @@ qty | item | est | note
 - **ESP32 option only - 2-4h:** ESPHome YAML (PWM light or WS2812), transistor on perfboard, flash, HA schedule/automation, then the CLAUDE.md finish (hardware.md, dashboard tile in its room).
 
 #### Log
+- 2026-11-30: power cuts: the light may go dark in a cut (user: would like it lit, but not practical; the nearest socket is the AC's, which a whole-home UPS would likely not cover).
 - 2026-11-30: user decided: clock is in the bedroom; final build uses an LDR ("more accurate than timer"). Circuit diagrams with and without the LDR are being drawn in `projects/clock-light/`.
 - 2026-11-30: recorded as Active while Pramod bench-tests a common-cathode LED on a USB charger (1k per leg, reviewed: safe but dim). Options compared: 5V USB focus lamp, 0.5W focus lamp, WS2812 + ESP32, single LED; recommended single warm-white/red LED first, ESP32 PWM if scheduling is wanted. Imported USB spots (~₹3,400) rejected. User: every option is switched on only when dark, by an LDR or a timer; the bench test skips the LDR to judge brightness first.
