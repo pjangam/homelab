@@ -31,6 +31,7 @@ wol-sender Pi or the Mac; they move into the layout above in a later session.
 |---|---|
 | [`aarti-lights`](projects/aarti-lights/README.md) | sound-reactive WS2812B strip behind the makhar (ESP32 + WLED) |
 | [`certs-backup`](projects/certs-backup/README.md) | TLS cert renewal, and the encrypted offsite backups |
+| [`clock-light`](projects/clock-light/README.md) | small LED that lights the analog wall clock at night (USB charger, LDR dark switch) |
 | [`curtains`](projects/curtains/README.md) | cord-loop curtain drive - design only, not built |
 | [`diwali-lights`](projects/diwali-lights/README.md) | WLED door outline |
 | [`endpoints`](projects/endpoints/README.md) | the one page listing every endpoint we serve |
