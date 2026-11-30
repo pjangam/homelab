@@ -47,7 +47,7 @@
 - **Resistors at 5V** (Vf: red ~2.0V, white/warm-white ~3.0V): red 330R ≈ 9 mA; white 220R ≈ 9 mA. Start at 10 mA and go down - at night, dimmer is better. A 1k pot or a second resistor value on the bench finds the level fast.
 - **ESP32 (4b) wiring trap:** a white LED (Vf ~3V) off a 3.3V GPIO through a resistor leaves almost no headroom - dim and inconsistent. Drive it from 5V through a low-side NPN (2N2222/BC547, 1k base) or a logic-level MOSFET (AO3400), GPIO as PWM. Red works directly off 3.3V GPIO (as clawlight does).
 - **WS2812 (3) traps:** RGB "white" is cold/pinkish; SK6812 RGBW warm-white is the better pixel if it is bought. Cap brightness in firmware. Data line needs the usual ~330R series resistor.
-- **LDR dark-activated switch (options 1, 2-USB, 4):** the classic two-part circuit. LDR from base to GND, 10k pot (or 10k-47k fixed) from +5V to base through ~1k; BC547/2N2222 emitter to GND, collector to the LED's resistor. Light: LDR low (~1-5k), base pulled down, LED off. Dark: LDR high (100k-1M), base current flows, LED on. The pot sets the threshold.
+- **LDR dark-activated switch (options 1, 2-USB, 4):** the classic two-part circuit. Drawn in [`projects/clock-light/wiring.md`](../projects/clock-light/wiring.md) (with and without the LDR): LDR from the divider node to GND, **100k** pot from +5V to that node, then ~1k to the base; BC547 (B/C grade) emitter to GND, collector to the LED's common cathode. A 10k pot is too small: it would switch only below ~1.4k LDR, i.e. brighter than lamp light, so the LED would stay on all evening. Light: LDR low (~1-5k), base pulled down, LED off. Dark: LDR high (100k-1M), base current flows, LED on. The pot sets the threshold.
   - **Trap - the LED sees itself:** if the clock light falls on the LDR, it turns itself off, then on again - flicker at dusk. Point the LDR away from the clock (at the window or the room light), or shield it in a tube.
   - **Trap - soft switching:** a bare transistor fades on gradually through dusk. Fine for a clock; a second transistor stage or an LM393 comparator module (~₹40-60, "LDR sensor module" sold locally) gives a clean on/off if the fade annoys.
   - **The room light switching on turns it off** - which is what is wanted.
@@ -82,7 +82,7 @@ qty | item | est | note
 # Dark switch - LDR (any option; for 3/4b only the LDR + 10k)
 1 | LDR (photoresistor, 5mm) | 5-10 | local; buy 2-3, they are ~₹5
 1 | NPN transistor BC547 or 2N2222 | 5-10 | local; for option 1's ~100-200 mA spot use 2N2222 or an AO3400 MOSFET
-1 | 10k trimpot (threshold) + 1k base resistor | 10-20 | local; a 10k-47k fixed resistor works once the threshold is found
+1 | 100k trimpot (threshold) + 1k base resistor | 10-20 | local; 100k, not 10k (see the wiring guide); a fixed resistor works once the threshold is found
 1 | Small perfboard piece | 0-10 | owned (Parts on hand)
 # Dark switch - timer (instead of the LDR)
 1 | Plug-in timer socket, digital with battery backup | 350-600 | local electrical shop, estimate; a mechanical one (~₹200-350) loses time in every power cut
@@ -109,6 +109,7 @@ qty | item | est | note
 - **ESP32 option only - 2-4h:** ESPHome YAML (PWM light or WS2812), transistor on perfboard, flash, HA schedule/automation, then the CLAUDE.md finish (hardware.md, dashboard tile in its room).
 
 #### Log
+- 2026-11-30: wiring diagrams drawn, `projects/clock-light/wiring.md` (always-on and LDR dark-activated, BC547). The threshold pot is **100k**, not the 10k first assumed. Still to check on the bench: whether the green die is pure green or yellow-green (yellow-green must not go below 150R).
 - 2026-11-30: power cuts: the light may go dark in a cut (user: would like it lit, but not practical; the nearest socket is the AC's, which a whole-home UPS would likely not cover).
 - 2026-11-30: user decided: clock is in the bedroom; final build uses an LDR ("more accurate than timer"). Circuit diagrams with and without the LDR are being drawn in `projects/clock-light/`.
 - 2026-11-30: recorded as Active while Pramod bench-tests a common-cathode LED on a USB charger (1k per leg, reviewed: safe but dim). Options compared: 5V USB focus lamp, 0.5W focus lamp, WS2812 + ESP32, single LED; recommended single warm-white/red LED first, ESP32 PWM if scheduling is wanted. Imported USB spots (~₹3,400) rejected. User: every option is switched on only when dark, by an LDR or a timer; the bench test skips the LDR to judge brightness first.
