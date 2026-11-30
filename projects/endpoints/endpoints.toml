@@ -181,8 +181,8 @@ blurb = "Things a browser opens. Everything under xero is behind Caddy on one ho
   proto = "http"
   host = "192.168.1.123"
   port = 80
-  url = "http://192.168.1.123/endpoints/"
-  desc = "The same page over plain http on port 80, for any device on the home WiFi without Tailscale or the tailnet name (since 2026-11-29). Caddy's :80 site serves only /endpoints; the bare IP and every other path 404."
+  url = "http://xero.home/endpoints/"
+  desc = "The same page over plain http on port 80 (since 2026-11-29). xero.home is a Pi-hole local DNS record (both Pi-holes, since 2026-11-30) with xero's LAN and tailnet addresses, so it opens at home with or without Tailscale and away on Tailscale. http://192.168.1.123/endpoints/ also works. Caddy's :80 site serves only /endpoints; the bare host and every other path 404."
   who = "You, from any device at home. Anyone on the WiFi (guests too) can read it - addresses only, no credentials. The links still need the tailnet."
 
   [[group.endpoint]]

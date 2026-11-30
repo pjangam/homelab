@@ -59,6 +59,22 @@ on the Pi) PATCHes one section at a time and prints Pi-hole's error.
 Changes go one way: make them on **xero's** Pi-hole. Anything changed on the
 Pi's is overwritten at the next sync.
 
+## Local DNS records
+
+Both Pi-holes answer these; add them on **xero's** Pi-hole only and
+nebula-sync copies them (the `dns` section) to the Pi within 6h, or at once
+with `ssh pramod@192.168.1.124 docker restart nebula-sync`. They live in
+Pi-hole's own config (`dns.hosts` in `etc-pihole/pihole.toml`), not in git.
+
+| Name | Addresses | Why |
+|---|---|---|
+| `xero.home` | `192.168.1.123` (LAN) and `100.70.215.25` (xero's tailnet IP) | `http://xero.home/endpoints` (Caddy's :80 site) at home or away on Tailscale (user, 2026-11-30) |
+
+- **Set / check:** `docker exec pihole pihole-FTL --config dns.hosts '["192.168.1.123 xero.home", "100.70.215.25 xero.home"]'`; read back with `docker exec pihole pihole-FTL --config dns.hosts`.
+- **Two addresses on purpose:** the browser tries both and keeps the one that connects. xero's Pi-hole (Docker bridge) returns both; the Pi's (host network, dnsmasq `localise-queries`) returns only the address on the network the query came in on - the LAN one to LAN clients, the tailnet one first to tailnet clients.
+- **Away from home** it works only if the tailnet's "Override local DNS" is on (otherwise the phone asks the mobile network's DNS, which has never heard of `.home`).
+- **If xero is re-added to Tailscale** its `100.x` address changes; update the record.
+
 ## Deploy / update
 
 From xero:

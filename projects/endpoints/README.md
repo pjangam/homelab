@@ -3,6 +3,7 @@
 One page listing every endpoint this homelab serves, at
 `https://xero.<tailnet>/endpoints/`. Open one bookmark, click the thing.
 
+- **Short address:** `http://xero.home/endpoints` - a Pi-hole record with xero's LAN and tailnet addresses, so it works at home and away on Tailscale (since 2026-11-30, `services/pihole-secondary/README.md`).
 - **LAN shortcut:** `http://192.168.1.123/endpoints` (port 80, plain http, since 2026-11-29) serves the same page to any device on the home WiFi - no Tailscale, no tailnet name to remember. The links on it still need the tailnet.
 
 PROJECTS.md entry: **"One page listing every endpoint we serve"**.
