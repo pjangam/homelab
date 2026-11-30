@@ -20,7 +20,8 @@ sidecar, own auto-renewing cert). Moving to the new name in phases:
   old name's Vaultwarden requests to `/data/vault-old-host.log` in the `caddy`
   container (access tokens stripped, auth headers redacted). Timer
   `job-vault-old-host-usage` runs it daily at 09:00 with `--notify`: one ntfy
-  push once no client has used the old name for 7 days. Requests from xero
+  push once no client has used the old name for 7 days. Latest report:
+  `tail -20 vault-old-host-usage.log` (repo root). Requests from xero
   itself are shown as "xero (tests)" and do not count. Not covered: the LAN's
   plain `http://192.168.1.123:8080`, which skips Caddy.
 - **The old "never move it" reason no longer holds:** it was that changing

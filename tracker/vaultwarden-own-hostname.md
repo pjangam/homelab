@@ -20,6 +20,7 @@
 | 2b. Re-point clients | server URL in each app / extension, one at a time | low - unmoved clients keep working on the old name |
 | 3. Retire the old name | drop the catch-all; root of `xero.<tailnet>` -> endpoints page | only after 2b is complete |
 
+- **Who is left on the old name:** nothing to run - the daily 09:00 job writes the report; read the latest with `tail -20 vault-old-host-usage.log` (repo root, on xero), or run `services/vaultwarden/old_host_usage.py` for a fresh one. An ntfy push "Vaultwarden old name quiet" means 7 days with no client: time for phase 3.
 - **Clients the database lists (2026-11-30):** 9 device records - iOS app, 3 browser extensions, Mac desktop app, a CLI, 3 web-vault sessions.
 - **Why the order is 2a then 2b:** `/api/config` returns `DOMAIN` as the base URL for API, identity and notifications, so clients follow it; with `DOMAIN` on the new name a not-yet-moved client still works through the old one.
 - **The old reason for never moving it** (WebAuthn/passkey 2FA tied to the hostname) does not apply: no 2FA is set up.
