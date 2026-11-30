@@ -20,6 +20,34 @@
 - **Power bank trap:** many auto-switch-off under ~50-100 mA, so a few-mA LED gets cut after ~30s. A wall charger is fine.
 - **The spare LED is probably clawlight's batch:** a 3-leg **red/green bicolour**, common cathode, no blue, sold as RGB (`docs/hardware.md` Parts on hand: 1 spare). Clawlight used 220R per channel at 3.3V (100R for a pure-green die) - [clawlight/led_wiring.html](../clawlight/led_wiring.html).
 
+#### Resistors and colour (bicolour red/green LED at 5V)
+
+| Leg | Minimum (~20 mA, LED limit) | Bright | Comfortable night glow | Faint, still visible in a dark room |
+|---|---|---|---|---|
+| Red (~2.0V) | **150Ω** | 220-330Ω | 1k-2.2k | 4.7k-10k |
+| Green, pure (~3.0V) | **100Ω** | 150-220Ω | 680Ω-1.5k | 3.3k-10k |
+| Green, yellow-green (~2.1V) | **150Ω** | 220-330Ω | 1k-2.2k | 4.7k-10k |
+
+- **No electrical maximum:** a bigger resistor only dims it (10k is ~0.3 mA, still visible in a dark bedroom). Bedroom use will likely land at 1k-4.7k.
+- **Same values with the LDR circuit:** the transistor adds only ~0.1-0.2V drop.
+- **Colour is the red:green current ratio, no blue needed** - the eye is far more sensitive to green, so a little green goes a long way; "more red, less green" = a higher resistor on green:
+
+| Red : green current | Looks |
+|---|---|
+| Red only | deep red (kindest to sleep) |
+| Mostly red, a little green | red-orange |
+| Red ~2x green | orange / amber |
+| About equal | amber / yellow-orange (equal resistors - not liked, 2026-11-30) |
+| Green ~2x red | yellow |
+| Mostly green | yellow-green |
+
+- **Tuning without swapping parts:**
+  1. Red leg fixed at 1k (night-level brightness).
+  2. Green leg: **220Ω fixed + 10k pot** in series - the 220Ω keeps it above the minimum at pot zero.
+  3. Turn the pot in the dark until the colour is right; measure pot + 220Ω and fit the nearest fixed resistor.
+  4. For brightness, scale both resistors by the same factor (e.g. x2): colour stays, brightness changes.
+  - The 100k LDR-threshold pot works too, but only its first few k matter, so a 10k pot is easier.
+
 #### Feasibility
 **Yes - trivially; the only real questions are aim, glare and power.**
 - Reading an analog dial with dark-adapted eyes takes very little light, single-digit lux. One 5mm LED at ~10 mA (a few lumens, 20-30° beam) 15-25cm from the dial is enough; a 0.5W LED (~40-60 lm) is plenty and risks being too bright in a bedroom.
@@ -109,6 +137,7 @@ qty | item | est | note
 - **ESP32 option only - 2-4h:** ESPHome YAML (PWM light or WS2812), transistor on perfboard, flash, HA schedule/automation, then the CLAUDE.md finish (hardware.md, dashboard tile in its room).
 
 #### Log
+- 2026-11-30: resistor and colour table added (min/max per leg, red:green ratio -> colour, pot-tuning steps). Equal resistors gave amber, which the user may not like; wants to try more red, less green.
 - 2026-11-30: wiring diagrams drawn, `projects/clock-light/wiring.md` (always-on and LDR dark-activated, BC547). The threshold pot is **100k**, not the 10k first assumed. Still to check on the bench: whether the green die is pure green or yellow-green (yellow-green must not go below 150R).
 - 2026-11-30: power cuts: the light may go dark in a cut (user: would like it lit, but not practical; the nearest socket is the AC's, which a whole-home UPS would likely not cover).
 - 2026-11-30: user decided: clock is in the bedroom; final build uses an LDR ("more accurate than timer"). Circuit diagrams with and without the LDR are being drawn in `projects/clock-light/`.
