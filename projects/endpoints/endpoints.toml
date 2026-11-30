@@ -181,8 +181,8 @@ blurb = "Things a browser opens. Everything under xero is behind Caddy on one ho
   proto = "http"
   host = "192.168.1.123"
   port = 80
-  url = "http://192.168.1.123/"
-  desc = "The same page over plain http on port 80, for any device on the home WiFi without Tailscale or the tailnet name (since 2026-11-29). Caddy's :80 site serves only this page; /endpoints works too, every other path 404s."
+  url = "http://192.168.1.123/endpoints/"
+  desc = "The same page over plain http on port 80, for any device on the home WiFi without Tailscale or the tailnet name (since 2026-11-29). Caddy's :80 site serves only /endpoints; the bare IP and every other path 404."
   who = "You, from any device at home. Anyone on the WiFi (guests too) can read it - addresses only, no credentials. The links still need the tailnet."
 
   [[group.endpoint]]

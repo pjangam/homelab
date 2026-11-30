@@ -13,9 +13,9 @@ independent expiry check.
 Paths under `xero.<tailnet>`: `/projects`, `/clawlight`, `/wishlist`,
 `/endpoints`, `/grafana`, and a catch-all to Vaultwarden. Grafana also gets
 port `3443` at its own root, for mobile apps that keep only `scheme://host:port`.
-**Port 80, plain http** (since 2026-11-29): `http://192.168.1.123` serves only
-the endpoint index, so it opens from the home WiFi without Tailscale; every
-other path there 404s.
+**Port 80, plain http** (since 2026-11-29): `http://192.168.1.123/endpoints`
+serves only the endpoint index, so it opens from the home WiFi without
+Tailscale; the bare IP and every other path there 404.
 The full list of what is served where is
 [`projects/endpoints/endpoints.toml`](../../projects/endpoints/README.md) -
 add an entry there when a handle is added here.

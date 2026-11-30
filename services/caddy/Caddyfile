@@ -96,13 +96,20 @@ xero.{$TAILNET_SUFFIX}:3443 {
 
 
 # LAN shortcut to the endpoint index (user, 2026-11-29): plain http on port 80
-# so http://192.168.1.123 works from any device on the home WiFi, without
-# Tailscale or remembering the tailnet name. Serves ONLY the endpoints page;
-# every other path and service stays on the tailnet site above. Readable by
-# anyone on the WiFi (guests too) - it lists addresses, never credentials.
+# so http://192.168.1.123/endpoints works from any device on the home WiFi,
+# without Tailscale or remembering the tailnet name. Serves ONLY that path -
+# the bare IP and every other path 404 (user, 2026-11-30: /endpoints, not the
+# root); everything else stays on the tailnet site above. Readable by anyone
+# on the WiFi (guests too) - it lists addresses, never credentials.
 :80 {
-    redir /endpoints /endpoints/
-    uri strip_prefix /endpoints
-    root * /srv/endpoints
-    file_server
+    @endpoints path /endpoints /endpoints/*
+    handle @endpoints {
+        redir /endpoints /endpoints/
+        uri strip_prefix /endpoints
+        root * /srv/endpoints
+        file_server
+    }
+    handle {
+        respond 404
+    }
 }

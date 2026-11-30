@@ -35,5 +35,6 @@ A links page that nobody updates is worse than no page, so closing any project t
 **One portability snag found on the way, not fixed:** `tools/diagrams/render.sh` uses `realpath -m`, which is GNU-only, so it cannot run on a Mac. Left alone as unrelated to this work - the underlying docker command was run by hand instead.
 
 #### Log
+- 2026-11-30: LAN shortcut narrowed to `http://192.168.1.123/endpoints` (user: the path, not the bare IP, until the tailnet name is learnt); the bare IP and other paths 404.
 - 2026-11-29: **LAN shortcut** `http://192.168.1.123` (user): Caddy `:80` site serving only this page over plain http, so any device on the home WiFi opens it without Tailscale or the tailnet name. Port 80 had nothing on it before. Every other path there 404s; the tailnet site is unchanged (checked /endpoints, /projects, /grafana). Readable by WiFi guests - addresses only, no credentials.
 - 2026-09-19: need noted; page built and verified (`caddy adapt`, screenshots, check script negative-tested); web links changed to open in a new tab after using it; the endpoints rule added to `CLAUDE.md` at the user's ask.

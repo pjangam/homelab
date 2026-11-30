@@ -3,7 +3,7 @@
 One page listing every endpoint this homelab serves, at
 `https://xero.<tailnet>/endpoints/`. Open one bookmark, click the thing.
 
-- **LAN shortcut:** `http://192.168.1.123` (port 80, plain http, since 2026-11-29) serves the same page to any device on the home WiFi - no Tailscale, no tailnet name to remember. The links on it still need the tailnet.
+- **LAN shortcut:** `http://192.168.1.123/endpoints` (port 80, plain http, since 2026-11-29) serves the same page to any device on the home WiFi - no Tailscale, no tailnet name to remember. The links on it still need the tailnet.
 
 PROJECTS.md entry: **"One page listing every endpoint we serve"**.
 
