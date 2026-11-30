@@ -8,7 +8,7 @@
 - [ ] **Pramod:** test single-LED brightness on the bench (no LDR yet): one warm-white (or the spare LED's red die) on the USB charger, 220R/330R, held where it would mount, at night - dial readable without glare?
 - [ ] **Pramod:** then choose LDR (dark-activated) or timer to switch it on only when dark
 - [ ] **Pramod:** say which room the clock is in (decides warm/red light, dim level, and whether a bedtime schedule matters)
-- [ ] **Pramod:** decide if a scheduled/dimmable light is worth an ESP32, or a fixed always-on LED is enough
+- [ ] **Pramod:** decide if HA dimming/scheduling is worth an ESP32, or a plain LED with the LDR/timer is enough
 - [ ] **Pramod:** decide if the clock must stay lit in a night power cut (only the battery variant does)
 - [ ] **Pramod:** buy the parts for the option picked (local shop)
 - [ ] **Claude:** if the ESP32 option is picked: ESPHome config (PWM `monochromatic` light, or 2-4 px WS2812), HA schedule, Home dashboard tile in its room, `docs/hardware.md` entry
