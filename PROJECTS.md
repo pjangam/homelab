@@ -2,7 +2,7 @@
 
 **Generated from `tracker/` by `tools/repo-tools/tracker.py index` - do not edit by hand.** One file per project lives in [`tracker/`](tracker/); how they work is in [`tracker/README.md`](tracker/README.md). The dashboard: `https://xero.<tailnet>/projects`.
 
-## 🟢 Active (20) · ₹19,140-₹25,820 + 7 unbudgeted
+## 🟢 Active (21) · ₹19,140-₹26,420 + 7 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -15,6 +15,7 @@
 | [Bedroom remote and satellite buttons (media, volume, white noise, oju sleep, talk)](tracker/scene-remote.md) | P3 | ₹200-1,500 | ~4 evenings + 2-3 weekends (30-40h) |
 | [Bhakti's Google Takeout into Immich](tracker/bhakti-takeout-immich.md) | P3 | ? | ? |
 | [Clawlight jump-to-console from the iPhone (Termius -> ssh -> tmux attach)](tracker/clawlight-iphone-console.md) | P3 | ? | ? |
+| [Clock light (light the analog wall clock so it reads at night)](tracker/clock-light.md) | P3 | ₹0-600 | ~1-3 evenings (2-8h) |
 | [datapool storage headroom](tracker/datapool-headroom.md) | P3 | ₹16,000-17,000 (the backup HDD) | ~2 weekends (HDD pool + syncoid, then the `copies=1` rewrite) |
 | [Door rim lock whose spring latch sticks on the way out](tracker/door-latch-repair.md) | P3 | ₹100-1,700 | ~1 evening (1-3h) |
 | [HA Spotify card: song clicks fail with "403 Restriction violated"](tracker/spotifyd-webapi-song-clicks.md) | P3 | ₹0 | 1 evening (done); switching back to a release is minutes |
