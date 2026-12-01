@@ -30,7 +30,7 @@
 
 - **No electrical maximum:** a bigger resistor only dims it (10k is ~0.3 mA, still visible in a dark bedroom). Bedroom use will likely land at 1k-4.7k.
 - **Same values with the LDR circuit:** the transistor adds only ~0.1-0.2V drop.
-- **Colour is the red:green current ratio, no blue needed** - the eye is far more sensitive to green, so a little green goes a long way; "more red, less green" = a higher resistor on green:
+- **Colour is the red:green current ratio, no blue needed** - the eye is far more sensitive to green, so a little green goes a long way (in theory - this batch's green die is weak, see the bench note below the table); "more red, less green" = a higher resistor on green:
 
 | Red : green current | Looks |
 |---|---|
@@ -41,6 +41,7 @@
 | Green ~2x red | yellow |
 | Mostly green | yellow-green |
 
+- **Bench, 2026-12-01: this batch's green die is weak** (same as clawlight, `tracker/clawlight-pi-led.md`): red 470 + green 220 still looks red; green alone lights fine. The ratio table above is optimistic for this LED - get yellow by raising red's resistor (470+330, then +100, then 2.2k), not by dropping green below its minimum.
 - **Tuning without swapping parts:**
   1. Red leg fixed at 1k (night-level brightness).
   2. Green leg: **220Ω fixed + 10k pot** in series - the 220Ω keeps it above the minimum at pot zero.
@@ -137,6 +138,7 @@ qty | item | est | note
 - **ESP32 option only - 2-4h:** ESPHome YAML (PWM light or WS2812), transistor on perfboard, flash, HA schedule/automation, then the CLAUDE.md finish (hardware.md, dashboard tile in its room).
 
 #### Log
+- 2026-12-01: bench on a 4.3V/70mA adapter (5.0V unloaded): red 470 + green 220 looks red; green alone works. Weak green die, as in clawlight; next try red 800 (470+330) with green 220.
 - 2026-11-30: resistor and colour table added (min/max per leg, red:green ratio -> colour, pot-tuning steps). Equal resistors gave amber, which the user may not like; wants to try more red, less green.
 - 2026-11-30: wiring diagrams drawn, `projects/clock-light/wiring.md` (always-on and LDR dark-activated, BC547). The threshold pot is **100k**, not the 10k first assumed. Still to check on the bench: whether the green die is pure green or yellow-green (yellow-green must not go below 150R).
 - 2026-11-30: power cuts: the light may go dark in a cut (user: would like it lit, but not practical; the nearest socket is the AC's, which a whole-home UPS would likely not cover).
