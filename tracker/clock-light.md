@@ -5,7 +5,8 @@
 **Effort:** ~1-3 evenings (2-8h)
 
 #### Open items
-- [ ] **Pramod:** test single-LED brightness on the bench (no LDR yet): one warm-white (or the spare LED's red die) on the USB charger, 220R/330R, held where it would mount, at night - dial readable without glare?
+- [ ] **Pramod:** tonight, brightness only: the bicolour LED at the clock in the dark, 4.3V adapter, start red 470 / green 220, step up toward 1k-2.2k until the dial reads without glare; note the resistor
+- [ ] **Together, after the brightness test:** colour - yellow looks out of reach with this weak green die; amber/orange by raising red's resistor, or a warm-white/yellow LED instead
 - [ ] **Pramod:** decide if HA dimming/scheduling is worth an ESP32, or a plain LED with the LDR/timer is enough
 - [ ] **Pramod:** buy the parts for the option picked (local shop)
 - [ ] **Claude:** if the ESP32 option is picked: ESPHome config (PWM `monochromatic` light, or 2-4 px WS2812), HA schedule, Home dashboard tile in its room, `docs/hardware.md` entry
@@ -138,6 +139,7 @@ qty | item | est | note
 - **ESP32 option only - 2-4h:** ESPHome YAML (PWM light or WS2812), transistor on perfboard, flash, HA schedule/automation, then the CLAUDE.md finish (hardware.md, dashboard tile in its room).
 
 #### Log
+- 2026-12-01: user: yellow probably not feasible with this LED; colour later, tonight's test is brightness only.
 - 2026-12-01: bench on a 4.3V/70mA adapter (5.0V unloaded): red 470 + green 220 looks red; green alone works. Weak green die, as in clawlight; next try red 800 (470+330) with green 220.
 - 2026-11-30: resistor and colour table added (min/max per leg, red:green ratio -> colour, pot-tuning steps). Equal resistors gave amber, which the user may not like; wants to try more red, less green.
 - 2026-11-30: wiring diagrams drawn, `projects/clock-light/wiring.md` (always-on and LDR dark-activated, BC547). The threshold pot is **100k**, not the 10k first assumed. Still to check on the bench: whether the green die is pure green or yellow-green (yellow-green must not go below 150R).
