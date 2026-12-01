@@ -583,6 +583,16 @@ blurb = "Packets with a direction and no listener, or a listener that never answ
   who = "You, from the phone or Mac. systemd --user unit idea-bot (projects/idea-bot) is the only listener, on Discord's side."
   note = "The channel lives on Discord's servers, not xero. Messages sent while the bot is down are lost - post again."
 
+  [[group.endpoint]]
+  name = "pr-watch (Discord #pr-watch)"
+  proto = "https"
+  host = "discord.com"
+  port = 443
+  connect = "Discord app -> homelab server -> #pr-watch"
+  desc = "Hourly post when one of your open GitHub PRs gets a review, comment, red checks, a conflict or is merged/closed; quiet hours post nothing. Outbound webhook only: xero opens no port."
+  who = "Read-only channel for you. Timer job-pr-watch (projects/pr-watch) posts through a webhook; GitHub is read with gh."
+  note = "The webhook URL is a write-only secret in ~/.config/pr-watch/env; if it leaks, delete the webhook in Discord and make a new one."
+
 [[group]]
 name = "Tailnet names"
 blurb = "Three names, three different ways of getting a certificate. Worth knowing which is which the next time one expires."

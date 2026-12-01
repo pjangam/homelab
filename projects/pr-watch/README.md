@@ -9,7 +9,7 @@ since the last run; a quiet hour posts nothing. Tracker:
 |---|---|
 | **Runs on** | xero, timer `job-pr-watch` (`hourly`, `projects/jobs-dashboard/jobs.toml`), log `pr-watch.log` |
 | **Reads** | GitHub GraphQL through `gh api graphql` |
-| **Auth** | `GH_TOKEN` in the config file (a token only this job uses); without it, xero's own `gh` login |
+| **Auth** | `GH_TOKEN` in the config file (a token only this job uses); without it, xero's own `gh` login (what it uses since 2026-12-01, until the token is added) |
 | **Posts** | Discord webhook `DISCORD_WEBHOOK_URL`, mentions disabled |
 | **Config** | `~/.config/pr-watch/env` (mode 600, not in git) |
 | **State** | `~/.local/state/pr-watch/state.json` - last snapshot of each open PR |
@@ -35,7 +35,7 @@ since the last run; a quiet hour posts nothing. Tracker:
 2. GitHub: a **fine-grained** token (Settings -> Developer settings -> Fine-grained tokens): resource owner the org, repository access to the repos you open PRs in, **read-only** permissions *Pull requests*, *Commit statuses*, *Checks* (Metadata is automatic). The org may have to approve it.
 3. On xero:
    ```bash
-   mkdir -p ~/.config/pr-watch && vi ~/.config/pr-watch/env && chmod 600 ~/.config/pr-watch/env
+   mkdir -p ~/.config/pr-watch && vi ~/.config/pr-watch/env && chmod 600 ~/.config/pr-watch/env   # vi creates it 664: the chmod matters
    # DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
    # GH_TOKEN=github_pat_...
    projects/pr-watch/pr_watch.py --dry-run          # prints instead of posting; records the baseline

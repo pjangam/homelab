@@ -2,14 +2,15 @@
 **Status:** Active
 **Priority:** P3
 **Cost:** ₹0
-**Effort:** ~1 evening (built 2026-11-30; setup left)
+**Effort:** ~1 evening (built 2026-11-30, running since 2026-12-01)
 
 #### Open items
-- [ ] **Pramod:** create `#pr-watch` + webhook, and a fine-grained read-only GitHub token; put both in `~/.config/pr-watch/env` on xero (`projects/pr-watch/README.md`, Setup)
-- [ ] **Claude:** then run the baseline and install `job-pr-watch`; check the first real post
+- [ ] **Pramod:** make a fine-grained read-only GitHub token and add `GH_TOKEN=` to `~/.config/pr-watch/env` (README, Setup step 2); until then it uses xero's own `gh` login
+- [ ] **Claude:** after the first real post, check it reads well on the phone; after the token swap, run `pr_watch.py --dry-run` to confirm the same 28 PRs are still seen
 
 **Why:** keep up with reviews, change requests, comments, red checks and merges on ~28 open PRs without watching GitHub (user, 2026-11-30). Considered a Claude cloud scheduled task with a digest; chose a script on xero instead, hourly, posting only on change.
-**State:** script done and tested with `--dry-run`; timer not installed until the config exists (it would fail hourly without it).
+**State:** running hourly on xero (timer `job-pr-watch`) since 2026-12-01, reading GitHub with xero's `gh` login (OAuth, `repo` scope) until its own token is added.
 
 #### Log
 - 2026-11-30: built `projects/pr-watch/pr_watch.py` (gh GraphQL, state diff, Discord webhook). User asked: on xero not cloud, hourly, post only when something changed, its own GitHub token. Tested against the real 28 PRs: baseline then a second run posts nothing; simulated a new review, red checks and a new conflict and all three were reported. Found and fixed GitHub's transient `mergeable: UNKNOWN` re-reporting every old conflict as new.
+- 2026-12-01: user made `#pr-watch` and its webhook and wrote `~/.config/pr-watch/env` (webhook only; `GH_TOKEN` later, so it falls back to xero's `gh` login). Fixed the env and state files to mode 600 (were 664). Baseline: 28 open PRs. Installed `job-pr-watch` with `install_jobs.py`; a manual `systemctl --user start` ran clean under systemd (`gh` keyring login works there). Added to `endpoints.toml` and `docs/hardware.md`.
