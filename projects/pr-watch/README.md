@@ -7,7 +7,7 @@ since the last run; a quiet hour posts nothing. Tracker:
 
 | | |
 |---|---|
-| **Runs on** | xero, timer `job-pr-watch` (`hourly`, `projects/jobs-dashboard/jobs.toml`), log `pr-watch.log` |
+| **Runs on** | xero, timers `job-pr-watch` (`hourly`: changes only) and `job-pr-watch-summary` (Mondays 09:00: `--summary`), both in `projects/jobs-dashboard/jobs.toml`, log `pr-watch.log` |
 | **Reads** | GitHub GraphQL through `gh api graphql` |
 | **Auth** | `GH_TOKEN` in the config file (a token only this job uses); without it, xero's own `gh` login (what it uses since 2026-12-01, until the token is added) |
 | **Posts** | Discord webhook `DISCORD_WEBHOOK_URL`, mentions disabled |
@@ -29,7 +29,7 @@ since the last run; a quiet hour posts nothing. Tracker:
 - **First run** records the baseline silently. A PR you open later starts being watched on its first run, also silently.
 - Merged/closed PRs are reported once, then dropped from the state.
 
-## `--summary` (by hand)
+## `--summary` (Mondays 09:00, or by hand)
 
 - **Count table first** (monospaced), then one Discord heading per section with its count. Empty sections are left out of the list but stay in the table at 0.
 - **Each PR counted once**, in the first section it matches, in this order; its status line still shows its other problems.
@@ -45,6 +45,7 @@ since the last run; a quiet hour posts nothing. Tracker:
 | 📝 Drafts | | every draft, whatever its state |
 
 - Long posts split into several messages **only at a section heading**; a section too long for one message repeats its heading with "(cont.)".
+- **Mondays at 09:00** the hourly run also fires; a lock (`state.json.lock`) makes the two take turns so their messages never interleave.
 - `--summary` does not save the state, so it never swallows a change the next hourly run should post.
 
 ## Setup

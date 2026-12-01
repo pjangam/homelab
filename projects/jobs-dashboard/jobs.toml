@@ -111,6 +111,15 @@ log = "pr-watch.log"
 network = true
 
 [[job]]
+name = "pr-watch-summary"
+host = "xero"
+desc = "Monday 09:00: posts every open GitHub PR of yours to Discord, grouped by what it needs (the hourly pr-watch posts only changes)"
+on_calendar = "Mon *-*-* 09:00:00"
+command = "projects/pr-watch/pr_watch.py --summary"
+log = "pr-watch.log"
+network = true
+
+[[job]]
 name = "vault-old-host-usage"
 host = "xero"
 desc = "Reports which clients still use Vaultwarden on the old xero.<tailnet> name; ntfy once it has been quiet 7 days"

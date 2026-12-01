@@ -9,7 +9,8 @@ merge conflicts, merged, closed. Nothing new -> nothing posted.
 
     pr_watch.py             # hourly job (job-pr-watch)
     pr_watch.py --dry-run   # print the message instead of posting; state still saved
-    pr_watch.py --summary   # post every open PR's status, grouped by reason (by hand only)
+    pr_watch.py --summary   # post every open PR's status, grouped by reason
+                            # (job-pr-watch-summary, Mondays 09:00, or by hand)
 
 Config: ~/.config/pr-watch/env, never in git: DISCORD_WEBHOOK_URL=... and
 GH_TOKEN=... (a token only this job uses; without it, xero's gh login).
@@ -17,6 +18,7 @@ State:  ~/.local/state/pr-watch/state.json  (snapshot per PR).
 Posts only when something changed since the last run (user, 2026-11-30); the
 first run just records the baseline silently.
 """
+import fcntl
 import json
 import os
 import subprocess
@@ -265,6 +267,11 @@ def main():
     # (each run writes a fresh file, so a one-off chmod does not last).
     os.umask(0o077)
     dry_run = "--dry-run" in sys.argv
+    # The Monday summary and the hourly run both start at 09:00: take turns,
+    # so their Discord messages never interleave.
+    os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
+    lock = open(STATE_FILE + ".lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
     load_env()
     if not dry_run and not os.environ.get("DISCORD_WEBHOOK_URL"):
         sys.exit(f"DISCORD_WEBHOOK_URL missing in {ENV_FILE}")
