@@ -261,6 +261,9 @@ def post(lines, dry_run):
 
 
 def main():
+    # State holds work PR titles and comment snippets: owner-only files
+    # (each run writes a fresh file, so a one-off chmod does not last).
+    os.umask(0o077)
     dry_run = "--dry-run" in sys.argv
     load_env()
     if not dry_run and not os.environ.get("DISCORD_WEBHOOK_URL"):
