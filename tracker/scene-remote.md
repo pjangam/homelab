@@ -1,6 +1,6 @@
 # Bedroom remote and satellite buttons (media, volume, white noise, oju sleep, talk)
 **Status:** Active
-**Priority:** P3
+**Priority:** P1
 **Cost:** ₹200-1,500
 **Effort:** ~4 evenings + 2-3 weekends (30-40h)
 
@@ -206,6 +206,7 @@ qty | item | est | note
 | 3d: firmware polish + battery check | 3-5 | awake window, key repeat, a week of real use with a USB meter reading |
 
 #### Log
+- 2026-12-01: priority P3 -> P1 (user): the bedroom media remote (Fire TV remote shell) and automated curtains are the top priorities now.
 - 2026-08 to 09: Pi GPIO buttons built and done (`pi-gpio-buttons.md`); this file was the "ESP32 remote for places away from the Pi" follow-up.
 - 2026-11-18: plan written after a brainstorm on the bedroom ESP32 (user): buttons move from the Pi to the bedroom satellite (oju awake dropped), media and volume keys added for each room, play/pause merged with start playlist, IR and Bluetooth dropped for WiFi/ESP-NOW, bedroom box loses its LED strip and amp, later a Fire TV Stick remote rebuild. User to think it over before building.
 - 2026-11-18: WoL stays on the Pi (user): battery power is in the plans, and a battery-backed board never loses power in an outage, so it never reboots to send the wake packet. Bedroom-satellite WoL wording removed from phase 2.
