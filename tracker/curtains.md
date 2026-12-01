@@ -123,7 +123,7 @@ Header is the DIY build for the first window (option 2).
 - **A motorised track replacing the rod:** new installation, and the common ones are Tuya cloud - the Tinxy lesson.
 
 #### Log
-- 2026-12-01: user: curtains and the bedroom media remote are the top priorities now (already P1).
 - 2026-09-04: noted.
 - 2026-09-25: user picked the SwitchBot Curtain Rod 2.0 listing as the reference product; decided one-side opening (one motor per window) and end-of-travel switch option B for the DIY build.
 - 2026-11-30: compared with the Instructables "Automatic Curtain With Arduino" (GT2 belt loop). Added it as DIY option 2 (belt + stepper, recommended over the cord loop); the cord build is now option 3. Noted xero's Bluetooth works, so the proxy is needed only outside the living room. Set the Cost and Effort budget and brought the file to house format.
+- 2026-12-01: user: curtains and the bedroom media remote are the top priorities now (already P1).
