@@ -9,7 +9,7 @@ merge conflicts, merged, closed. Nothing new -> nothing posted.
 
     pr_watch.py             # hourly job (job-pr-watch)
     pr_watch.py --dry-run   # print the message instead of posting; state still saved
-    pr_watch.py --summary   # post the current status of every open PR (by hand only)
+    pr_watch.py --summary   # post every open PR's status, grouped by reason (by hand only)
 
 Config: ~/.config/pr-watch/env, never in git: DISCORD_WEBHOOK_URL=... and
 GH_TOKEN=... (a token only this job uses; without it, xero's gh login).
@@ -156,17 +156,55 @@ def header(s):
     return f"**{s['repo']}#{s['number']}** [{short(s['title'], 70)}](<{s['url']}>)"
 
 
+# --summary sections, in priority order: each PR is counted once, in the first
+# section it matches (its status line still shows everything else). Grouped
+# per reason with counts up front (user, 2026-12-01).
+SECTIONS = [
+    ("Needs you", "🔴", "Changes requested", lambda s: s["decision"] == "CHANGES_REQUESTED"),
+    ("Needs you", "💬", "Unresolved threads", lambda s: s["unresolved"] > 0),
+    ("Needs you", "⚠️", "Merge conflict", lambda s: s["mergeable"] == "CONFLICTING"),
+    ("Needs you", "❌", "Checks failing", lambda s: s["checks"] in ("FAILURE", "ERROR")),
+    ("Needs you", "🚀", "Ready to merge", lambda s: s["decision"] in ("APPROVED", None)
+                                                   and s["checks"] in ("SUCCESS", None)),
+    ("Waiting on others", "👀", "Awaiting review", lambda s: True),
+]
+
+
 def summary(prs):
-    needs = [s for s in prs if s["decision"] == "CHANGES_REQUESTED" or s["checks"] in ("FAILURE", "ERROR")
-             or s["mergeable"] == "CONFLICTING" or s["unresolved"]]
-    rest = [s for s in prs if s not in needs]
-    lines = [f"📋 **{len(prs)} open PRs**"]
-    if needs:
-        lines.append("__Needs you__")
-        lines += [f"• {header(s)} - {status_line(s)}" for s in needs]
-    if rest:
-        lines.append("__Waiting on others__")
-        lines += [f"• {header(s)} - {status_line(s)}" for s in rest]
+    drafts = [s for s in prs if s["draft"]]
+    buckets = {title: [] for _, _, title, _ in SECTIONS}
+    for s in prs:
+        if s["draft"]:
+            continue
+        for _, _, title, match in SECTIONS:
+            if match(s):
+                buckets[title].append(s)
+                break
+
+    # Count table first, monospaced so the numbers line up.
+    rows, group = [], None
+    for g, _, title, _ in SECTIONS:
+        if g != group:
+            group = g
+            n = sum(len(buckets[t]) for gg, _, t, _ in SECTIONS if gg == g)
+            rows.append(f"{g:<22}{n:>3}")
+        rows.append(f"  {title:<20}{len(buckets[title]):>3}")
+    rows.append(f"{'Drafts':<22}{len(drafts):>3}")
+    lines = [f"# 📋 {len(prs)} open PRs", "```\n" + "\n".join(rows) + "\n```"]
+
+    group = None
+    for g, icon, title, _ in SECTIONS:
+        if not buckets[title]:
+            continue
+        heading = f"### {icon} {title} ({len(buckets[title])})"
+        if g != group:  # one line, so a message break never separates the two
+            group = g
+            heading = f"## {g}\n" + heading
+        lines.append(heading)
+        lines += [f"- {header(s)} - {status_line(s)}" for s in buckets[title]]
+    if drafts:
+        lines.append(f"## 📝 Drafts ({len(drafts)})")
+        lines += [f"- {header(s)} - {status_line(s)}" for s in drafts]
     return lines
 
 
@@ -178,19 +216,42 @@ def load_env():
                 os.environ.setdefault(k, v.strip().strip('"').strip("'"))
 
 
-def post(lines, dry_run):
-    chunks, cur = [], ""
+def chunk_lines(lines):
+    """Pack lines into Discord-sized messages, splitting only before a heading
+    (a line starting with #) so a section never starts mid-list in the next
+    message. A section too long for one message repeats its heading."""
+    blocks = []
     for line in lines:
         line = line[:DISCORD_LIMIT]
-        if len(cur) + len(line) + 1 > DISCORD_LIMIT:
+        if line.startswith("#") or not blocks:
+            blocks.append([line])
+        else:
+            blocks[-1].append(line)
+    chunks, cur = [], ""
+    for block in blocks:
+        text = "\n".join(block) + "\n"
+        if cur and len(cur) + len(text) > DISCORD_LIMIT:
             chunks.append(cur)
             cur = ""
-        cur += line + "\n"
+        if len(text) <= DISCORD_LIMIT:
+            cur += text
+            continue
+        head = block[0] if block[0].startswith("#") else ""
+        for line in block:
+            if len(cur) + len(line) + 1 > DISCORD_LIMIT:
+                chunks.append(cur)
+                cur = (head + " (cont.)\n") if head else ""
+            cur += line + "\n"
     if cur:
         chunks.append(cur)
+    return chunks
+
+
+def post(lines, dry_run):
+    chunks = chunk_lines(lines)
     for chunk in chunks:
         if dry_run:
-            print(chunk)
+            print(chunk + "----- (message break)")
             continue
         req = urllib.request.Request(
             os.environ["DISCORD_WEBHOOK_URL"],
@@ -243,6 +304,8 @@ def main():
     else:
         print("no changes")
 
+    if "--summary" in sys.argv:
+        return  # a status report, not a diff: leave the state for the hourly run
     # Keep only open PRs for next time (merged/closed are reported once).
     os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
     tmp = STATE_FILE + ".tmp"

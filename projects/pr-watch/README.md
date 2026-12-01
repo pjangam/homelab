@@ -29,6 +29,24 @@ since the last run; a quiet hour posts nothing. Tracker:
 - **First run** records the baseline silently. A PR you open later starts being watched on its first run, also silently.
 - Merged/closed PRs are reported once, then dropped from the state.
 
+## `--summary` (by hand)
+
+- **Count table first** (monospaced), then one Discord heading per section with its count. Empty sections are left out of the list but stay in the table at 0.
+- **Each PR counted once**, in the first section it matches, in this order; its status line still shows its other problems.
+
+| Group | Section | Rule |
+|---|---|---|
+| Needs you | 🔴 Changes requested | review decision is changes requested |
+| Needs you | 💬 Unresolved threads | at least one unresolved review thread |
+| Needs you | ⚠️ Merge conflict | conflicting with its base |
+| Needs you | ❌ Checks failing | check rollup failure or error |
+| Needs you | 🚀 Ready to merge | approved or no review required, checks green or none |
+| Waiting on others | 👀 Awaiting review | everything else that is not a draft |
+| 📝 Drafts | | every draft, whatever its state |
+
+- Long posts split into several messages **only at a section heading**; a section too long for one message repeats its heading with "(cont.)".
+- `--summary` does not save the state, so it never swallows a change the next hourly run should post.
+
 ## Setup
 
 1. Discord: in the private server, create channel `#pr-watch` -> Edit channel -> Integrations -> Webhooks -> New webhook -> Copy URL.
@@ -46,7 +64,8 @@ since the last run; a quiet hour posts nothing. Tracker:
 
 ```bash
 projects/pr-watch/pr_watch.py --dry-run    # what would be posted now (still saves state)
-projects/pr-watch/pr_watch.py --summary    # post every open PR's status (needs-you first)
+projects/pr-watch/pr_watch.py --summary    # post every open PR's status, grouped by reason
+projects/pr-watch/pr_watch.py --summary --dry-run   # same, printed with the message breaks
 rm ~/.local/state/pr-watch/state.json      # reset: next run is a silent baseline
 ```
 
