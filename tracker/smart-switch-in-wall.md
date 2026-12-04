@@ -5,6 +5,8 @@
 **Effort:** ~1 evening (reflash test) to ~2 weekends (DIY box)
 
 #### Open items
+- [ ] **Pramod:** flash the option A firmware to the kandil board from the Mac (`projects/smart-switch/esphome/flash_from_mac.sh`)
+- [ ] **Together, after the flash:** bench-check the opto module: OUT level when on, and that `Switch position` stays steady
 - [ ] **Pramod, after Diwali:** with the MCB off, open one installed Tinxy: note the model (is it the 4N with fan regulator?) and photograph the board's chip for Claude
 - [ ] **Together, after that:** try ESPHome on one Tinxy 4N (an installed one, or a ~₹1,200 test unit), then decide: reflash the rest, or build the DIY in-wall box (design and drawings already in `projects/smart-switch/wiring.md` section 6)
 - [ ] **Pramod:** WiFi check at the 3-4 switchboards that need automation (see "WiFi check at the switchboards"), record the dBm per board; it decides which ESP board the DIY box can use
@@ -85,3 +87,4 @@ qty | item | est | note
 - 2026-11-05: options A/B drawn (`wiring.md` section 6). Cost check: Tinxy's 4N with fan regulator at ~₹1,200 beats the DIY box on price and fan speed; DIY wins only on staying off the cloud. Next is testing an ESPHome reflash of a Tinxy 4N (ESP8266, documented on devices.esphome.io and Tinxy's forum) before any DIY build.
 - 2026-11-27: option A's relay board priced at ₹159 (4-channel opto version, user), with the 3.3V wiring note. Budget lines added.
 - 2026-12-01: small C3 boards compared for the wall box (SuperMini ₹250, XIAO, µEDesign ₹515); antenna is the real difference. WiFi check at 3-4 switchboards added before buying (user).
+- 2026-12-04: option A firmware written (50Hz pulse filter on GPIO27) with a Mac flash script; config validated, not compiled or flashed yet. The kandil board is the test board (user).

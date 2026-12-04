@@ -152,12 +152,12 @@ option B takes it off mains and wires it like the prototype's rocker.
 | relay module **−** | ESP32 `GND` | Any GND pin; the devkit has more than one. |
 | ESP32 `GPIO26` | relay module **S** | Same as the prototype. |
 | ESP32 `3V3` | opto **VCC** | 3.3V, not 5V: the output goes into a GPIO, and ESP32 pins are not 5V tolerant. |
-| opto **OUT** | ESP32 `GPIO27` | The output pulses at 50Hz while the switch is on (the LED inside only lights on one half of each cycle). Firmware needs a `delayed_off` filter of ~50-100ms so it reads as steady on. Check on the bench which level means "on": many of these modules pull OUT low. |
+| opto **OUT** | ESP32 `GPIO27` | The output pulses at 50Hz while the switch is on (the LED inside only lights on one half of each cycle). The firmware's `delayed_off: 200ms` filter makes it read as steady on. Check on the bench which level means "on": many of these modules pull OUT low. |
 
 - **For:** the switchboard stays normal 230V wiring that any electrician understands. No
   low-voltage wire goes near the plate's switches. The opto isolates the ESP32 from mains.
-- **Against:** one more module in a crowded back box. One firmware
-  change: the `delayed_off` filter, and possibly an `inverted` flag.
+- **Against:** one more module in a crowded back box. The firmware
+  has the pulse filter since 2026-12-04; flip `inverted` if the module's OUT goes high when on.
 
 ### Option B: reuse the wall switch as a low-voltage input
 

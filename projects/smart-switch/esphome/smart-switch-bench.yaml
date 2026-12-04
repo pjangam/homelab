@@ -23,6 +23,9 @@ esphome:
   on_boot:
     priority: -100
     then:
+      # Sample GPIO27 every 5ms, not the default 16ms: the AC opto's pulses are
+      # under 10ms long, and slower sampling can miss several in a row.
+      - lambda: App.set_loop_interval(5);
       - if:
           condition:
             switch.is_on: relay
@@ -83,11 +86,13 @@ switch:
       - output.turn_off: status_led
 
 binary_sensor:
-  # Optional rocker (latching) switch, wired between switch_pin and GND (low
-  # voltage only, never mains). Tinxy-style (user, 2026-11-05): flipping it
-  # on turns the relay on, flipping it off turns the relay off; HA or the
-  # timer can change the relay in between, and a flip to the state the relay
-  # is already in does nothing. Works with WiFi and HA down.
+  # The 230V wall switch, read through an isolated AC opto module (wiring.md
+  # section 6, option A): opto OUT -> switch_pin, opto VCC -> 3V3. NEVER mains
+  # on this pin. OUT is expected to go low when 230V is present; if the bench
+  # check shows the opposite, set "inverted" below to false.
+  # Tinxy-style (user, 2026-11-05): flipping it on turns the relay on, flipping
+  # it off turns the relay off; HA or the timer can change the relay in between.
+  # Works with WiFi and HA down. A low-voltage rocker to GND still works too.
   - platform: gpio
     id: wall_switch
     name: Switch position
@@ -98,7 +103,10 @@ binary_sensor:
         pullup: true
       inverted: true
     filters:
-      - delayed_on_off: 50ms
+      # OUT pulses at 50Hz while the switch is on. Order matters: bridge the
+      # gaps first, then debounce. delayed_on first would never see "on".
+      - delayed_off: 200ms
+      - delayed_on: 50ms
     on_press:
       - switch.turn_on: relay
     on_release:

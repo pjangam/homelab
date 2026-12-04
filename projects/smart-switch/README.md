@@ -22,7 +22,8 @@ the wall, on the Diwali Lights automations). Nothing is in a wall yet: that is
 
 | File | What |
 |---|---|
-| `esphome/smart-switch-bench.yaml` | the firmware: relay on GPIO26, optional rocker on GPIO27 (Tinxy-style: flip on = on, flip off = off, app can override), blue LED (GPIO2) mirrors the relay, restores its last state after a power cut |
+| `esphome/smart-switch-bench.yaml` | the firmware: relay on GPIO26, wall switch on GPIO27, through an AC opto module (option A) or a low-voltage rocker (Tinxy-style: flip on = on, flip off = off, app can override), blue LED (GPIO2) mirrors the relay, restores its last state after a power cut |
+| `esphome/flash_from_mac.sh` | builds on the Mac and flashes the kandil board, over USB or WiFi |
 | `esphome/esphome.sh` | `config` / `compile` / `run` / `logs` / `flash-bin` |
 | `wiring.md`, `wiring-svg/` | wiring drawings and bench guide |
 
@@ -39,6 +40,16 @@ The drawings are standalone SVG files, edited directly. They render on GitHub; k
 literal colours and system fonts in them (see `.claude/agents/circuit-diagram.md`).
 
 ## Run it, in order
+
+From the Mac (keeps the build's heat off xero), in its homelab clone, with the board on USB
+and **the mains side disconnected**:
+
+```bash
+git pull
+projects/smart-switch/esphome/flash_from_mac.sh
+```
+
+Or from xero:
 
 ```bash
 cd ~/code/homelab/projects/smart-switch/esphome
