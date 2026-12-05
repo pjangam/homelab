@@ -8,7 +8,7 @@ Each image's tag decides the mechanism:
 
 | Tag style | Example | What keeps it current |
 |---|---|---|
-| Floating (`latest`, `stable`) | `homeassistant:stable`, `pihole:latest`, `grafana:latest` | Watchtower, Sundays 04:00 |
+| Floating (`latest`, `stable`) | `homeassistant:stable`, `pihole:latest`, `grafana:latest`, `openclaw:latest` (stable releases only; every 1-3 days upstream) | Watchtower, Sundays 04:00 |
 | Major tag (follows minors and patches) | `prom/prometheus:v3`, `prom/node-exporter:v1`, `syncthing:2`, `valkey:9` | Watchtower; Diun notifies when the **next major** ships |
 | Minor tag (follows patches) | `cadvisor:0.61` (no `latest` on ghcr) | Watchtower; Diun notifies on the **next minor** |
 | Exact pin | Immich `IMMICH_VERSION` in `.env` | Diun notifies on **every release**, then `services/immich/upgrade.sh` |

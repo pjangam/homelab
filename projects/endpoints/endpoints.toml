@@ -137,6 +137,16 @@ blurb = "Things a browser opens. Everything under xero is behind Caddy on one ho
   note = "The container binds 127.0.0.1:8127 only - publishers on xero use loopback, and everything else comes in over the tailnet. NTFY_BASE_URL must match the URL typed into the phone app exactly or iOS instant delivery breaks."
 
   [[group.endpoint]]
+  name = "OpenClaw (trial)"
+  proto = "https"
+  host = "openclaw.{tailnet}"
+  port = 443
+  url = "https://openclaw.{tailnet}/"
+  desc = "OpenClaw AI agent gateway web UI - a fenced, read-only trial (no shell, no plugins, no automations)."
+  who = "Pramod, from a browser on the tailnet. Login is the gateway token in services/openclaw/.env."
+  note = "No host port: only the openclaw-tailscale sidecar reaches openclaw-gateway:18789 on its own docker network. services/openclaw/README.md."
+
+  [[group.endpoint]]
   name = "Photo album - Ojaswi's 1st birthday"
   proto = "https"
   host = "albums.{tailnet}"
@@ -614,6 +624,14 @@ blurb = "Three names, three different ways of getting a certificate. Worth knowi
   desc = "The ha-tailscale sidecar, in userspace mode, proxying to HA over the LAN."
   who = "Home Assistant."
   note = "tailscale serve provisions and renews this cert itself inside the container's state volume. Nothing to maintain."
+
+  [[group.endpoint]]
+  name = "openclaw.{tailnet}"
+  proto = "https"
+  host = "openclaw.{tailnet}"
+  port = 443
+  desc = "The openclaw-tailscale sidecar, proxying to openclaw-gateway:18789 over the openclaw docker network."
+  who = "The OpenClaw web UI."
 
   [[group.endpoint]]
   name = "ntfy.{tailnet}"

@@ -816,6 +816,110 @@ services:
       - ${DOCUMENTS_LOCATION}:/var/syncthing/documents
     restart: unless-stopped
 
+  # OpenClaw trial (tracker/openclaw.md, services/openclaw/README.md): a
+  # self-hosted AI agent gateway with a web UI, reached ONLY through the
+  # openclaw-tailscale sidecar at https://openclaw.<tailnet>. Fenced on purpose:
+  # no published port, no docker socket, no repo mount, no root .env (its own
+  # services/openclaw/.env), its own network away from immich/vault. Tool policy
+  # (exec/plugins/automation denied, terminal off) is applied by
+  # services/openclaw/apply_config.sh, not here.
+  openclaw-gateway:
+    image: ghcr.io/openclaw/openclaw:latest
+    container_name: openclaw-gateway
+    restart: unless-stopped
+    init: true
+    env_file:
+      - path: ./services/openclaw/.env
+        required: true
+    environment:
+      HOME: /home/node
+      OPENCLAW_HOME: /home/node
+      TERM: xterm-256color
+      OPENCLAW_STATE_DIR: /home/node/.openclaw
+      OPENCLAW_CONFIG_PATH: /home/node/.openclaw/openclaw.json
+      OPENCLAW_CONFIG_DIR: /home/node/.openclaw
+      OPENCLAW_WORKSPACE_DIR: /home/node/.openclaw/workspace
+      OPENCLAW_GATEWAY_PORT: "18789"
+      TZ: Asia/Kolkata
+    # One volume for the whole home: holds the config, workspace, auth secrets
+    # AND the Claude Code binary + its login (not in the image). Persisting
+    # only ~/.openclaw would lose the login on every Watchtower recreate.
+    volumes:
+      - openclaw-home:/home/node
+    # `lan` = 0.0.0.0 INSIDE the container; `loopback` would make it
+    # unreachable from the sidecar. Nothing is published on the host.
+    command: ["node", "dist/index.js", "gateway", "--bind", "lan", "--port", "18789"]
+    cap_drop:
+      - NET_RAW
+      - NET_ADMIN
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 3g
+    networks:
+      openclaw:
+        ipv4_address: 172.30.250.3
+    healthcheck:
+      test: ["CMD", "node", "dist/docker-healthcheck.js"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # Operator CLI for openclaw-gateway: `docker compose run --rm openclaw-cli <cmd>`.
+  # Shares the gateway's network and PID namespace (upstream: config writes
+  # check the running gateway's lock holder). Never started by `up`.
+  openclaw-cli:
+    image: ghcr.io/openclaw/openclaw:latest
+    profiles: ["cli"]
+    network_mode: "service:openclaw-gateway"
+    pid: "service:openclaw-gateway"
+    env_file:
+      - path: ./services/openclaw/.env
+        required: true
+    environment:
+      HOME: /home/node
+      OPENCLAW_HOME: /home/node
+      TERM: xterm-256color
+      OPENCLAW_STATE_DIR: /home/node/.openclaw
+      OPENCLAW_CONFIG_PATH: /home/node/.openclaw/openclaw.json
+      OPENCLAW_CONFIG_DIR: /home/node/.openclaw
+      OPENCLAW_WORKSPACE_DIR: /home/node/.openclaw/workspace
+      OPENCLAW_GATEWAY_PORT: "18789"
+      BROWSER: echo
+      TZ: Asia/Kolkata
+    volumes:
+      - openclaw-home:/home/node
+    cap_drop:
+      - NET_RAW
+      - NET_ADMIN
+    security_opt:
+      - no-new-privileges:true
+    stdin_open: true
+    tty: true
+    entrypoint: ["node", "dist/index.js"]
+    depends_on:
+      - openclaw-gateway
+
+  # hostname "openclaw" registers that name in Docker DNS for the SIDECAR, so
+  # the gateway is always reached as openclaw-gateway (same trap as ntfy).
+  # Its fixed IP is the gateway's gateway.trustedProxies entry.
+  openclaw-tailscale:
+    <<: *tailscale-sidecar
+    container_name: openclaw-tailscale
+    hostname: openclaw
+    environment:
+      <<: *tailscale-sidecar-env
+      TS_AUTHKEY: ${TS_AUTHKEY_OPENCLAW}
+      TS_HOSTNAME: openclaw
+    volumes:
+      - openclaw-tailscale-state:/var/lib/tailscale
+      - ./services/tailscale/openclaw:/config
+    networks:
+      openclaw:
+        ipv4_address: 172.30.250.2
+    depends_on:
+      - openclaw-gateway
+
 volumes:
   model-cache:
   prometheus-data:
@@ -842,6 +946,8 @@ volumes:
     name: indicconformer-cache
   piper-data:
   diun-data:
+  openclaw-home:
+  openclaw-tailscale-state:
 
 networks:
   # Public album (services/albums/README.md): the gallery lives only on
@@ -849,3 +955,10 @@ networks:
   albums-internal:
     internal: true
   albums-egress:
+  # OpenClaw (services/openclaw/README.md): its own bridge, not the default
+  # network, so the agent gateway cannot reach immich_postgres, redis, vault...
+  # Fixed subnet because gateway.trustedProxies names the sidecar's IP.
+  openclaw:
+    ipam:
+      config:
+        - subnet: 172.30.250.0/24

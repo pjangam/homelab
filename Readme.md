@@ -69,6 +69,7 @@ wol-sender Pi or the Mac; they move into the layout above in a later session.
 | [`node-exporter`](services/node-exporter/README.md) | host metrics on both machines, plus the ZFS textfile |
 | [`nodered`](services/nodered/README.md) | the flow engine (runs on the Pi) |
 | [`ntfy`](services/ntfy/README.md) | self-hosted push notifications, and the alert routing |
+| [`openclaw`](services/openclaw/README.md) | OpenClaw AI agent gateway, a fenced read-only trial |
 | [`pihole-secondary`](services/pihole-secondary/README.md) | the second Pi-hole on the wol Pi |
 | [`prometheus`](services/prometheus/README.md) | metrics store behind Grafana |
 | [`samba`](services/samba/README.md) | the `phone-uploads` and `documents` SMB shares |

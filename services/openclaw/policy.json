@@ -1,0 +1,15 @@
+[
+  {"path": "gateway.mode", "value": "local"},
+  {"path": "gateway.bind", "value": "lan"},
+  {"path": "gateway.auth.mode", "value": "token"},
+  {"path": "gateway.auth.rateLimit", "value": {"maxAttempts": 10, "windowMs": 60000, "lockoutMs": 300000}},
+  {"path": "gateway.trustedProxies", "value": ["172.30.250.2"]},
+  {"path": "gateway.controlUi.allowedOrigins", "value": ["https://openclaw.{tailnet}"]},
+  {"path": "gateway.terminal.enabled", "value": false},
+  {"path": "agents.defaults.sandbox.mode", "value": "off"},
+  {"path": "tools.exec.mode", "value": "deny"},
+  {"path": "tools.fs.workspaceOnly", "value": true},
+  {"path": "tools.deny", "value": ["group:runtime", "write", "edit", "apply_patch", "plugins", "group:automation", "group:nodes", "terminal", "browser", "canvas", "screen"]},
+  {"path": "tools.elevated.enabled", "value": false},
+  {"path": "browser.enabled", "value": false}
+]

@@ -1,14 +1,19 @@
-# OpenClaw (self-hosted always-on AI agent) - considered, probably never
-**Status:** Parked
+# OpenClaw (self-hosted always-on AI agent) - fenced trial
+**Status:** Active
 **Priority:** P3
-**Cost:** ₹0
+**Cost:** ₹0 if the claude-cli route counts as the Claude plan; otherwise extra usage (kept off, so the trial stops instead)
 **Effort:** ~1 evening (3-4h) for a read-only trial
 
 #### Open items
-- [ ] **Pramod:** decide whether it is ever worth reopening - only if you want something that messages you first (follow-up reminders, email/PR triage) and scheduled Claude + ntfy cannot do it
+- [ ] **Pramod:** create a Tailscale auth key, add `TS_AUTHKEY_OPENCLAW=...` to the root `.env`, then `docker compose up -d openclaw-tailscale` (README run step 6)
+- [ ] **Pramod:** turn extra usage **off** in claude.ai Settings -> Usage, before the first message
+- [ ] **Pramod:** `claude auth login` + `models auth login` in the container, from a real terminal (README run step 8)
+- [ ] **Together, after the login:** one test message; check which usage meter moved - extra usage = stop and tear down
+- [ ] **Claude, after the test message:** prove the fence (agent refuses `id`, reading `~/.claude`, a plugin install, an automation; Terminal panel unavailable); measure RSS during a live `claude` turn
+- [ ] **Pramod, end of trial:** keep it or tear it down (README Teardown)
 
 **Why:** looked at 2026-11-26 as a possible "always-on Claude" you chat with from the phone. The user's verdict at the end of that conversation: *"record this as an idea for later. based on this discussion this is never going to be needed"*. Parked because nearly everything it does is already covered here, not because something blocks it.
-**State:** researched and decided against, 2026-11-26. Nothing installed. A trial sketch is kept below only so a reopening does not start from zero.
+**State:** reopened 2026-12-05 (user: *"let's setup openclaw in docker container"*). Gateway running on xero, fenced; waiting on the Tailscale key and the Claude login. How it is built and run: [`services/openclaw/README.md`](../services/openclaw/README.md).
 
 #### What it is
 | | |
@@ -50,7 +55,20 @@
 - **No ClawHub skills.** Early-2026 reports of malicious skills and of exposed OpenClaw instances.
 - **Blast radius on xero is high:** Vaultwarden, the backups, `BACKUP_PASSPHRASE` and the docker socket all live there.
 
-#### Trial sketch (only if reopened; not a build plan)
+#### Trial as built (2026-12-05)
+Details, run steps and teardown: [`services/openclaw/README.md`](../services/openclaw/README.md). Decisions taken after an architecture review:
+
+| Decision | Choice | Why |
+|---|---|---|
+| Access | `openclaw-tailscale` sidecar, `https://openclaw.<tailnet>`, no host port | Caddy is host-networked and listens on every interface with no firewall, so a Caddy port would reach the home WiFi too (user, 2026-12-05) |
+| Bind | `lan` **inside** the container | the sketch's "override to loopback" below was wrong: loopback makes a containerised gateway unreachable |
+| Updates | `:latest` + Watchtower | stable releases only; security fixes during the trial (user, 2026-12-05) |
+| Billing | extra usage off before the first message, then one test message | Anthropic bills third-party harnesses to extra usage since 2026-04; the claude-cli route is unverified (user, 2026-12-05) |
+| Fence | `services/openclaw/policy.json`: deny runtime/write/plugins/automation/nodes/UI tools, `exec.mode deny`, `fs.workspaceOnly`, terminal, elevated and browser off; sandbox `off` | no docker socket = no sandbox backend; upstream has the web terminal and agent plugin installs **on** by default. `security audit`: 0 critical, 0 warn |
+| Isolation | own docker network `openclaw`, own `services/openclaw/.env`, one home volume | off `homelab_default` (Immich DB, Vaultwarden) and away from the root `.env` secrets |
+| Heartbeat | ships as a disabled automation job; agent denied `group:automation` | cost |
+
+#### Trial sketch (2026-11-26, superseded by the table above)
 - **Home:** `services/openclaw/` (off-the-shelf software), its own compose file, README with the folder.
 - **Image:** `ghcr.io/openclaw/openclaw` (set `OPENCLAW_IMAGE`; the setup script otherwise builds `openclaw:local`).
 - **Network:** Gateway + Control UI on port 18789, bound to **localhost** on xero; reached over the tailnet through a Caddy HTTPS block (single-file mount, so `docker restart caddy` after the edit).
@@ -88,3 +106,4 @@
 
 #### Log
 - 2026-11-26: researched in conversation; concluded it adds only "messages you first" and judged email/PR triage; parked, probably never.
+- 2026-12-05: reopened as a trial. Architecture review found the bind note backwards, a Caddy port reaching the LAN, terminal/plugin installs on by default and billing to extra usage. Built: gateway `2026.12.3` on its own network with sidecar config, fence applied (`security audit` 0 warn), Claude Code 2.1.337 in the volume; ~1.2 GB idle RSS. Waiting on the Tailscale key and the Claude login.
