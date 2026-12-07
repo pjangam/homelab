@@ -7,3 +7,6 @@
 #### The two gaps and fixes
 - **(1) Detection only grepped MQTT connect/disconnect log lines** - blind to a stalled integration setup that logged nothing distinctive after one of the watchdog's own restarts. Fixed by adding a second signal: querying actual Tinxy entity availability via the HA API, tripping at >=90% unavailable (had to be that high since ~60% of registered entities are *always* unavailable already, from old/decommissioned devices - see the backlog item for those).
 - **(2) Recovery jumped straight to a full `docker restart homeassistant`** - now tries a lighter config-entry reload first (what actually fixed the outage) at 20min, only escalating to a full restart at 35min if that doesn't clear it.
+
+#### Log
+- 2026-12-07: HA 2026.12.0 (auto-updated 2026-12-06) stopped loading every Tinxy entity (int `sw_version`); the watchdog restarted HA every ~40 min overnight. Fixed by installing ha-tinxy-cloud 5.2 by hand; trap and fix in the project README.

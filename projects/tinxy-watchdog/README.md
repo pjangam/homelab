@@ -21,3 +21,9 @@ rm ~/.tinxy-watchdog-disabled      # re-enable
 
 **Schedule:** every 5 minutes as the `systemd --user` timer `job-tinxy-watchdog` (since 2026-11-18, was cron), defined in `projects/jobs-dashboard/jobs.toml`. `systemctl --user list-timers job-tinxy-watchdog` shows the next run.
 
+
+**Trap: an HA update can break the Tinxy integration itself, and then this watchdog restarts HA every ~40 min** (2026-12-07).
+- **What happened:** HA 2026.12.0 (auto-updated 2026-12-06) rejects an integer `sw_version`; `ha-tinxy-cloud` passed the firmware version as an int, so every Tinxy entity failed to load (`Device registry field sw_version must be a string, got int` in `docker logs homeassistant`). Restarts cannot fix that, so the watchdog looped: reload at 20 min, restart at 35 min, repeat.
+- **Check first:** `journalctl -t tinxy-watchdog` restarting on a schedule, while the internet is fine, means the integration is broken, not MQTT.
+- **Fix:** the integration is installed by hand (not via the Marketplace), in `HOMEASSISTANT_CONFIG/custom_components/tinxy/` (gitignored, root-owned). Update it from the [releases](https://github.com/arevindh/ha-tinxy-cloud/releases) with `docker cp` into the `homeassistant` container, then `docker restart homeassistant`. Release 5.2 fixed this one; the manifest still says 5.0.0, and the old file is kept as `tinxycloud.py.bak-5.0.0`.
+- **Always unavailable is normal** for the old Tinxy devices (Bedroom, MasterBedroom and the two bulbs); only the living room and bedroom 4-node switches are in use.
