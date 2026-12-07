@@ -120,6 +120,15 @@ log = "pr-watch.log"
 network = true
 
 [[job]]
+name = "pr-watch-list"
+host = "xero"
+desc = "Daily 09:00: posts the status of the PRs listed in WATCH_PRS (e.g. the cruise review set) as its own Discord message, with how far each base branch has moved ahead"
+on_calendar = "*-*-* 09:00:00"
+command = "projects/pr-watch/pr_watch.py --watch"
+log = "pr-watch.log"
+network = true
+
+[[job]]
 name = "vault-old-host-usage"
 host = "xero"
 desc = "Reports which clients still use Vaultwarden on the old xero.<tailnet> name; ntfy once it has been quiet 7 days"

@@ -7,11 +7,11 @@ since the last run; a quiet hour posts nothing. Tracker:
 
 | | |
 |---|---|
-| **Runs on** | xero, timers `job-pr-watch` (`hourly`: changes only) and `job-pr-watch-summary` (Mondays 09:00: `--summary`), both in `projects/jobs-dashboard/jobs.toml`, log `pr-watch.log` |
+| **Runs on** | xero, timers `job-pr-watch` (`hourly`: changes only), `job-pr-watch-summary` (Mondays 09:00: `--summary`) and `job-pr-watch-list` (daily 09:00: `--watch`), all in `projects/jobs-dashboard/jobs.toml`, log `pr-watch.log` |
 | **Reads** | GitHub GraphQL through `gh api graphql` |
 | **Auth** | `GH_TOKEN` in the config file (a token only this job uses); without it, xero's own `gh` login (what it uses since 2026-12-01, until the token is added) |
 | **Posts** | Discord webhook `DISCORD_WEBHOOK_URL`, mentions disabled |
-| **Config** | `~/.config/pr-watch/env` (mode 600, not in git) |
+| **Config** | `~/.config/pr-watch/env` (mode 600, not in git); `--watch` also reads `WATCH_PRS` and `WATCH_LABEL` there |
 | **State** | `~/.local/state/pr-watch/state.json` - last snapshot of each open PR |
 
 ## What gets posted
@@ -48,6 +48,21 @@ since the last run; a quiet hour posts nothing. Tracker:
 - **Mondays at 09:00** the hourly run also fires; a lock (`state.json.lock`) makes the two take turns so their messages never interleave.
 - `--summary` does not save the state, so it never swallows a change the next hourly run should post.
 
+## `--watch` (daily 09:00, a separate message)
+
+A status post for a **fixed list of PRs** (e.g. one review set), posted as its own message in `#pr-watch`.
+
+| | |
+|---|---|
+| **List** | `WATCH_PRS=owner/repo#123,owner/repo#456` in the env file, posted in that order; PRs need not be yours |
+| **Heading** | `WATCH_LABEL=...` (default "Watch list") -> `## 🔭 <label> (N PRs)` |
+| **Per PR** | the same status line as `--summary`, plus the base branch and how many commits it has moved ahead of the PR (`compare/head...base`); merged/closed PRs show 🟣 / ⚫ |
+| **State** | reads none, saves none: always posts, even when nothing changed |
+
+- Why the "behind" count: a PR that falls far behind its base usually ends in a conflict; seeing it early is cheaper (user, 2026-12-07).
+- A stacked PR shows its feature-branch base and how far that branch moved.
+- An entry that cannot be read (typo, no access) is listed as such, not skipped.
+
 ## Setup
 
 1. Discord: in the private server, create channel `#pr-watch` -> Edit channel -> Integrations -> Webhooks -> New webhook -> Copy URL.
@@ -57,8 +72,11 @@ since the last run; a quiet hour posts nothing. Tracker:
    mkdir -p ~/.config/pr-watch && vi ~/.config/pr-watch/env && chmod 600 ~/.config/pr-watch/env   # vi creates it 664: the chmod matters
    # DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
    # GH_TOKEN=github_pat_...
+   # WATCH_PRS=owner/repo#123,owner/repo#456      (for --watch)
+   # WATCH_LABEL=Cruise review                      (optional)
    projects/pr-watch/pr_watch.py --dry-run          # prints instead of posting; records the baseline
-   projects/jobs-dashboard/install_jobs.py          # installs job-pr-watch
+   projects/pr-watch/pr_watch.py --watch --dry-run  # prints the watch-list post
+   projects/jobs-dashboard/install_jobs.py          # installs the job-pr-watch* timers
    ```
 
 ## By hand
@@ -67,6 +85,7 @@ since the last run; a quiet hour posts nothing. Tracker:
 projects/pr-watch/pr_watch.py --dry-run    # what would be posted now (still saves state)
 projects/pr-watch/pr_watch.py --summary    # post every open PR's status, grouped by reason
 projects/pr-watch/pr_watch.py --summary --dry-run   # same, printed with the message breaks
+projects/pr-watch/pr_watch.py --watch      # post the WATCH_PRS status now
 rm ~/.local/state/pr-watch/state.json      # reset: next run is a silent baseline
 ```
 

@@ -11,9 +11,13 @@ merge conflicts, merged, closed. Nothing new -> nothing posted.
     pr_watch.py --dry-run   # print the message instead of posting; state still saved
     pr_watch.py --summary   # post every open PR's status, grouped by reason
                             # (job-pr-watch-summary, Mondays 09:00, or by hand)
+    pr_watch.py --watch     # post the status of the PRs listed in WATCH_PRS as
+                            # its own message (job-pr-watch-list, 09:00 and 21:00)
 
 Config: ~/.config/pr-watch/env, never in git: DISCORD_WEBHOOK_URL=... and
 GH_TOKEN=... (a token only this job uses; without it, xero's gh login).
+--watch also reads WATCH_PRS=owner/repo#123,owner/repo#456 (in order) and an
+optional WATCH_LABEL=... for the message heading.
 State:  ~/.local/state/pr-watch/state.json  (snapshot per PR).
 Posts only when something changed since the last run (user, 2026-11-30); the
 first run just records the baseline silently.
@@ -45,6 +49,31 @@ query($q: String!) {
   viewer { login }
   search(query: $q, type: ISSUE, first: 50) { nodes { %s } }
 }""" % PR_FIELDS
+
+
+PR_QUERY = """
+query($owner: String!, $name: String!, $n: Int!) {
+  viewer { login }
+  repository(owner: $owner, name: $name) { pullRequest(number: $n) { baseRefName headRefName %s } }
+}""" % PR_FIELDS
+
+
+def gh_pr(repo, number):
+    """One PR by owner/repo and number (the PR need not be yours)."""
+    owner, name = repo.split("/", 1)
+    out = subprocess.run(["gh", "api", "graphql", "-f", f"query={PR_QUERY}", "-f", f"owner={owner}",
+                          "-f", f"name={name}", "-F", f"n={number}"],
+                         capture_output=True, text=True, check=True).stdout
+    data = json.loads(out)["data"]
+    return data["viewer"]["login"], data["repository"]["pullRequest"]
+
+
+def base_lag(repo, base, head):
+    """Commits on the base branch that the PR branch does not have yet; None if
+    GitHub cannot compare (head branch deleted, no access)."""
+    p = subprocess.run(["gh", "api", f"repos/{repo}/compare/{head}...{base}", "--jq", ".ahead_by"],
+                       capture_output=True, text=True)
+    return int(p.stdout) if p.returncode == 0 and p.stdout.strip().isdigit() else None
 
 
 def gh_search(q):
@@ -210,6 +239,32 @@ def summary(prs):
     return lines
 
 
+def watch_list(spec, label):
+    """--watch: a status post for a fixed list of PRs, in the listed order,
+    with how far each base branch has moved ahead of the PR (a PR that falls
+    far behind usually ends in a conflict; user, 2026-12-07)."""
+    entries = [e.strip() for e in spec.split(",") if e.strip()]
+    lines = [f"## 🔭 {label} ({len(entries)} PRs)"]
+    for entry in entries:
+        repo, _, number = entry.partition("#")
+        try:
+            me, pr = gh_pr(repo, int(number))
+        except (subprocess.CalledProcessError, ValueError, KeyError, TypeError):
+            lines.append(f"- **{entry}** - could not be read")
+            continue
+        if not pr:
+            lines.append(f"- **{entry}** - not found")
+            continue
+        s = snapshot(pr, me)
+        if s["state"] != "OPEN":
+            lines.append(f"- {header(s)} - {'🟣 merged' if s['state'] == 'MERGED' else '⚫ closed'}")
+            continue
+        lag = base_lag(repo, pr["baseRefName"], pr["headRefName"])
+        base = f"base `{pr['baseRefName']}`" + (f", {lag} behind" if lag else ", up to date" if lag == 0 else "")
+        lines.append(f"- {header(s)} - {status_line(s)}; {base}")
+    return lines
+
+
 def load_env():
     if os.path.exists(ENV_FILE):
         for line in open(ENV_FILE):
@@ -275,6 +330,13 @@ def main():
     load_env()
     if not dry_run and not os.environ.get("DISCORD_WEBHOOK_URL"):
         sys.exit(f"DISCORD_WEBHOOK_URL missing in {ENV_FILE}")
+
+    if "--watch" in sys.argv:
+        # A status post for a fixed list; reads no state and saves none.
+        if not os.environ.get("WATCH_PRS"):
+            sys.exit(f"WATCH_PRS missing in {ENV_FILE}")
+        post(watch_list(os.environ["WATCH_PRS"], os.environ.get("WATCH_LABEL", "Watch list")), dry_run)
+        return
 
     me, open_prs = gh_search("is:pr author:@me is:open archived:false")
     current = {pr["id"]: snapshot(pr, me) for pr in open_prs}
