@@ -438,7 +438,8 @@ services:
       - --preload-model=dumbledore
       - --custom-model-dir=/custom
 
-  # Several wake words live at once ("Hey Jarvis" and "Dumbledore", 2026-11-16).
+  # Several wake words can be live at once ("Hey Jarvis" and "Dumbledore" 2026-11-16 to
+  # 2026-12-07; Dumbledore dropped for false wakes, so EXTRA_WAKE_WORDS is empty now).
   # HA asks openwakeword for one wake word only; this proxy adds the others and
   # reports them back under the name HA asked for. projects/voice-assistant/wake_proxy.py
   wake-proxy:
@@ -451,7 +452,7 @@ services:
       - "127.0.0.1:10400:10400"
     environment:
       - UPSTREAM=openwakeword:10400
-      - EXTRA_WAKE_WORDS=dumbledore
+      - EXTRA_WAKE_WORDS=
     volumes:
       - ./projects/voice-assistant:/app/projects/voice-assistant:ro
     command: ["python", "-u", "/app/projects/voice-assistant/wake_proxy.py"]

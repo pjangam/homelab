@@ -34,7 +34,7 @@ Edit the `.puml`, then run `render_architecture.sh` (PlantUML in Docker) and com
 | Text-to-speech | `piper` container, `127.0.0.1:10200`, voice `en_US-lessac-medium`. **Required, not optional** - see Gotchas. |
 | Spoken replies | No speaker on the satellites: replies play on the room's own speaker (Pi jack / xero Bluetooth) through the `voice-reply` bridge, and music is paused at the wake word and resumed after - "Spoken replies and play button" below |
 | Pipeline | The preferred "Home Assistant" Assist pipeline: `stt.speech_to_phrase` + `tts.piper` |
-| Mic | Two ESP32 + INMP441 satellites on ESPHome (Voice Satellite in the bedroom, Voice Living Room), streaming audio to HA all the time; wake words **"Hey Jarvis" and "Dumbledore"** (both live since 2026-11-16, see "Two wake words") in the `openwakeword` container on xero, reached through `wake-proxy` (the boards are original ESP32s, no on-device wake word: see "Why the wake word runs on xero"). Also the HA phone app's Assist button. Wiring: `wiring.html` |
+| Mic | Two ESP32 + INMP441 satellites on ESPHome (Voice Satellite in the bedroom, Voice Living Room), streaming audio to HA all the time; wake word **"Hey Jarvis"** (Dumbledore was live 2026-11-16 to 2026-12-07, dropped for false wakes, see "Two wake words") in the `openwakeword` container on xero, reached through `wake-proxy` (the boards are original ESP32s, no on-device wake word: see "Why the wake word runs on xero"). Also the HA phone app's Assist button. Wiring: `wiring.html` |
 
 ## Choosing the speech-to-text
 
@@ -61,11 +61,11 @@ Why Speech-to-Phrase:
 
 ## Two wake words (`wake-proxy`, since 2026-11-16)
 
-Either "Hey Jarvis" or "Dumbledore" wakes both satellites. No flashing: the boards only stream audio; wake words are detected on xero.
+"Hey Jarvis" wakes both satellites (Dumbledore dropped 2026-12-07: 17 false wakes in one night, Hey Jarvis none; `EXTRA_WAKE_WORDS` is empty, the proxy stays so a word can be added back). No flashing: the boards only stream audio; wake words are detected on xero.
 
 | Piece | What |
 |---|---|
-| `wake-proxy` container, `127.0.0.1:10400` (what HA's openWakeWord integration points at) | `wake_proxy.py`: HA asks for one wake word (the pipeline's `hey_jarvis`); the proxy adds `EXTRA_WAKE_WORDS` (`dumbledore`) to the request and reports a Dumbledore detection back as `hey_jarvis`, which HA would otherwise drop ("Expected wake word ... skipping") |
+| `wake-proxy` container, `127.0.0.1:10400` (what HA's openWakeWord integration points at) | `wake_proxy.py`: HA asks for one wake word (the pipeline's `hey_jarvis`); the proxy adds `EXTRA_WAKE_WORDS` (empty since 2026-12-07) to the request and reports a Dumbledore detection back as `hey_jarvis`, which HA would otherwise drop ("Expected wake word ... skipping") |
 | `openwakeword` container, `127.0.0.1:10401` | the detector; an extra word must be in its `--preload-model` list |
 | Logs | `docker logs wake-proxy`: one line per detection with the word really heard - use it to count false wakes per word |
 | Test | `wyoming_wake.py 127.0.0.1:10400 hey_jarvis clip.wav` (through the proxy) or `:10401` (direct) |
@@ -254,7 +254,7 @@ white noise, AC.
   container (`127.0.0.1:10401` direct, `10400` through `wake-proxy`; preloads `hey_jarvis`, the wake word since 2026-10-08, `okay_nabu` before).
   `andromeda.tflite` and `dumbledore.tflite` (from the community collection,
   https://github.com/fwartner/home-assistant-wakewords-collection, 2026-10-11)
-  are preloaded too; **dumbledore is live** next to hey_jarvis since 2026-11-16
+  are preloaded too; dumbledore was live next to hey_jarvis 2026-11-16 to 2026-12-07 (dropped for false wakes)
   (see "Two wake words"). The pipeline's `WAKE_WORD_ID` in `setup_assist.py`
   stays `hey_jarvis`; add `--debug` to openwakeword to see detections.
 - `wake_proxy.py` - the `wake-proxy` container: several wake words live at once.
