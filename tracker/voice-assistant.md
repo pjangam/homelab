@@ -13,9 +13,9 @@
 - [ ] **Claude:** add `ALIASES` in `spotify_library.py` for the titles that fail
 - [ ] **Pramod:** try Marathi titles by voice in both rooms now that the IndicConformer fallback is live (2026-11-15); `docker logs stt-fallback` shows what it heard
 - [ ] **Pramod:** try "Dumbledore" by voice in both rooms (live next to "Hey Jarvis" since 2026-11-16); `docker logs wake-proxy` shows which word woke it
-- [ ] **Claude, after a week:** count false wakes per word from `docker logs wake-proxy`; drop Dumbledore if it adds many
+- [ ] **Together:** decide on Dumbledore - it fired ~18 times overnight 2026-12-06/07 (23:17-07:35 IST, almost certainly false) and 31 times on 2026-12-06 against 3-11 a day before; drop it, or raise its threshold
 - [ ] **Pramod:** check which end (DIN, follow the arrows) of the bedroom strip is wired before connecting it
-- [ ] **Pramod:** keep using spoken replies in both rooms and report anything odd (living room tested 2026-11-18; bedroom replies not yet heard)
+- [ ] **Pramod:** say when to turn spoken replies back on (`input_boolean.voice_replies_enabled`, off in both rooms since 2026-12-07 at Pramod's request; the wake word pauses no music while it is off)
 - [ ] **Together, an evening:** bedroom night reply level by ear on its tile (78 for now; ~75-82), and hear a bedroom reply next to music and white noise (plan step 0)
 - [ ] **Pramod:** buy a 12mm push button and wire it to the bedroom board (GPIO23 to GND); the living room's works since 2026-11-18
 - [ ] **Claude, 2026-11-19:** count living-room false wakes (3 on the evening of 2026-11-18, no words heard) and tune if they continue
@@ -53,6 +53,7 @@ qty | item | est | note
 The pipeline already answers in speech (Piper, `127.0.0.1:10200`), but the satellites have no way to play it, so today a command only shows on the LED. Adding a MAX98357A + small speaker per board gives spoken replies and confirmation tones. It goes on its own I2S bus (the ESP32 has two), not shared with the mic: LRC GPIO26, BCLK GPIO27, DIN GPIO22 - all free and none of them strapping pins - with VIN to 5V, GND, and SD left unconnected (amp on). Firmware: a second `i2s_audio` bus, an `i2s_audio` speaker, and `speaker:` on `voice_assistant`; ESPHome mutes the mic while the reply plays, so the board does not hear itself. Not wired or flashed yet.
 
 #### Log
+- 2026-12-07: spoken replies turned off in both rooms (user). Dumbledore false wakes spiked: ~18 overnight 2026-12-06/07 while the house slept; Hey Jarvis had none. Transcripts lost to the Tinxy watchdog's HA restarts that night.
 - 2026-11-28: tried "Yes?" on the wake word (so you know it was heard), reverted the same evening (user: relying on the LEDs instead). Lesson: HA stops listening ~2.5s after the wake word if no speech starts, even on "relaxed"; a "Yes?" sent after the Spotify refresh came at 2.8s and made you wait into a "no text recognized" (red LED). Any wake acknowledgement has to land well under ~1s, which xero's Bluetooth lead-in (0.8s) makes hard. Commit 0a89be0, reverted.
 - 2026-11-26: "Hey Jarvis" stopped pausing the music: `input_boolean.voice_replies_enabled` had been switched off from the app on 2026-11-20 12:42, not on purpose (probably a tap on the "Voice replies" tile, Bedroom view). Turned back on; pause-on-wake-word and spoken replies are live again.
 - 2026-11-26: bare "pause" / "next" diagnosed: speech-to-phrase only knows listed sentences, so bare "pause" came out as the nearest song ("play faint") and bare "next" hit HA's built-in skip, which can't see the hidden Spotify ("not aware of any media player in the Living Room area"). "next song" / "pause the music" work. Decision (Pramod): keep the multi-word forms only, no bare words. `tools/ha-diag/pipeline_runs.py` shows what was heard.
