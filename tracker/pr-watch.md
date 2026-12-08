@@ -5,7 +5,6 @@
 **Effort:** ~1 evening (built 2026-11-30, running since 2026-12-01)
 
 #### Open items
-- [ ] **Pramod:** on xero, `git pull`, add `WATCH_PRS=...` (the cruise review set; the list stays out of git) and `WATCH_LABEL=Cruise review` to `~/.config/pr-watch/env`, run `pr_watch.py --watch --dry-run`, then `projects/jobs-dashboard/install_jobs.py` to add `job-pr-watch-list`
 - [ ] **Pramod:** make a fine-grained read-only GitHub token and add `GH_TOKEN=` to `~/.config/pr-watch/env` (README, Setup step 2); until then it uses xero's own `gh` login
 - [ ] **Claude:** after the first real post, check it reads well on the phone; after the token swap, run `pr_watch.py --dry-run` to confirm the same 28 PRs are still seen
 
@@ -19,3 +18,4 @@
 - 2026-12-01: weekly full summary added at the user's request: timer `job-pr-watch-summary`, Mondays 09:00, `pr_watch.py --summary`, alongside the hourly change-only posts. A file lock keeps the two 09:00 runs from interleaving in Discord.
 - 2026-12-07: `--watch` added at the user's request: a daily 09:00 post (timer `job-pr-watch-list`), as its own message in `#pr-watch`, of a fixed PR list (`WATCH_PRS`, heading `WATCH_LABEL`) - first use, the cruise review set. Each PR shows the usual status line plus its base branch and how many commits the base has moved ahead (`compare/head...base`); merged/closed show 🟣/⚫, unreadable entries are listed. Reads and saves no state. Dry-run tested on the Mac against the 5 real PRs plus a merged PR and a malformed entry.
 - 2026-12-08: `job-pr-watch-list` moved to 08:30 (user) so it no longer starts with the hourly and Monday 09:00 runs.
+- 2026-12-08: set up on xero by Claude: `WATCH_PRS` (5 cruise PRs) and `WATCH_LABEL=Cruise review` added to the env file (still 600), `--watch --dry-run` read all 5, `install_jobs.py` added `job-pr-watch-list`; first post Wed 2026-12-09 08:30.
