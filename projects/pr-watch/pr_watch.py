@@ -12,7 +12,7 @@ merge conflicts, merged, closed. Nothing new -> nothing posted.
     pr_watch.py --summary   # post every open PR's status, grouped by reason
                             # (job-pr-watch-summary, Mondays 09:00, or by hand)
     pr_watch.py --watch     # post the status of the PRs listed in WATCH_PRS as
-                            # its own message (job-pr-watch-list, daily 09:00)
+                            # its own message (job-pr-watch-list, daily 08:30)
 
 Config: ~/.config/pr-watch/env, never in git: DISCORD_WEBHOOK_URL=... and
 GH_TOKEN=... (a token only this job uses; without it, xero's gh login).
@@ -322,7 +322,7 @@ def main():
     # (each run writes a fresh file, so a one-off chmod does not last).
     os.umask(0o077)
     dry_run = "--dry-run" in sys.argv
-    # The Monday summary, the daily --watch and the hourly run all start at 09:00: take turns,
+    # The Monday summary and the hourly run both start at 09:00: take turns,
     # so their Discord messages never interleave.
     os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
     lock = open(STATE_FILE + ".lock", "w")

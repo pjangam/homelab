@@ -7,7 +7,7 @@ since the last run; a quiet hour posts nothing. Tracker:
 
 | | |
 |---|---|
-| **Runs on** | xero, timers `job-pr-watch` (`hourly`: changes only), `job-pr-watch-summary` (Mondays 09:00: `--summary`) and `job-pr-watch-list` (daily 09:00: `--watch`), all in `projects/jobs-dashboard/jobs.toml`, log `pr-watch.log` |
+| **Runs on** | xero, timers `job-pr-watch` (`hourly`: changes only), `job-pr-watch-summary` (Mondays 09:00: `--summary`) and `job-pr-watch-list` (daily 08:30: `--watch`), all in `projects/jobs-dashboard/jobs.toml`, log `pr-watch.log` |
 | **Reads** | GitHub GraphQL through `gh api graphql` |
 | **Auth** | `GH_TOKEN` in the config file (a token only this job uses); without it, xero's own `gh` login (what it uses since 2026-12-01, until the token is added) |
 | **Posts** | Discord webhook `DISCORD_WEBHOOK_URL`, mentions disabled |
@@ -48,7 +48,7 @@ since the last run; a quiet hour posts nothing. Tracker:
 - **Mondays at 09:00** the hourly run also fires; a lock (`state.json.lock`) makes the two take turns so their messages never interleave.
 - `--summary` does not save the state, so it never swallows a change the next hourly run should post.
 
-## `--watch` (daily 09:00, a separate message)
+## `--watch` (daily 08:30, a separate message)
 
 A status post for a **fixed list of PRs** (e.g. one review set), posted as its own message in `#pr-watch`.
 
