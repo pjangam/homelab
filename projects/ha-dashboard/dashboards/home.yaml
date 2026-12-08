@@ -73,6 +73,10 @@ views:
       - state
       - area_name
       show_entity_picture: true
+    - type: tile
+      entity: media_player.spotify_pramod
+      features:
+      - type: media-player-playback
   - type: grid
     column_span: 3
     visibility:
@@ -185,6 +189,10 @@ views:
       grid_options:
         rows: 2
         columns: 4
+    - type: tile
+      entity: switch.smart_switch_bench_relay
+      features:
+      - type: toggle
   header:
     layout: responsive
     card:
@@ -978,3 +986,18 @@ views:
     cards:
     - type: heading
       heading: New section
+- type: sections
+  title: Devices
+  path: devices
+  icon: mdi:cellphone
+  sections:
+  - type: grid
+    cards:
+    - type: tile
+      entity: sensor.pramods_iphone_battery_level
+    - type: tile
+      entity: sensor.pramods_iphone_battery_state_2
+    - type: tile
+      entity: sensor.work_mac_internal_battery_level
+    - type: tile
+      entity: sensor.work_mac_internal_battery_state
