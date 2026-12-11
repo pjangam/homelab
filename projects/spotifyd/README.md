@@ -50,6 +50,10 @@ Install on xero (already done 2026-11-14):
 3. `cp projects/spotifyd/bt-speaker-mqtt.service ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now bt-speaker-mqtt`
 4. `projects/spotifyd/install_wireplumber_bt.sh` (since 2026-11-18): turns off WirePlumber's `with-logind`, so Bluetooth audio stays up with nobody logged in, and never suspends the speaker's output
 
+**Rule: nothing scheduled touches playback** (user, 2026-12-11). One Spotify account plays in one place, so a pause, play or transfer from a job would stop music on the phone or in the car. A person's command at home (satellite, play button, tile) may take the music over - that is accepted. Jobs and watchdogs may only read Spotify's device list, restart spotifyd on their own host, or reconnect Bluetooth. Checked 2026-12-11:
+- `bt_speaker_reconnect.sh`, `watchdog_spotifyd.sh`, `watchdog_spotify_listed.sh`, `keep_login.sh`, `healthcheck.sh`, `sync_spotify_songs.sh`: no play/pause/transfer calls. A restart only stops music that was playing on that spotifyd itself.
+- "White noise auto-off at night" only stops white noise; white noise's own `playerctl -p spotifyd pause` acts only when that host's spotifyd is the active device.
+
 Traps:
 - **WirePlumber dropped Bluetooth at every ssh logout** (until 2026-11-18): with `with-logind` on (the default) it runs the Bluetooth monitor only while a login session is active. The speaker "kept disconnecting" and only came back at the next ssh login; reconnect tries failed with `a2dp-sink profile connect failed ... Protocol not available`, and a voice "play" started music with no speaker. Fixed by step 4.
 - **Short sounds were swallowed** (until 2026-11-18): PipeWire suspends an idle sink after 5s, and waking the Bluetooth stream ate the first ~1-2s, so a spoken reply came out as a blip. Step 4's file also sets `session.suspend-timeout-seconds = 0` on `bluez_output.*`. Check: `pw-dump <sink id> | grep '"state"'` reads `idle` (not `suspended`) after the first sound.
