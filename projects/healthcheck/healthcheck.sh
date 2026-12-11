@@ -242,7 +242,7 @@ spotify_listed() { # name rc fail_file -> sets spotify_listed_ok; may add a prob
       [ -f "$file" ] || date +%s > "$file"
       mins=$(( ($(date +%s) - $(cat "$file")) / 60 ))
       if [ "$mins" -ge "$SPOTIFY_LISTED_ALERT_MIN" ] && [ "$name" = xero ] && spotifyd_logged_out; then
-        problems+=("🎵 xero logged out of Spotify (since $(date -d "@$(cat "$file")" '+%H:%M'))"$'\n'"  spotifyd has not logged in since it started, so Spotify doesn't list it and voice play fails; restarts can't fix this. Fix: in the Spotify app on home Wi-Fi, pick xero in the device list once; then reload Spotcast in HA. projects/spotifyd/README.md (Troubleshooting)")
+        problems+=("🎵 xero logged out of Spotify (since $(date -d "@$(cat "$file")" '+%H:%M'))"$'\n'"  spotifyd has not logged in since it started, so Spotify doesn't list it and voice play fails; restarts can't fix this. Your phone and car keep playing - this only affects xero. Fix when you're home: in the Spotify app on home Wi-Fi, pick xero in the device list once (playback moves to xero; switch back if you like); then reload Spotcast in HA. projects/spotifyd/README.md (Troubleshooting)")
       elif [ "$mins" -ge "$SPOTIFY_LISTED_ALERT_MIN" ]; then
         problems+=("🎵 Spotify has forgotten $name (since $(date -d "@$(cat "$file")" '+%H:%M'))"$'\n'"  not in Spotify's device list, so the app and HA scripts can't play to it; the watchdog's restart did not fix it. Spotcast devices sensor in HA; $( [ "$name" = xero ] && echo "journalctl --user -u spotifyd" || echo "ssh pramod@192.168.1.124 'journalctl _PID=\$(pgrep -x spotifyd)'") | tail")
       fi ;;
