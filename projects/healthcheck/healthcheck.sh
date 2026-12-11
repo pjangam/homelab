@@ -223,6 +223,15 @@ fi
 # The tile goes red on the first miss. "Can't tell" (rc 2) leaves any
 # countdown as it is.
 SPOTIFY_LISTED_ALERT_MIN=30
+# Logged out = running, but no "Authenticated as" since its current start.
+# spotifyd then sits advertising on the LAN until a Spotify app picks it, so
+# the generic "forgotten" text below sent us restarting it (2026-12-07..11).
+spotifyd_logged_out() {
+  local since
+  since=$(systemctl --user show spotifyd -p ActiveEnterTimestamp --value 2>/dev/null)
+  [ -n "$since" ] || return 1
+  ! journalctl --user -u spotifyd --since "$since" --no-pager 2>/dev/null | grep -q "Authenticated as"
+}
 spotify_listed() { # name rc fail_file -> sets spotify_listed_ok; may add a problem
   local name=$1 rc=$2 file=$3 mins
   spotify_listed_ok=true
@@ -232,7 +241,9 @@ spotify_listed() { # name rc fail_file -> sets spotify_listed_ok; may add a prob
       spotify_listed_ok=false
       [ -f "$file" ] || date +%s > "$file"
       mins=$(( ($(date +%s) - $(cat "$file")) / 60 ))
-      if [ "$mins" -ge "$SPOTIFY_LISTED_ALERT_MIN" ]; then
+      if [ "$mins" -ge "$SPOTIFY_LISTED_ALERT_MIN" ] && [ "$name" = xero ] && spotifyd_logged_out; then
+        problems+=("🎵 xero logged out of Spotify (since $(date -d "@$(cat "$file")" '+%H:%M'))"$'\n'"  spotifyd has not logged in since it started, so Spotify doesn't list it and voice play fails; restarts can't fix this. Fix: in the Spotify app on home Wi-Fi, pick xero in the device list once; then reload Spotcast in HA. projects/spotifyd/README.md (Troubleshooting)")
+      elif [ "$mins" -ge "$SPOTIFY_LISTED_ALERT_MIN" ]; then
         problems+=("🎵 Spotify has forgotten $name (since $(date -d "@$(cat "$file")" '+%H:%M'))"$'\n'"  not in Spotify's device list, so the app and HA scripts can't play to it; the watchdog's restart did not fix it. Spotcast devices sensor in HA; $( [ "$name" = xero ] && echo "journalctl --user -u spotifyd" || echo "ssh pramod@192.168.1.124 'journalctl _PID=\$(pgrep -x spotifyd)'") | tail")
       fi ;;
   esac
@@ -240,6 +251,24 @@ spotify_listed() { # name rc fail_file -> sets spotify_listed_ok; may add a prob
 spotify_listed xero "$("$SCRIPT_DIR/projects/spotifyd/check_spotify_listed.sh" xero >/dev/null 2>&1; echo $?)" \
   "$SPOTIFYD_STATE_DIR/listed-failing-since-xero"
 spotifyd_listed=$spotify_listed_ok
+
+# HA's Spotify integration: voice "play" and the daily song sync use its
+# login. Spotify can revoke it (refresh token -> 400, 2026-12-08); HA then
+# retries setup forever and only shows a repair notice nobody saw for 2.5
+# days. Only a person can sign in again, so alert after 30m with the steps.
+HA_SPOTIFY_FAIL_FILE="$SPOTIFYD_STATE_DIR/ha-spotify-failing-since"
+ha_spotify=$(curl -s --max-time 10 -H "Authorization: Bearer $HA_TOKEN" \
+  http://localhost:8123/api/config/config_entries/entry \
+  | jq -r '[.[] | select(.domain == "spotify")][0] | "\(.state)|\(.reason // "")"' 2>/dev/null)
+case "$ha_spotify" in
+  ""|null*) ;;   # HA did not answer: the container check covers it
+  "loaded|"*) rm -f "$HA_SPOTIFY_FAIL_FILE" ;;
+  *)
+    [ -f "$HA_SPOTIFY_FAIL_FILE" ] || date +%s > "$HA_SPOTIFY_FAIL_FILE"
+    if [ $(( ($(date +%s) - $(cat "$HA_SPOTIFY_FAIL_FILE")) / 60 )) -ge 30 ]; then
+      problems+=("🎵 HA's Spotify login broken (${ha_spotify%%|*} since $(date -d "@$(cat "$HA_SPOTIFY_FAIL_FILE")" '+%H:%M'))"$'\n'"  voice play and the song sync fail. If HA asks to re-authenticate: Settings > Devices & services > Spotify > Re-authenticate, sign in to Spotify. ${ha_spotify#*|}")
+    fi ;;
+esac
 
 # The wol Pi's spotifyd (`raspberrypi`, the bedroom speaker - Play Bedroom
 # Track targets it). Until 2026-11-05 nothing here watched it: it had been

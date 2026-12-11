@@ -10,6 +10,7 @@ enabled. The setup below is xero's, which is where it was first built.
 |---|---|
 | **Unit** | `spotifyd.service` (`systemd --user`, needs `loginctl enable-linger`) |
 | **Boot race guard** | `wait_for_network.sh` (`-` prefixed in the unit, so a missed copy is silent) |
+| **Login keeper (xero)** | `keep_login.sh`, second `ExecStartPre`: copies `~/.cache/spotifyd/zeroconf/credentials.json` to `~/.config/spotifyd/login-backup/` when it changes, restores it when missing. Cannot help when Spotify revoked the login |
 | **Watchdog** | `watchdog_spotifyd.sh`, */5 on the Pi via `deploy_watchdog_pi.sh` |
 | **Is it advertising?** | `check_spotifyd_advertising.sh` (avahi over the LAN; `8 raspberrypi --remote` watches the Pi from xero) |
 | **Does Spotify still list it?** | `check_spotify_listed.sh <name>` (HA's spotcast devices sensor - catches the dead-websocket state where it advertises but the app can't see it) |
@@ -81,7 +82,7 @@ device = "default"
 volume_controller = "softvol"
 bitrate = 320
 cache_path = "/home/pramod/.cache/spotifyd"
-no_audio_cache = false
+no_audio_cache = true   # never false with max_cache_size: the limiter prunes all of cache_path, login included
 ```
 
 **ALSA routing** (`~/.asoundrc`) — points `default` to card 1 (headphone jack):
@@ -117,7 +118,10 @@ systemctl --user enable --now spotifyd
 **Volume:** see the Bluetooth table above (`wpctl`, or the HA slider).
 
 **Troubleshooting:**
-- **"xero" missing from Spotify, log never says `Authenticated as` after a restart** (2026-12-07 to 12-11) - spotifyd lost its saved login (`~/.cache/spotifyd/zeroconf/credentials.json`; a good start logs `Restoring previous login`). It still advertises on the LAN, so `dns-sd -B _spotify-connect._tcp` shows it, but the hourly restarts from `watchdog_spotify_listed.sh` can't log it back in. Voice play fails with `Could not find media_player.xero_..._spotcast in the managed integrations`. **Fix:** in the Spotify app on the home Wi-Fi, pick **xero** in the device list once (that saves the login again), then reload the spotcast config entry. Here HA's Spotify integration also needed a re-auth (refresh token `400`, since 12-08), so Spotify likely signed the account out of both sessions.
+- **"xero" missing from Spotify, log never says `Authenticated as` after a restart** (2026-12-07 to 12-11) - spotifyd lost its saved login, `~/.cache/spotifyd/zeroconf/credentials.json` (a good start logs `Restoring previous login`). It still advertises on the LAN, but the hourly restarts from `watchdog_spotify_listed.sh` can't log it in; voice play fails with `Could not find media_player.xero_..._spotcast in the managed integrations`.
+  - **Cause:** `max_cache_size` (added 2026-11-16). spotifyd 0.4.2 uses `cache_path` itself as librespot's audio folder, and the size limiter scans it recursively and deletes the oldest file first - the login, read only at startup, was the oldest. Fixed 2026-12-11: `no_audio_cache = true`, cap removed, plus `keep_login.sh`.
+  - **If it still happens** (Spotify revoked the login): in the Spotify app on home Wi-Fi, pick **xero** once, then reload the spotcast config entry. The healthcheck says "xero logged out of Spotify" for this case.
+  - **HA's own Spotify login** can be revoked too (refresh token `400`, 2026-12-08): Settings > Devices & services > Spotify > Re-authenticate. The healthcheck alerts "HA's Spotify login broken" after 30m.
 - **Stuck "active" but throwing 429/websocket errors** - just restart it: `systemctl --user restart spotifyd`.
 - **"xero" doesn't show up as a Connect device in the Spotify app** - check for a zeroconf/mDNS failure: `journalctl --user -u spotifyd -b | grep libmdns`. An `Setting up dns-sd failed: No such device (os error 19)` line means spotifyd's mDNS advertisement is silently failing on every startup (it logs this and keeps running normally otherwise, so nothing else looks wrong). Root cause found 2026-09-02: an orphaned Docker network interface (`docker network ls`, look for a bridge with 0 containers) broke libmdns's interface enumeration entirely. Remove the orphaned network (`docker network rm <name>`) and `systemctl --user restart spotifyd` - see `docs/incidents/2026-09-02-spotifyd-zeroconf-broken-by-orphaned-docker-network.md`.
 
