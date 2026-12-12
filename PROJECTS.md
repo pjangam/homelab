@@ -37,7 +37,7 @@
 | [xero OS: stay on Ubuntu 24.04 LTS, no 26.04 upgrade yet](tracker/xero-os-version.md) | P3 | ? | ? |
 | [ZFS mirror (real redundancy for datapool)](tracker/zfs-mirror.md) | P3 | ? | ? |
 
-## 💡 Backlog ideas (39) · 22 unbudgeted
+## 💡 Backlog ideas (40) · 22 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -54,6 +54,7 @@
 | [Clawlight: a bootstrap script for a machine that has no hooks yet](tracker/clawlight-bootstrap.md) | P3 | ? | ? |
 | [Door open/close and lock status (main, safety, balcony)](tracker/door-status.md) | P3 | ? | ? |
 | [ESP32 UPS LED monitor](tracker/esp32-ups-led-monitor.md) | P3 | ? | ? |
+| [Fable as the advisor model in Claude Code](tracker/claude-fable-advisor.md) | P3 | ₹0 on a Max or Ultra plan; ₹500-1,000 of usage credits for a trial on Pro | ~1 evening (1-2h), spread over a week of normal use |
 | [Ganapati 2027: counter-rotating spiral discs (kinetic backdrop)](tracker/ganapati-2027-spiral-discs.md) | P3 | ? | ? |
 | [Ganapati 2027: solar system / general relativity decoration](tracker/ganapati-2027-solar-system.md) | P3 | ? | ? |
 | [Homelab health LED (Pi GPIO) - the whole healthcheck as one light](tracker/health-led.md) | P3 | ? | ? |
