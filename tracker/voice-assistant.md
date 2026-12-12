@@ -7,7 +7,7 @@
 #### Open items
 - [ ] **Pramod:** keep trying it by voice; say "<title> by <artist>" when a short title is misheard, and report titles that still fail
 - [ ] **Pramod:** say whether "aggobai dhaggobai" was the try heard as "azad", "chali" or "kaun" on 2026-11-13 (bedroom)
-- [ ] **Together, when Pramod agrees:** turn on HA debug recording for a day (one HA restart) on **both** boards (also unlocks the bare "pause/next/resume" short forms) to hear the tries that came back empty or wrong; turn it off and move the folder out of HOMEASSISTANT_CONFIG after
+- [ ] **Claude, 2026-12-15:** listen to the false-wake recordings in `~/voice-recordings` (on since 2026-12-12, 3 days kept); tune threshold / trigger-level; decide on the bare "pause/next/resume" forms
 - [ ] **Claude:** make `replay_recordings.sh` take the device id (the bedroom's is hard-coded)
 - [ ] **Together, later (idea, 2026-11-18):** next / previous / play-pause buttons on each satellite - planned in `scene-remote.md` (play 23, prev 13, next 14; GPIO16 now goes to white noise start)
 - [ ] **Claude:** add `ALIASES` in `spotify_library.py` for the titles that fail
@@ -16,7 +16,7 @@
 - [ ] **Pramod:** say when to turn spoken replies back on (`input_boolean.voice_replies_enabled`, off in both rooms since 2026-12-07 at Pramod's request; the wake word pauses no music while it is off)
 - [ ] **Together, an evening:** bedroom night reply level by ear on its tile (78 for now; ~75-82), and hear a bedroom reply next to music and white noise (plan step 0)
 - [ ] **Pramod:** buy a 12mm push button and wire it to the bedroom board (GPIO23 to GND); the living room's works since 2026-11-18
-- [ ] **Claude, 2026-11-19:** count living-room false wakes (3 on the evening of 2026-11-18, no words heard) and tune if they continue
+- [ ] **Pramod:** say if "Hey Jarvis" starts getting missed after the threshold went 0.5 -> 0.6 (2026-12-12)
 - [ ] **Claude, before the reflash:** wiring guide for the play button (`circuit-diagram`), GPIO23 to GND on both boards
 - [ ] **Together, a night with white noise on:** 10 x "Hey Jarvis" from the bed to see whether the wake word gets through the hiss (0 of 77 wake-ups in 8 days did)
 - [ ] **Claude:** update both boards' `docs/hardware.md` entries (GPIOs, firmware)
@@ -51,6 +51,7 @@ qty | item | est | note
 The pipeline already answers in speech (Piper, `127.0.0.1:10200`), but the satellites have no way to play it, so today a command only shows on the LED. Adding a MAX98357A + small speaker per board gives spoken replies and confirmation tones. It goes on its own I2S bus (the ESP32 has two), not shared with the mic: LRC GPIO26, BCLK GPIO27, DIN GPIO22 - all free and none of them strapping pins - with VIN to 5V, GND, and SD left unconnected (amp on). Firmware: a second `i2s_audio` bus, an `i2s_audio` speaker, and `speaker:` on `voice_assistant`; ESPHome mutes the mic while the reply plays, so the board does not hear itself. Not wired or flashed yet.
 
 #### Log
+- 2026-12-12: false "Hey Jarvis" wakes started music: living room 2026-12-11 18:02 ("play six days" after 32s of listening, not the user), bedroom 07:40 ("play burn it down"); 11 detections overnight. Wake threshold 0.5 -> 0.6 (both rooms, one detector). Debug recording back on into `~/voice-recordings` on xero (outside HA backups), pruned by `prune_recordings.py` (wake tail 10s + command, 3 days).
 - 2026-12-11: **decided (user): music-starting commands stay unguarded.** One Spotify account plays in one place, so a voice "play X", play button or tile at home takes the music off the iPhone, Mac or car; no refuse-if-playing-elsewhere check. Same day: voice play was down 12-07..12-11 (xero's spotifyd login pruned by its cache cap, HA's Spotify token revoked), fixed - `projects/spotifyd/README.md` Troubleshooting.
 - 2026-12-07: Dumbledore dropped (user): `EXTRA_WAKE_WORDS` emptied, wake-proxy recreated, both satellites reconnected; Hey Jarvis is the only wake word.
 - 2026-12-07: spoken replies turned off in both rooms (user). Dumbledore false wakes spiked: ~18 overnight 2026-12-06/07 while the house slept; Hey Jarvis had none. Transcripts lost to the Tinxy watchdog's HA restarts that night.

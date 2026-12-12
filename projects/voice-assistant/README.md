@@ -74,6 +74,21 @@ Why Speech-to-Phrase:
 - **Add or drop a word:** `EXTRA_WAKE_WORDS` in `docker-compose.yml` (and `--preload-model`), `docker compose up -d wake-proxy`.
 - **Rollback:** point openwakeword back at `127.0.0.1:10400:10400` and remove `wake-proxy`.
 - More wake words = more false wakes (each adds its own).
+- **Threshold 0.6** (`--threshold` on `openwakeword`, default 0.5) since 2026-12-12, after false "Hey Jarvis" wakes started music: living room 2026-12-11 18:02 ("play six days", after 32s of listening), bedroom 2026-12-12 07:40 ("play burn it down"). One setting for both rooms (one detector). If it starts missing you, step back to 0.55; if false wakes go on, `--trigger-level=2` (two frames in a row) is the next knob.
+
+### Debug recordings (on since 2026-12-12)
+
+| What | Where |
+|---|---|
+| Recording | HA `assist_pipeline: debug_recording_dir: /voice_recordings` in `HOMEASSISTANT_CONFIG/configuration.yaml` (untracked) |
+| Files | `~/voice-recordings/<device id>/Home Assistant/<run>/` on **xero** - both satellites stream to HA, the Pi only plays sound. `00_wake-*.wav` = the 10s before the wake word fired, `01_stt-*.wav` = the command |
+| Device ids | living room `081d56f0816eaa3a2c13c881fd1d3684`, bedroom `f201def98beb10329a75b755eccf06a6` |
+| Pruning | `prune_recordings.py`, job `voice-recordings-prune` every 5 min: deletes runs with no wake, trims wake files to their last 10s, deletes runs older than 3 days |
+| Find one | `ls -lt ~/voice-recordings/*/*/` and match the time to `docker logs wake-proxy` / `tools/ha-diag/pipeline_runs.py` |
+
+- **Kept out of `HOMEASSISTANT_CONFIG` on purpose:** in 2026-10 the folder sat there, every daily HA backup carried it (0.04 -> 2.8GB in three days) and it filled Dropbox. `~/voice-recordings` is in no backup.
+- **A live run's wake file grows** ~32 KB/s (16 kHz mono) until the wake word fires; the pruner leaves files written to in the last 2 min alone.
+- **Turn off:** remove the `assist_pipeline:` block, restart HA; the job then finds nothing to do.
 
 ### Why the wake word runs on xero (checked 2026-11-19)
 
@@ -205,6 +220,7 @@ white noise, AC.
   list changed, reloads automations and restarts speech-to-phrase (~30s of
   training for ~500 titles, when the satellites hear nothing). Log
   `spotify-songs.log`. Run by hand after liking a song you want now.
+- `prune_recordings.py` - timer `job-voice-recordings-prune`, every 5 min: keeps HA's debug recordings to the wake word's last 10s + the command, 3 days ("Debug recordings" above). `replay_recordings.sh` re-runs saved commands through STT.
 - `bench_whisper.sh`, `bench_moonshine.sh` - timing of free-form STT on xero
   for a future "play anything" (results: "Choosing the speech-to-text" above).
 - `spotify_devanagari_search.py` - does Spotify search find our Marathi songs

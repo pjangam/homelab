@@ -5,14 +5,11 @@
 # debug_recording_dir in configuration.yaml). Transcription only - nothing is
 # executed.
 #
-# Recording is OFF since 2026-10-09: the recordings sat in HA's config folder,
-# so every daily HA backup carried them (0.04 -> 2.8GB in three days) and
-# filled Dropbox. The 2026-10-06..09 set is archived at
-# ~/archive/assist_recordings-2026-10 on xero (RECORDINGS=... to replay it).
-# Its wake-word captures (00_wake-*.wav, 4.1GB) were deleted 2026-10-22;
-# the 92 spoken commands (01_stt-*.wav) this script replays are kept.
-# If recording goes back on, turn it off and move the folder out of
-# HOMEASSISTANT_CONFIG within a day or two.
+# Recording is back ON since 2026-12-12, into ~/voice-recordings on xero
+# (outside HOMEASSISTANT_CONFIG: in 2026-10 the folder sat in HA's config,
+# every daily HA backup carried it, 0.04 -> 2.8GB in three days, and filled
+# Dropbox). prune_recordings.py keeps 3 days. The 2026-10-06..09 commands are
+# archived at ~/archive/assist_recordings-2026-10 (RECORDINGS=... to replay).
 #   set -a; . ./.env.healthcheck; set +a
 #   projects/voice-assistant/replay_recordings.sh [count] [gain ...]
 #   (default: the last 6 commands, at gains 1 2 4 8)
@@ -22,7 +19,7 @@ HA=http://localhost:8123
 count=${1:-6}; shift || true
 gains=("$@"); [ ${#gains[@]} -gt 0 ] || gains=(1 2 4 8)
 dev=f201def98beb10329a75b755eccf06a6   # Voice Satellite's HA device id
-dir="${RECORDINGS:-HOMEASSISTANT_CONFIG/assist_recordings}/$dev/Home Assistant"
+dir="${RECORDINGS:-$HOME/voice-recordings}/$dev/Home Assistant"
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 for run in $(ls -t "$dir" | head -n "$count" | tac); do
   wav="$dir/$run/01_stt-stt.speech_to_phrase.wav"
