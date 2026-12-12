@@ -319,6 +319,10 @@ services:
       - ./projects/ha-dashboard/dashboards:/config/dashboards:ro
       # Voice-command automations, tracked in git (projects/voice-assistant/)
       - ./projects/voice-assistant/packages:/config/packages:ro
+      # Voice debug recordings (configuration.yaml assist_pipeline:), kept out of
+      # HOMEASSISTANT_CONFIG so HA's backups skip them; pruned by
+      # projects/voice-assistant/prune_recordings.py (3 days)
+      - /home/pramod/voice-recordings:/voice_recordings
       - /etc/localtime:/etc/localtime:ro
       - /run/dbus:/run/dbus:ro
     restart: unless-stopped
@@ -437,6 +441,8 @@ services:
       - --preload-model=andromeda
       - --preload-model=dumbledore
       - --custom-model-dir=/custom
+      # 0.5 default; raised 2026-12-12 after false "Hey Jarvis" wakes started music in both rooms
+      - --threshold=0.6
 
   # Several wake words can be live at once ("Hey Jarvis" and "Dumbledore" 2026-11-16 to
   # 2026-12-07; Dumbledore dropped for false wakes, so EXTRA_WAKE_WORDS is empty now).
