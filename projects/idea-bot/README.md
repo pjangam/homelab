@@ -17,6 +17,9 @@ A Discord bot that sends ideas from the phone straight to the `idea-dump` agent.
 - **Only your Discord user ID** is acted on. Anyone else's message is ignored silently.
 - **One run at a time.** A second idea waits ("Queued behind another idea").
 - **Refuses to run if the checkout is not on `main`.** Other sessions share this working tree and sometimes branch it.
+- **Heals itself:** disconnected from Discord for 10 min (`IDEA_BOT_STALE_MIN`), it exits and systemd starts a fresh process. It waits while a Claude run is in progress.
+- **Catches up:** on every connect it reads the last 7 days of `#ideas` and its active threads and processes your messages that have no ⏳/✅/❌/⚠️ from the bot. Ideas posted while it was down are not lost.
+- **Tells you:** one ntfy push to `homelab-health` when an outage starts ("idea-bot lost Discord") and one when it is back, with the count of messages caught up. Restarts in between don't push again (`~/.local/state/idea-bot/outage.json`).
 - **No inbound port.** The bot connects out to Discord, so there is nothing for `endpoints.toml`.
 
 ## Diagrams
@@ -54,10 +57,13 @@ Headless runs use `--permission-mode dontAsk`: anything not on the list in `bot.
 | File | What |
 |---|---|
 | `bot.py` | the bot (uv script, `discord.py`); `--probe` runs the Claude side without Discord |
-| `idea-bot.service` | `systemd --user` unit |
+| `idea-bot.service` | `systemd --user` unit; also loads `.env.ntfy` for `NTFY_HEALTH_TOKEN` |
+| `list_unhandled.py` | dry run of the catch-up: which of your recent messages the bot has not handled. Read-only |
+| `test_watchdog.py` | offline test of the watchdog, outage push and the secret-free agent env |
 | `*.puml` + `render_diagrams.sh` | the diagrams above (renders `.svg`/`.png`) |
 | `~/.config/idea-bot/env` | **secrets, not in git**: `DISCORD_TOKEN`, `IDEA_BOT_USER_ID`, `IDEA_BOT_CHANNEL_ID` |
 | `~/.local/state/idea-bot/threads.json` | Discord thread → Claude session id, so thread replies resume the right session |
+| `~/.local/state/idea-bot/outage.json` | present only during an outage, so it pushes once on lost and once on back |
 
 ## Set up (once)
 
@@ -93,13 +99,17 @@ Headless runs use `--permission-mode dontAsk`: anything not on the list in `bot.
 systemctl --user restart idea-bot          # after editing bot.py
 journalctl --user -u idea-bot -n 50        # what it did
 projects/idea-bot/bot.py --probe "..."     # run the Claude side by hand, same flags
+projects/idea-bot/list_unhandled.py        # what the next catch-up would process
+"$(ls -d ~/.cache/uv/environments-v2/bot-*/bin/python3 | head -1)" projects/idea-bot/test_watchdog.py
 ```
 
 ## Traps
 
 - **"Message Content Intent" not saved** → `PrivilegedIntentsRequired` in the journal and a restart every 30s. Toggle it, then click **Save Changes**.
 - **Bot not in the server** (invite never completed) → it logs in, then sees nothing at all: no `message from` lines. Check with `GET https://discord.com/api/v10/users/@me/guilds` and the bot token; `[]` means re-run the invite.
-- **Messages sent while the bot is down are lost:** Discord does not replay them. Post again.
+- **Stuck DNS inside the process (2026-12-09 → 12-12):** every reconnect failed with "Temporary failure in name resolution" while lookups from the shell worked. The unit stayed `active`, so nothing alerted. A restart fixed it; the watchdog now does that by itself.
+- **Discord does not replay** messages sent while the bot is down. The catch-up reads history instead. A message the bot reacted ⚠️ to (not on `main`, unknown thread) counts as handled: post it again.
+- **Catch-up looks back 7 days only** (`CATCH_UP_DAYS`), so old unreacted messages from setup day stay ignored.
 - **Every received message is logged** (`message from <user> in channel <id>`); none means Discord is not delivering, not that the bot ignored it.
 - **A run takes minutes.** The idea-dump agent researches and prices; ⏳ means it's working. Timeout is 30 min (`IDEA_BOT_TIMEOUT`).
 - **Uses the Claude subscription.** Each idea is a full agent run, so it eats the same allowance as a session.

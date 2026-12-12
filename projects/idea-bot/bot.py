@@ -22,6 +22,16 @@ Optional:
   IDEA_BOT_REPO        repo the agent works in (default ~/code/homelab)
   IDEA_BOT_CLAUDE      claude binary (default ~/.local/bin/claude)
   IDEA_BOT_TIMEOUT     seconds per run (default 1800)
+  IDEA_BOT_STALE_MIN   minutes disconnected before the bot exits so systemd
+                       restarts it (default 10)
+  NTFY_HEALTH_TOKEN    from .env.ntfy: push to homelab-health when Discord is
+                       lost and when it is back; unset = no push
+
+Self-healing: on 2026-12-09 the process's DNS lookups failed for three days
+while the host's worked, and discord.py kept retrying inside the stuck process.
+A watchdog now exits after IDEA_BOT_STALE_MIN minutes without a connection, and
+every (re)connect catches up on channel history: messages from the user that
+carry no reaction from the bot are processed then (Discord does not replay).
 
 See README.md in this folder.
 """
@@ -31,6 +41,9 @@ import logging
 import os
 import subprocess
 import sys
+import time
+import urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import discord
@@ -43,6 +56,11 @@ CLAUDE = os.environ.get("IDEA_BOT_CLAUDE", str(HOME / ".local/bin/claude"))
 TIMEOUT = int(os.environ.get("IDEA_BOT_TIMEOUT", "1800"))
 STATE_DIR = HOME / ".local/state/idea-bot"
 THREADS_FILE = STATE_DIR / "threads.json"  # thread id -> claude session id
+OUTAGE_FILE = STATE_DIR / "outage.json"  # set when the watchdog restarts us
+STALE_SECONDS = int(os.environ.get("IDEA_BOT_STALE_MIN", "10")) * 60
+CATCH_UP_DAYS = 7  # how far back to look for unhandled messages
+BOT_MARKS = {"⏳", "✅", "❌", "⚠️"}  # a message the bot reacted to is handled
+NTFY_URL = "http://127.0.0.1:8127/homelab-health"  # loopback: no DNS needed
 
 # What the agent may do. Everything else is refused (--permission-mode dontAsk).
 # Writes only to tracker/ and PROJECTS.md; git limited to the commit flow; no
@@ -120,6 +138,26 @@ def save_threads(threads: dict[str, str]) -> None:
     tmp.replace(THREADS_FILE)
 
 
+def push(title: str, body: str, priority: int = 3) -> None:
+    """ntfy push to homelab-health; never raises (same contract as push_ntfy.sh)."""
+    token = os.environ.get("NTFY_HEALTH_TOKEN")
+    if not token:
+        return
+    req = urllib.request.Request(NTFY_URL, data=body.encode(), headers={
+        "Authorization": f"Bearer {token}", "Title": title,
+        "Priority": str(priority), "Tags": "speech_balloon"})
+    try:
+        urllib.request.urlopen(req, timeout=10).close()
+    except Exception as e:  # an alert that can't be sent must not stop the bot
+        log.warning("ntfy push failed: %s", e)
+
+
+def claude_env() -> dict[str, str]:
+    """The agent reads untrusted pages: give it none of the bot's secrets."""
+    return {k: v for k, v in os.environ.items()
+            if not k.startswith(("NTFY_", "DISCORD_"))}
+
+
 def message_text(msg: discord.Message) -> str:
     """The message plus any attachment URLs and embedded link titles."""
     parts = [msg.content.strip()]
@@ -145,7 +183,7 @@ async def run_claude(prompt: str, resume: str | None) -> tuple[str, str | None, 
         cmd += ["--resume", resume]
     # prompt on stdin: the variadic tool flags above would swallow a trailing arg
     proc = await asyncio.create_subprocess_exec(
-        *cmd, cwd=REPO, stdin=asyncio.subprocess.PIPE,
+        *cmd, cwd=REPO, env=claude_env(), stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
     try:
         out, err = await asyncio.wait_for(proc.communicate(prompt.encode()), TIMEOUT)
@@ -184,28 +222,116 @@ class IdeaBot(discord.Client):
         self.channel_id = channel_id
         self.threads = load_threads()
         self.lock = asyncio.Lock()
+        self.seen: set[int] = set()  # message ids taken in this process
+        self.down_since: float | None = time.monotonic()  # not yet connected
+        self.catching_up = False
+
+    async def setup_hook(self):
+        asyncio.create_task(self.watchdog())
+
+    async def watchdog(self):
+        """Exit when disconnected too long; systemd starts a fresh process."""
+        while True:
+            await asyncio.sleep(60)
+            if self.down_since is None or self.lock.locked():
+                continue  # connected, or a Claude run is in progress: wait
+            down = time.monotonic() - self.down_since
+            if down < STALE_SECONDS:
+                continue
+            since = datetime.now() - timedelta(seconds=down)
+            log.error("no Discord connection for %d min; exiting for a restart",
+                      down // 60)
+            if not OUTAGE_FILE.exists():  # one push per outage, not per restart
+                STATE_DIR.mkdir(parents=True, exist_ok=True)
+                OUTAGE_FILE.write_text(json.dumps(
+                    {"since": since.isoformat(timespec="minutes")}))
+                push("idea-bot lost Discord",
+                     f"No connection since {since:%d %b %H:%M}; restarting it. "
+                     "Ideas posted meanwhile are picked up when it is back.", 4)
+            os._exit(1)
+
+    async def on_disconnect(self):
+        if self.down_since is None:
+            self.down_since = time.monotonic()
+            log.warning("disconnected from Discord")
+
+    async def on_resumed(self):
+        self.down_since = None
+        await self.after_connect()
 
     async def on_ready(self):
+        self.down_since = None
         log.info("logged in as %s; listening in channel %s for user %s",
                  self.user, self.channel_id, self.user_id)
+        await self.after_connect()
 
-    async def on_message(self, msg: discord.Message):
+    async def after_connect(self):
+        n = await self.catch_up()
+        try:
+            outage = json.loads(OUTAGE_FILE.read_text())
+        except FileNotFoundError:
+            return
+        OUTAGE_FILE.unlink(missing_ok=True)
+        push("idea-bot back on Discord",
+             f"Offline since {outage.get('since', '?')}. "
+             f"{n} missed message(s) picked up from #ideas.")
+
+    def handled(self, msg: discord.Message) -> bool:
+        return msg.id in self.seen or any(
+            r.me and str(r.emoji) in BOT_MARKS for r in msg.reactions)
+
+    async def catch_up(self) -> int:
+        """Process the user's messages sent while the bot was not listening."""
+        if self.catching_up:
+            return 0
+        self.catching_up = True
+        try:
+            channel = self.get_channel(self.channel_id)
+            if channel is None:
+                log.error("catch-up: channel %s not visible", self.channel_id)
+                return 0
+            after = datetime.now(timezone.utc) - timedelta(days=CATCH_UP_DAYS)
+            missed = []
+            for ch in [channel, *channel.threads]:  # threads: active ones
+                async for m in ch.history(after=after, oldest_first=True, limit=200):
+                    if m.author.id == self.user_id and m.type in (
+                            discord.MessageType.default, discord.MessageType.reply) \
+                            and not self.handled(m):
+                        missed.append(m)
+            missed.sort(key=lambda m: m.created_at)
+            log.info("catch-up: %d unhandled message(s)", len(missed))
+            for m in missed:
+                asyncio.create_task(self.on_message(m, caught_up=True))
+            return len(missed)
+        except discord.DiscordException as e:
+            log.error("catch-up failed: %s", e)
+            return 0
+        finally:
+            self.catching_up = False
+
+    async def on_message(self, msg: discord.Message, caught_up: bool = False):
         if msg.author.id != getattr(self.user, "id", None):
-            log.info("message from %s in channel %s (%d chars)", msg.author.id,
-                     msg.channel.id, len(msg.content))
+            log.info("message from %s in channel %s (%d chars)%s", msg.author.id,
+                     msg.channel.id, len(msg.content),
+                     " [catch-up]" if caught_up else "")
         if msg.author.bot or msg.author.id != self.user_id:
             return
+        if msg.id in self.seen:
+            return
+        self.seen.add(msg.id)
         ch = msg.channel
         if isinstance(ch, discord.Thread) and ch.parent_id == self.channel_id:
             session = self.threads.get(str(ch.id))
             if not session:
                 await ch.send("I don't have a Claude session for this thread. "
                               "Post the idea in the channel to start a new one.")
+                await msg.add_reaction("⚠️")  # marks it handled for catch-up
                 return
             await self.handle(msg, ch, FOLLOW_UP_PROMPT, session)
         elif ch.id == self.channel_id:
             name = (msg.content.strip().splitlines() or ["idea"])[0][:90] or "idea"
-            thread = await msg.create_thread(name=name)
+            # a caught-up message may already have its thread (crash mid-run)
+            thread = msg.guild.get_thread(msg.id) or await msg.create_thread(name=name)
             await self.handle(msg, thread, NEW_IDEA_PROMPT, None)
 
     async def handle(self, msg, thread, template, session):
