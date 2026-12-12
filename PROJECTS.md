@@ -37,7 +37,7 @@
 | [xero OS: stay on Ubuntu 24.04 LTS, no 26.04 upgrade yet](tracker/xero-os-version.md) | P3 | ? | ? |
 | [ZFS mirror (real redundancy for datapool)](tracker/zfs-mirror.md) | P3 | ? | ? |
 
-## 💡 Backlog ideas (37) · 22 unbudgeted
+## 💡 Backlog ideas (38) · 22 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -49,6 +49,7 @@
 | [Backup restore drill](tracker/backup-restore-drill.md) | P3 | ? | ? |
 | [Big wall display (HUB75 LED matrix) - clock, and whatever else is worth a glance](tracker/hub75-wall-display.md) | P3 | ? | ? |
 | [Charge-limit the baby monitor iPhone SE with the smart plug](tracker/baby-monitor-charge-limit.md) | P3 | ₹50-400 (a socket for the box, a USB adapter if none spare) | ~2 evenings (box rewire, Shortcuts + HA watchdog, one timed discharge) |
+| [Claude Code token limits: use less of the allowance per task](tracker/claude-token-usage.md) | P3 | ₹0 | ~1 evening (2-3h) |
 | [Clawlight small low-power display (reuse of the Pi clock screensaver)](tracker/clawlight-small-display.md) | P3 | ? | ? |
 | [Clawlight: a bootstrap script for a machine that has no hooks yet](tracker/clawlight-bootstrap.md) | P3 | ? | ? |
 | [Door open/close and lock status (main, safety, balcony)](tracker/door-status.md) | P3 | ? | ? |

@@ -1,0 +1,87 @@
+# Claude Code token limits: use less of the allowance per task
+**Status:** Backlog
+**Priority:** P3
+**Cost:** ₹0
+**Effort:** ~1 evening (2-3h)
+
+#### Open items
+- [ ] **Pramod:** in Claude Code run `/usage`, press `w` for the 7-day view, and note the weekly bar and the top rows. This decides it: limits not being hit = close this file
+- [ ] **Pramod:** say what the reel's video offers (tool name, or the link it sends for commenting "Code"); only the caption could be read
+- [ ] **Pramod:** confirm the assumption that this is about hitting limits in your own sessions, not just an interesting link
+- [ ] **Claude, after the `/usage` numbers:** apply the built-in fixes below that match the top rows
+
+**Why:** an [Instagram reel](https://www.instagram.com/reel/Dfi0tMXId5K/) by alex.nex.tech (2026-11-09), sent 2026-12-12 with no comment. Its caption says Claude Code hits its token limit in the middle of tasks and interrupts the work.
+**State:** researched, nothing installed or changed. **Recommendation: do not install a token-saver tool; measure with `/usage` and use the built-in controls first.**
+
+#### What the reel shows, and what is not known
+- **Read:** the caption and five hashtags. They name the problem only: no tool, repo, setting or link.
+- **Not read:** the video. The idea bot has no download tool (on purpose, see [`projects/idea-bot`](../projects/idea-bot/README.md)).
+- **Hint:** many comments are the single word "Code", so the video probably offers a link in return for a comment. That is a guess.
+- **Assumption made here:** the reel promotes a tool that cuts token use. The candidates below came from a web search, **not from the reel**.
+
+#### Feasibility
+- **Yes, usage can be cut, for free**, with controls already in Claude Code ([official cost docs](https://code.claude.com/docs/en/costs)).
+- **The advertised "60-90%" is not a 60-90% smaller bill.** It is the cut in shell command output, a part of what a session sends. rtk's own README says so.
+
+#### Two different limits
+| Limit | What happens | What helps |
+|---|---|---|
+| **Context window** (one session fills up) | the session compacts and can lose detail | `/clear` between jobs, `/compact <what to keep>`, subagents for bulky reading |
+| **Plan allowance** (shared by everything on the login) | work stops until the window resets | fewer and smaller requests, lighter model or effort, fewer automatic runs |
+
+#### Built-in fixes, recommended
+| Fix | Here |
+|---|---|
+| **`/usage`** shows shares by skill, subagent, plugin and MCP server, with recommendations | start here; a row's share is how much usage it touches, not what the fix saves |
+| **`/clear`** when the job changes | long sessions resend their whole history on every request |
+| **Lighter model or lower `/effort`** for simple work | the idea bot's `bot.py` passes no model or effort flag, so each idea runs on the defaults |
+| **`/mcp`**: turn off unused servers | tool definitions already load only when needed, so expect a small gain |
+| **Smaller `CLAUDE.md`**: docs say under 200 lines | 35 lines but 12.7KB (2026-12-12), because the lines are long. Roughly 3,000 tokens (estimate). Rules used only for some jobs could become skills |
+| **Fewer automatic turns** | scheduled tasks, background check-ins and cross-session messages each resend the full context |
+
+#### Tools considered
+| Tool | What it does | Evidence | Verdict |
+|---|---|---|---|
+| [rtk](https://github.com/rtk-ai/rtk) | a hook rewrites shell commands so their output is trimmed | independent tests below: no reliable saving, sometimes dearer | no |
+| [token-optimizer](https://github.com/alexgreensh/token-optimizer) | plugin; trims output and repeat file reads | 18% fewer tokens in [one test of one task](https://computingforgeeks.com/reduce-claude-code-token-usage-tools/) | no for now; it changes what Claude sees when reading files, and the licence is noncommercial |
+| [Claude-Code-Usage-Monitor](https://github.com/Maciek-roboblog/Claude-Code-Usage-Monitor) | shows usage only | not tested | not needed, `/usage` covers it |
+
+**Independent tests of rtk:**
+| Test | Result |
+|---|---|
+| [Glia, July 2026](https://gliai.com/research/rtk-token-savings-benchmark): Opus 5, 18 runs per setup | total cost **5.8% higher**; per task the range ran from 18% lower to 33% higher, so no clear effect |
+| [rtk issue #5087, 2026-11-12](https://github.com/rtk-ai/rtk/issues/5087): rtk 1.1.0, Haiku 5.5, 80 runs | cost per solved task **36% higher** (95% CI 17-53%). Claude often re-ran commands to see what was cut |
+| [JetBrains, July 2026](https://blog.jetbrains.com/ai/2026/07/rtk-claude-code-token-savings/) | 7.6% higher at low effort, no difference at high. From a search summary; the page refused the fetch |
+
+#### Traps
+- **A tool's own "tokens saved" counter is not the bill.** Judge any trial by `/usage` over similar work.
+- **Trimmed output hides evidence.** Much of the work here is reading logs, where the dropped line can be the one that matters.
+- **These tools hook into every session** and see command output, secrets included. Review the code before installing one.
+- **Don't run a script a reel's link sends.** Bring the link here first.
+
+#### Overlaps
+| File | Link to this |
+|---|---|
+| [`idea-bot.md`](idea-bot.md) | every idea is a full agent run on the same allowance |
+| [`openclaw.md`](openclaw.md) | an always-on agent that may draw on the same plan |
+| [`local-qwen-delegation.md`](local-qwen-delegation.md) | the other route: move trivial work to a local model. It found Claude Code itself cannot do that |
+
+#### Readymade alternatives
+- **A bigger plan or usage credits** (`/usage-credits`) buys more allowance with no setup. Not priced: the current plan is not recorded in this repo, and `/usage` should show a need first.
+
+#### Parts
+- **Nothing to buy:** software settings only (no parts block on purpose).
+
+**Cost detail:** ₹0. A bigger plan would be a separate decision.
+
+**Effort detail:**
+| Phase | Hours |
+|---|---|
+| Read `/usage`, decide whether to go on | 0.25h |
+| Apply the matching built-in fixes | 1h |
+| Trim `CLAUDE.md` or move rules into skills, if it ranks high | 1-1.5h |
+| Compare `/usage` after a normal week | 0.25h |
+- **Will overrun:** trimming `CLAUDE.md`. Each rule is there because something went wrong, so it needs care.
+
+#### Log
+- 2026-12-12: recorded from the Discord idea bot. Caption read, video not. Token-saver tools researched and not recommended; `/usage` first.
