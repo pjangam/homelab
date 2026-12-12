@@ -37,7 +37,7 @@
 | [xero OS: stay on Ubuntu 24.04 LTS, no 26.04 upgrade yet](tracker/xero-os-version.md) | P3 | ? | ? |
 | [ZFS mirror (real redundancy for datapool)](tracker/zfs-mirror.md) | P3 | ? | ? |
 
-## 💡 Backlog ideas (38) · 22 unbudgeted
+## 💡 Backlog ideas (39) · 22 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -71,6 +71,7 @@
 | [Photo requests from a session to the phone, through the Discord idea-bot](tracker/phone-photo-requests.md) | P3 | ₹0 | ~1-2 evenings (4-7h) |
 | [Pigeon deterrent - motion-triggered sprinkler (balcony railing/parapet)](tracker/pigeon-deterrent.md) | P3 | ? | ? |
 | [Replace Alfred Camera with a free, local baby monitor on the iPhone SE](tracker/baby-monitor-local.md) | P3 | ? | ? |
+| [Room presence sensor (ThirdReality R2, or an LD2410C radar on a voice satellite)](tracker/presence-sensor.md) | P3 | ₹500-700 (LD2410C on a satellite already in the room; the R2 itself would be ~₹8,500-11,000 with import and a Zigbee coordinator) | ~3 evenings (5-8h) |
 | [Shopping list display (touchscreen e-ink)](tracker/shopping-list-display.md) | P3 | ? | ? |
 | [Small talk with the voice satellites, in English and Marathi (LLM-answered)](tracker/voice-conversation.md) | P3 | ₹0-500 (₹500 API credit shared with car-claude; then ~₹25-150/month) | ~5 evenings (14-18h) |
 | [Tinxy: remove stale/decommissioned devices from account](tracker/tinxy-stale-devices.md) | P3 | ? | ? |
