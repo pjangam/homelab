@@ -37,7 +37,7 @@
 | [xero OS: stay on Ubuntu 24.04 LTS, no 26.04 upgrade yet](tracker/xero-os-version.md) | P3 | ? | ? |
 | [ZFS mirror (real redundancy for datapool)](tracker/zfs-mirror.md) | P3 | ? | ? |
 
-## 💡 Backlog ideas (40) · 22 unbudgeted
+## 💡 Backlog ideas (41) · 22 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -79,6 +79,7 @@
 | [USB charge switch (MOSFET): ATtiny85 + current sensor, silent P-channel switch](tracker/usb-charge-switch-mosfet.md) | P3 | ₹50-100 | ~1 evening (2-3h), after the relay build |
 | [USB charge switch (relay): ATtiny85 + current sensor to stop charging when full](tracker/usb-charge-switch-relay.md) | P3 | ₹700-1,100 | ~2-3 evenings (5-8h) |
 | [Weather forecast cloud (WLED in a fibre-fill cloud, colour from HA's forecast)](tracker/weather-cloud.md) | P3 | ₹300-1,200 | ~3 evenings (7-10h) |
+| [WiFi-based person detector (ESPectre: WiFi signal changes read by an ESP32)](tracker/wifi-person-detector.md) | P3 | ₹0-1,000 (₹0 to test on the spare Diwali ESP32; up to ₹1,000 for a board, charger and box of its own) | ~2 evenings (4-6h) for the test; ~2 more (3-5h) to place and tune it if it passes |
 | [Wired Ethernet dongle for the MacBooks](tracker/macbook-ethernet-dongle.md) | P3 | ? | ? |
 | [Workbench stock: jumper wires and project boxes](tracker/workbench-stock.md) | P3 | ₹4,800-7,000 (sum of the parts list; optional micro-USB pairs not included) | ~1 evening (one shop trip) |
 
