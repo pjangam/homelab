@@ -6,7 +6,7 @@
 
 #### Open items
 - [ ] **Pramod:** say whether the work MacBook uses the same Claude account as xero; that decides what "total" covers
-- [ ] **Together, after that answer:** make the Mac(s) report to xero; needs a tailnet-only way in to the store, which is localhost-only now
+- [ ] **Pramod:** run the one-line setup on the Mac with the `~/code/techspian` repos, once sure it's allowed there if it is the employer's ([steps](../services/claude-usage/README.md#add-a-mac))
 - [ ] **Together, after a week of data:** read the Claude usage dashboard and decide what to cut
 - [ ] **Pramod:** in Claude Code run `/usage`, press `w` for the 7-day view, and note the weekly bar and the top rows. This decides it: limits not being hit = close this file
 - [ ] **Pramod:** say what the reel's video offers (tool name, or the link it sends for commenting "Code"); only the caption could be read
@@ -106,3 +106,4 @@
 #### Log
 - 2026-12-12: recorded from the Discord idea bot. Caption read, video not. Token-saver tools researched and not recommended; `/usage` first.
 - 2026-12-13: usage dashboard built for xero (user: "create report on grafana as per your suggested solution"). Checked: a test run's own count and the stored count matched exactly (31,749); ideas bot and incident runs show under their own names.
+- 2026-12-13: way in for the Macs built: one-line setup script served by xero, work split by client and task from `~/code/techspian/<client>/<task>` (user). Tested from xero through the tailnet address with a pretend folder, not yet on a Mac. Test data cleared.

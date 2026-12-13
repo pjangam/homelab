@@ -11,6 +11,8 @@ How many tokens Claude Code used, and on what: homelab or other repos, your own 
 | Label | Meaning | Set by |
 |---|---|---|
 | `vcs_repository_name` | the git repo Claude ran in (`homelab`, ...); missing outside a repo | Claude Code |
+| `vcs_owner_name` | the repo's GitHub owner. Anything not `pjangam` counts as **work** | Claude Code |
+| `client`, `task` | from the folder: `~/code/techspian/<client>/<task>`. Also counts as **work** | `work-labels.zsh`, on the Macs |
 | `purpose` | `ideas-bot`, `incidents`, `commit-hook`; missing = a session you started | `OTEL_RESOURCE_ATTRIBUTES` in `projects/idea-bot/bot.py`, `projects/claude-auto-remediation/run_triage.sh`, `tools/repo-tools/fix_open_items.sh` |
 | `host_name` | which machine | Claude Code |
 | `query_source` | `main`, `subagent`, `auxiliary` (titles, summaries) | Claude Code |
@@ -24,9 +26,26 @@ How many tokens Claude Code used, and on what: homelab or other repos, your own 
 | Machine | Reports? |
 |---|---|
 | xero | yes, since 2026-12-13 |
-| Macs | not yet, so "total" means xero only (tracker: [`claude-token-usage.md`](../../tracker/claude-token-usage.md)) |
+| Macs | each needs the setup below once; until then "total" means xero only |
 
-The switch is the `env` block in `~/.claude/settings.json` (user settings: Claude Code ignores these in a repo's settings):
+### Add a Mac
+1. Connect Tailscale on the Mac.
+2. Run there:
+   ```bash
+   curl -fsS https://xero.<tailnet>/claude-usage/setup-mac.sh | bash
+   ```
+3. Open a new terminal tab and start a new Claude session in it.
+4. Look for the Mac under "By machine" on the dashboard, after a minute or two.
+
+- **Undo:** the same line ending in `| bash -s -- --off`.
+- **What it changes:** the settings below in `~/.claude/settings.json` (old file kept as `settings.json.bak-usage`), and one line in `~/.zshrc` that loads `~/.claude/work-labels.zsh`.
+- **What leaves the Mac:** counts, repo, client and task names, the machine name, the Claude account's email. **On an employer's Mac, check that is allowed first.**
+- **The way in:** Caddy's `/claude-usage/` (tailnet addresses only) accepts new counts and serves the two setup files. The stored numbers can't be read there.
+- **Offline:** counts made while the Mac can't reach xero may be lost.
+
+### The settings
+
+They go in the `env` block of `~/.claude/settings.json` (user settings: Claude Code ignores these in a repo's settings). On a Mac the endpoint is `https://xero.<tailnet>/claude-usage/v1/metrics`:
 ```json
 "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
 "OTEL_METRICS_EXPORTER": "otlp",
@@ -47,6 +66,7 @@ docker compose up -d claude-usage                 # flags or image
 docker restart claude-usage                       # prometheus.yml
 services/grafana/build_dashboards.py && services/grafana/check_queries.py
 services/claude-usage/test_usage.sh               # one tiny real Claude run, compared with its own count
+services/claude-usage/test_work_labels.sh         # client/task labels, no Claude run
 ```
 
 ## Traps
@@ -55,4 +75,6 @@ services/claude-usage/test_usage.sh               # one tiny real Claude run, co
 - **`created-timestamp-zero-ingestion` is what makes short runs count.** It writes a 0 at the start; without it, a run that reports once has nothing to rise from.
 - **Why not the main Prometheus:** that flag is experimental and changes how everything else is scraped, and the main one keeps only 90 days.
 - **`cumulative`, not Claude's default `delta`:** Prometheus drops delta counters.
+- **Client and task are read when Claude starts,** from that folder. A `cd` inside the session doesn't move its tokens.
+- **Claude started from an editor or the desktop app** has no client/task; it falls back to the repo's owner and name.
 - **An unknown `purpose` is not an error:** a script that starts Claude without the label counts as your own session.

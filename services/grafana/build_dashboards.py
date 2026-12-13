@@ -532,8 +532,11 @@ def used(metric, window, by=""):
     e = f"increase({metric}[{window}] anchored)"
     e = f'label_replace({e}, "what", "$1", "purpose", "(.+)")'
     e = f'label_replace({e}, "what", "my sessions", "purpose", "")'
-    e = f'label_replace({e}, "area", "other", "vcs_repository_name", ".*")'
+    # Work = a repo owned by anyone but the user's own GitHub account
+    e = f'label_replace({e}, "area", "work", "vcs_owner_name", ".+")'
+    e = f'label_replace({e}, "area", "other", "vcs_owner_name", "(pjangam)?")'
     e = f'label_replace({e}, "area", "homelab", "vcs_repository_name", "homelab")'
+    e = f'label_replace({e}, "area", "work", "client", ".+")'
     e = f'label_replace({e}, "repo", "$1", "vcs_repository_name", "(.+)")'
     e = f'label_replace({e}, "repo", "(no repo)", "vcs_repository_name", "")'
     e = f'label_replace({e}, "session", "$1", "session_id", "(.{{8}}).*")'
@@ -565,6 +568,16 @@ def claude_bars(title, by, x, y, w=8, h=7, metric=COST, unit="currencyUSD", desc
     })
 
 
+def work_used(metric, window):
+    """Work by client and task (the Mac's folders, work-labels.zsh); where those
+    labels are missing, by repository owner and name."""
+    inc = lambda sel: f"increase({metric}{{{sel}}}[{window}] anchored)"
+    e = inc('client="",vcs_owner_name!~"(pjangam)?"')
+    e = f'label_replace({e}, "client", "$1", "vcs_owner_name", "(.+)")'
+    e = f'label_replace({e}, "task", "$1", "vcs_repository_name", "(.+)")'
+    return f"""sum by (client, task) ({inc('client!=""')} or {e})"""
+
+
 def claude_hours(title, metric, unit, by, y, desc):
     p = panel(title, [(used(metric, "$__interval", by) + " > 0", "{{%s}}" % by)], unit, 0, y, w=24, h=9, stack=True, desc=desc)
     p["interval"] = "1h"
@@ -575,6 +588,9 @@ def claude_hours(title, metric, unit, by, y, desc):
 
 HOMELAB_SHARE = (f'100 * sum(({used(COST, "$__range", "area")}) and on (area) '
                  f'label_replace(vector(1), "area", "homelab", "", "")) / {used(COST, "$__range")}')
+WORK_BARS = claude_bars("Work, by client / task", "client, task", 16, 4,
+                        desc=NOT_A_BILL + "From the folder Claude was started in: ~/code/techspian/<client>/<task>.")
+WORK_BARS["targets"][0]["expr"] = f"topk(10, {work_used(COST, '$__range')} > 0)"
 claude_usage = [
     claude(stat("Tokens used", used(TOKENS, "$__range"), "all", "short", 0, 0, w=6,
                 desc="All kinds, in the selected range. Most are cheap re-reads of the conversation so far.")),
@@ -584,12 +600,14 @@ claude_usage = [
                      "xero only until the Macs are added.")),
     claude(stat("Sessions", f'count(count by (session_id) (increase({TOKENS}[$__range] anchored) > 0))', "all",
                 "short", 18, 0, w=6, desc="Sessions that used any tokens, the bots' runs included.")),
-    claude_bars("Homelab vs other", "area", 0, 4),
+    claude_bars("Homelab vs work", "area", 0, 4,
+                desc=NOT_A_BILL + "work = repositories not owned by pjangam on GitHub; other = your other "
+                                  "repositories, and anything run outside a repository."),
     claude_bars("By what used it", "what", 8, 4,
                 desc=NOT_A_BILL + "my sessions = started by you; ideas-bot, incidents (Claude triage) and "
                                   "commit-hook run by themselves."),
-    claude_bars("By repository", "repo", 16, 4),
-    claude_bars("By machine", "host_name", 0, 11),
+    WORK_BARS,
+    claude_bars("By repository", "repo", 0, 11),
     claude_bars("By model", "model", 8, 11),
     claude_bars("Tokens by kind", "type", 16, 11, metric=TOKENS, unit="short",
                 desc="cacheRead = re-reading the conversation so far (cheapest), cacheCreation = storing it, "
@@ -600,7 +618,8 @@ claude_usage = [
                  "Each bar is the total for its period, an hour at least; it appears once the period has ended."),
     claude_bars("Top sessions", "what, repo, session", 0, 36, w=16, h=9,
                 desc=NOT_A_BILL + "The 10 biggest in the range. Long sessions cost the most: each request re-reads them."),
-    claude_bars("Main session vs helpers", "query_source", 16, 36, h=9,
+    claude_bars("By machine", "host_name", 16, 36, h=4),
+    claude_bars("Main session vs helpers", "query_source", 16, 40, h=5,
                 desc=NOT_A_BILL + "subagent = helper agents a session starts; auxiliary = titles and summaries."),
 ]
 

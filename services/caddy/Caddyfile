@@ -81,6 +81,40 @@ xero.{$TAILNET_SUFFIX} {
         reverse_proxy localhost:3000
     }
 
+    # Claude Code's token counts from the Macs (services/claude-usage/README.md).
+    # Tailnet addresses only, and only two things: POST new counts (the store
+    # can't be read from here; Grafana does that) and fetch the two
+    # Mac setup files; @@env "TAILNET_SUFFIX"@@ in them is filled in on the way out.
+    @claude_usage path /claude-usage/*
+    handle @claude_usage {
+        log_skip
+        @push {
+            method POST
+            path /claude-usage/v1/metrics
+            remote_ip 100.64.0.0/10
+        }
+        handle @push {
+            rewrite * /api/v1/otlp/v1/metrics
+            reverse_proxy localhost:9092
+        }
+        @setup {
+            path /claude-usage/setup-mac.sh /claude-usage/work-labels.zsh
+            remote_ip 100.64.0.0/10
+        }
+        handle @setup {
+            uri strip_prefix /claude-usage
+            root * /srv/claude-usage
+            header Content-Type text/plain
+            templates {
+                between @@ @@
+            }
+            file_server
+        }
+        handle {
+            respond 404
+        }
+    }
+
     # Syncthing GUI (services/syncthing/README.md) - prefix stripped: the GUI
     # uses relative URLs and runs fine under a sub-path, but cannot route on
     # one itself. The redir keeps relative asset paths resolving under

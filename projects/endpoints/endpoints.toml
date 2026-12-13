@@ -232,7 +232,17 @@ blurb = "Things a browser opens. Everything under xero is behind Caddy on one ho
   connect = "http://127.0.0.1:9092/api/v1/otlp/v1/metrics"
   desc = "A small Prometheus that Claude Code on xero pushes its token counts to (OpenTelemetry). Localhost only. Look at it through Grafana's \"Claude usage\" dashboard."
   who = "Every Claude Code session on xero (env in ~/.claude/settings.json), and Grafana."
-  note = "services/claude-usage/README.md. The Macs don't report yet."
+  note = "services/claude-usage/README.md."
+
+  [[group.endpoint]]
+  name = "Claude usage, from the Macs"
+  proto = "https"
+  host = "xero.{tailnet}"
+  port = 443
+  connect = "curl -fsS https://xero.{tailnet}/claude-usage/setup-mac.sh | bash"
+  desc = "Run that once on a Mac and its Claude Code sessions report token counts to xero (POST /claude-usage/v1/metrics). Tailnet addresses only; the stored numbers can't be read here."
+  who = "Claude Code on a Mac that ran the setup."
+  note = "services/claude-usage/README.md, Add a Mac."
 
   [[group.endpoint]]
   name = "Grafana API for phone apps"

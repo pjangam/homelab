@@ -521,6 +521,8 @@ services:
       # here and /endpoints 404s until the render is run. Directory mount, not
       # a single-file one, for the same inode reason projects-ui documents.
       - ./projects/endpoints/site:/srv/endpoints:ro
+      # the two Mac setup files; the Caddyfile serves nothing else from it
+      - ./services/claude-usage:/srv/claude-usage:ro
       - caddy_data:/data
       - caddy_config:/config
     restart: unless-stopped
