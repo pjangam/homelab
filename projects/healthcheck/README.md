@@ -8,7 +8,8 @@ an arriving alert always means something.
 What it checks: containers, systemd units, `systemd --user` linger (the gotcha
 that broke white noise), ZFS pool health, disk space, backup freshness, CPU and
 SSD temperature, TLS cert expiry
-([`projects/certs-backup/check_certs.sh`](../certs-backup/README.md)) and
+([`projects/certs-backup/check_certs.sh`](../certs-backup/README.md)), Tailscale login expiry on
+the servers (`check_tailscale_expiry.py`: alerts 14 days before, 3 days before and on expiry; since 2026-12-13) and
 whether each room's spoken voice-reply bridge is online (more than 15 min off alerts, [`projects/voice-assistant/`](../voice-assistant/README.md#spoken-replies-and-play-button-since-2026-11-18)),
 whether the white noise and volume MQTT bridges are online (retained `whitenoise/available`, `volume/available` on the wol Pi, `volume_xero/available` on xero, read from the broker; tile "Homelab Audio Bridges", alert after two runs offline or missing; since 2026-11-28), and
 whether the MirAIe AC is actually usable
@@ -22,6 +23,7 @@ once per outage.
 | `healthcheck_last_run.sh` | when did it last actually complete? Reads the retained `last_check`, because a healthy run writes nothing to the log |
 | `verify_healthcheck_entities.sh` | does HA really hold what we published? Closes the "a monitor that cannot report its own failure" gap |
 | `add_stats_dashboard_tile.py` | add a tile over HA's websocket API, no HA restart (idempotent, snapshots the dashboard first) |
+| `check_tailscale_expiry.py` | Linux tailnet nodes whose 180-day login is running out, or xero itself logged out. Run it by hand any time; `TS_WARN_DAYS=100` looks further ahead. Nodes with key expiry disabled never show. Tests: `test_tailscale_expiry.py` |
 | `test_cpu_temp_check.sh`, `test_ssd_temp_check.sh`, `test_healthcheck_dashboard_verify.sh` | tests |
 | `test_audio_bridges_check.sh` | runs the audio-bridge block alone against the live broker; `--fake` proves the alarm path on throwaway topics (no mail, real bridges untouched) |
 

@@ -146,6 +146,20 @@ while IFS= read -r cert_problem; do
   [ -n "$cert_problem" ] && problems+=("🔒 $cert_problem")
 done < <("$SCRIPT_DIR/projects/certs-backup/check_certs.sh")
 
+# Tailscale login expiry (since 2026-12-13): xero's 180-day login ran out on
+# 2026-12-09 and nothing said so for four days. Each problem it prints is a
+# 🔑 headline plus indented details.
+ts_problem=""
+while IFS= read -r ts_line; do
+  if [[ "$ts_line" != " "* ]]; then
+    [ -n "$ts_problem" ] && problems+=("$ts_problem")
+    ts_problem="$ts_line"
+  else
+    ts_problem+=$'\n'"$ts_line"
+  fi
+done < <("$SCRIPT_DIR/projects/healthcheck/check_tailscale_expiry.py")
+[ -n "$ts_problem" ] && problems+=("$ts_problem")
+
 # spotifyd watchdog (watchdog_spotifyd.sh): it silently self-heals a single
 # stuck-connection hang by restarting the service, which never shows up as a
 # failed systemd unit. Two things surface here: "stuck right now" (the
