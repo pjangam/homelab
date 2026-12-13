@@ -30,6 +30,8 @@
 - **Candidate first remediation - built 2026-12-13 without Claude** (`projects/spotifyd/plan-listed-after-outage.md`): make `projects/spotifyd/watchdog_spotify_listed.sh` restart spotifyd soon after the internet returns instead of waiting `MISSING_GRACE_MIN=15`. Offered to the user 2026-12-13, not approved. It is a plain script change and needs no Claude; worth doing first whether or not this project happens.
 
 #### Design
+**Flow diagrams, one per phase plus an overview:** [project README](../projects/claude-auto-remediation/README.md#how-it-works).
+
 **Shape:** detect locally (existing watchdogs, unchanged) -> escalate on an *unresolved or unknown* failure -> `claude -p` triage agent with a runbook and a tight allowlist -> at most one ntfy per incident saying what it found, what it did, or what it wants approved.
 
 **Trigger sources**
@@ -143,3 +145,4 @@ Nothing to buy: runs on xero with the existing Claude login, ntfy and HA token.
   - **Wrong:** its fallback command `ssh pramod@raspberrypi`, which does not resolve. `prompt.md` now gives the Pi's address.
   - **Seen:** it flagged watchdog journal lines at 12:01:59 that look like a test run writing to the real journal. These were not from this session's runs, which stub `logger`.
   - **Caveat:** both incidents are already in README traps or the tracker, so these replays test the runbook path, not a blind diagnosis.
+- 2026-12-13: flow diagrams drawn for all three phases plus an overview (user), in the project README; phases 1 and 2 follow the plan above and are marked planned.

@@ -1,0 +1,30 @@
+@startuml flow_overview
+' The three phases side by side: what changes is only who applies the fix.
+!include style.iuml
+title Claude auto-remediation: the whole idea
+
+start
+:Something breaks at home;
+:A watchdog notices and tries its own fix\n(restart a speaker, reload Tinxy);
+if (Fixed?) then (yes)
+  :Done. Claude is never called;
+  stop
+else (no)
+endif
+:Safety limits: switched on? internet up?\nnot already looked at in 6h? under 5 runs today?;
+#E3F2FD:**Claude diagnoses, read-only**\nproject notes, logs, Home Assistant state;
+switch (Who applies the fix?)
+case ()
+  #FFF3CD:**Phase 0** - built, switched off\n\nntfy: what broke + the exact fix.\n**You** open a Claude chat and say "do it";
+case ()
+  #E8F5E9:**Phase 1** - planned\n\nSafe fix on the fixed list:\n**Claude applies it**, checks it worked,\nthen sends the ntfy.\nAnything else: as phase 0;
+case ()
+  #FFF3CD:**Phase 2** - planned\n\nRisky fix: ntfy with\n**Approve / Ignore** buttons.\nOne tap runs that exact fix.\nSafe fixes: as phase 1;
+endswitch
+stop
+
+legend right
+  Blue: Claude   Yellow: needs you   Green: automatic
+  Each phase keeps everything from the one before.
+endlegend
+@enduml

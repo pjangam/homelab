@@ -1,0 +1,38 @@
+@startuml flow_phase2
+' Planned: tracker/claude-auto-remediation.md, "Approval" option B.
+!include style.iuml
+title Phase 2 - approve risky fixes from the phone (planned, not built)
+hide footbox
+
+participant "Watchdog" as W
+participant "Claude\n(read-only)" as C #E3F2FD
+participant "Approval listener\non xero" as L
+participant "ntfy" as N
+actor "You\n(phone, on Tailscale)" as Y
+
+W -> C : my fix did not work
+C -> C : diagnose
+alt fix is on the safe list
+  C -> N : applied as in phase 1, result sent
+else fix needs your approval
+  C -> L : store this exact fix\nwith a one-time code
+  C -> N : cause + proposed fix\n+ **Approve** / **Ignore** buttons
+  N -> Y : notification
+  alt you tap Approve
+    Y -> L : one-time code
+    L -> L : code valid, unused, not expired?
+    L -> L : run the **stored** fix once,\nthen check it worked
+    L -> N : "Fixed" or "Tried, still broken"
+    N -> Y : result
+  else you tap Ignore
+    Y -> L : one-time code
+    L -> L : discard the fix
+  else you do nothing
+    L -> L : code expires, nothing runs
+  end
+end
+note over L, Y
+  The phone sends only the code, never a command,
+  so a leaked link cannot run anything else.
+end note
+@enduml

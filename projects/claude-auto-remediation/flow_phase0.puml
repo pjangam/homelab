@@ -1,0 +1,47 @@
+@startuml flow_phase0
+' As built 2026-12-13: triage.sh (gates) and run_triage.sh (the run).
+!include style.iuml
+title Phase 0 - tell me what broke and how to fix it (built, not switched on)
+
+start
+partition "Watchdogs (every 5 min)" {
+  :**Tinxy**: still down after a reload,\nso it restarted Home Assistant\n\n**Spotify**: a speaker's restart failed, or it is\nstill missing after an earlier restart;
+}
+partition "triage.sh - may Claude run?" {
+  if (Switched on?\n(~~/.config/claude-triage/armed)) then (no)
+    :Log "not armed";
+    stop
+  else (yes)
+  endif
+  if (Internet up?) then (no)
+    :Log only. The watchdog's\nnext call tries again;
+    stop
+  else (yes)
+  endif
+  if (Same problem looked at\nin the last 6 hours?) then (yes)
+    :Log only;
+    stop
+  else (no)
+  endif
+  if (Already 5 runs today?) then (yes)
+    :One "daily cap reached" ntfy;
+    stop
+  else (no)
+  endif
+}
+partition "run_triage.sh - one run, at most 10 min and $3" {
+  #E3F2FD:Claude reads the project's README and traps,\nits tracker, then docs/hardware.md;
+  #E3F2FD:Checks live evidence: docker logs, journalctl,\nservice status, Home Assistant state;
+  note right
+    Refused: edits, restarts, git,
+    web, passwords and keys
+  end note
+  if (Finished with a diagnosis?) then (yes)
+    :ntfy: the cause +\nthe exact fix to run;
+  else (no)
+    :ntfy: "timed out" or "failed"\n+ what the watchdog said;
+  endif
+}
+#FFF3CD:**You** read it, open a Claude chat\nand say "do it";
+stop
+@enduml

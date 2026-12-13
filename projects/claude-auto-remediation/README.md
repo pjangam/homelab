@@ -6,6 +6,29 @@ When a watchdog's own fix has not cured a failure, it calls `triage.sh`. That st
 - **Host:** xero. It uses xero's Claude subscription login (`~/.local/bin/claude`), the same login as the idea-bot.
 - **Status:** built 2026-12-13, **not armed**. While it is unarmed, every call only logs `triage not armed` and exits 0.
 
+## How it works
+**Overview** - the phases differ only in who applies the fix:
+
+![Overview of the three phases](flow_overview.svg)
+
+| Phase | State | Diagram |
+|---|---|---|
+| 0: diagnose, send the fix | built, not armed | [flow_phase0.svg](flow_phase0.svg) |
+| 1: apply safe fixes from a fixed list | planned | [flow_phase1.svg](flow_phase1.svg) |
+| 2: approve risky fixes from the phone | planned | [flow_phase2.svg](flow_phase2.svg) |
+
+**Phase 0, as built:**
+
+![Phase 0 flow](flow_phase0.svg)
+
+**Phase 1, planned:**
+
+![Phase 1 flow](flow_phase1.svg)
+
+**Phase 2, planned:**
+
+![Phase 2 flow](flow_phase2.svg)
+
 ## Files
 | File | What |
 |---|---|
@@ -13,6 +36,7 @@ When a watchdog's own fix has not cured a failure, it calls `triage.sh`. That st
 | `run_triage.sh` | One run: `claude -p` with the read-only allowlist and the system prompt from `prompt.md`, then the ntfy. Skips every gate, so watchdogs must not call it directly. `--probe` runs the fence test. |
 | `prompt.md` | The agent's instructions: the runbook order (README traps, tracker, `docs/hardware.md`), its tools, the house rules and the ntfy format. |
 | `ha_get.sh` | Read-only HA REST `GET` for the agent. It reads `HA_TOKEN` itself, so the agent never sees the token. It refuses non-API paths and `/api/config` (the home's location). |
+| `flow_*.puml`, `style.iuml`, `render_diagrams.sh` | Source of the diagrams above. Re-render and commit the SVGs after an edit, and when a phase is built or armed. |
 | `test_triage.sh` | Tests the gates with stubs: unarmed, no internet, cooldown, `--force`, daily cap, bad arguments. |
 
 ## What starts it
