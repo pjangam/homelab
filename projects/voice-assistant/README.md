@@ -83,7 +83,7 @@ Why Speech-to-Phrase:
 | Recording | HA `assist_pipeline: debug_recording_dir: /voice_recordings` in `HOMEASSISTANT_CONFIG/configuration.yaml` (untracked) |
 | Files | `~/voice-recordings/<device id>/Home Assistant/<run>/` on **xero** - both satellites stream to HA, the Pi only plays sound. `00_wake-*.wav` = the 10s before the wake word fired, `01_stt-*.wav` = the command |
 | Device ids | living room `081d56f0816eaa3a2c13c881fd1d3684`, bedroom `f201def98beb10329a75b755eccf06a6` |
-| Pruning | `prune_recordings.py`, job `voice-recordings-prune` every 5 min: deletes runs with no wake, trims wake files to their last 10s, deletes runs older than 3 days |
+| Pruning | job `voice-recordings-prune` every 5 min: `prune_recordings.sh` runs `prune_recordings.py` **inside the `homeassistant` container**, because HA writes the files as root (run as pramod, every delete failed until 2026-12-13): deletes runs with no wake, trims wake files to their last 10s, deletes runs older than 3 days |
 | Find one | `ls -lt ~/voice-recordings/*/*/` and match the time to `docker logs wake-proxy` / `tools/ha-diag/pipeline_runs.py` |
 
 - **Kept out of `HOMEASSISTANT_CONFIG` on purpose:** in 2026-10 the folder sat there, every daily HA backup carried it (0.04 -> 2.8GB in three days) and it filled Dropbox. `~/voice-recordings` is in no backup.

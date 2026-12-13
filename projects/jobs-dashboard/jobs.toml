@@ -188,7 +188,7 @@ host = "xero"
 desc = "Trims HA's voice debug recordings to the wake word + command, deletes runs older than 3 days"
 # Recording on since 2026-12-12 for false wakes; unpruned it filled 2.8GB in 3 days (2026-10)
 on_calendar = "*:0/5"
-command = "projects/voice-assistant/prune_recordings.py"
+command = "projects/voice-assistant/prune_recordings.sh"
 log = "voice-recordings-prune.log"
 
 [[job]]
