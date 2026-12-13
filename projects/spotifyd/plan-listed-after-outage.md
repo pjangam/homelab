@@ -1,6 +1,6 @@
 # Plan: restart the speakers right after an internet outage
 
-**Status:** proposed 2026-12-13, **not built** - waiting for Pramod's review. Tracked in `tracker/claude-auto-remediation.md` (Open items).
+**Status:** **built 2026-12-13** (user: start). Defaults chosen: grace 0, a 60-minute window, ping `1.1.1.1` / `8.8.8.8` (`NET_HOSTS`, `OUTAGE_WINDOW_MIN` to change). Tests: `test_watchdog_spotify_listed.sh`.
 
 **Why:** after an ISP outage, spotifyd on xero and the wol Pi stays logged in to a dead session. Spotify drops both from its device list, and they do not come back on their own. `watchdog_spotify_listed.sh` restarts them only after 15 minutes of "missing", so voice "play song" fails in that window.
 
@@ -30,15 +30,16 @@ Source: `listed_after_outage.puml`; re-render with `render_diagrams.sh` and comm
   - one restart per host per 60 minutes;
   - healthcheck.sh still alerts if a speaker stays missing.
 
-## Decisions for the review
+## Decisions (as built)
 
-- **Grace after an outage:** 0 (restart on the first "missing" reading) or a short wait such as 5 minutes. 0 would have restarted at 11:15 on 2026-12-13, 5 at about 11:20.
-- **Outage window:** 30 minutes after the internet returns. HA's spotcast sensor came back about 35 minutes after the internet that day, behind an HA restart, so 45-60 minutes may be safer.
-- **Internet check targets:** `1.1.1.1` and `8.8.8.8` by ping, or a DNS lookup through the Pi-hole (it also catches "DNS down, ping fine").
+- **Grace after an outage: 0** - restart on the first "missing" reading (11:15 on 2026-12-13).
+- **Outage window: 60 minutes** - HA's spotcast sensor came back ~35 minutes after the internet that day, behind an HA restart, so 30 was too short.
+- **Internet check: ping** `1.1.1.1` / `8.8.8.8`. A lookup through the Pi-hole was rejected: it answers from its cache while the upstream is down.
 
-## Tests (when built)
+## Tests
 
-- Extend `test_watchdog_spotify_listed.sh`:
-  - an outage, then "missing": restarts at once;
-  - "missing" with no recent outage: still waits 15 minutes;
-  - the cooldown still holds after an outage restart.
+- `test_watchdog_spotify_listed.sh` (stubs the check, the restart, the internet check and `logger`):
+  - no internet: nothing restarted, no watch started, outage recorded;
+  - internet back, then "missing": restarts at once;
+  - the cooldown still holds after an outage restart;
+  - an outage over 60 minutes ago: back to the 15-minute grace.

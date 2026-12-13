@@ -3,15 +3,19 @@
 # restart, so nothing real is queried or restarted:
 # first miss only starts a watch, a miss past the grace restarts once, the
 # cooldown stops a second restart, "can't tell" changes nothing, and
-# recovery clears the watch.
+# recovery clears the watch. Since 2026-12-13 also the internet-outage rule:
+# a run without internet skips everything, and for OUTAGE_WINDOW_MIN after the
+# internet returns a missing device is restarted at once (cooldown still holds).
 set -uo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 fails=0
-export STATE_DIR="$T/state" HOSTS="raspberrypi" CHECK="$T/check" RESTART_CMD="$T/restart"
+export STATE_DIR="$T/state" HOSTS="raspberrypi" CHECK="$T/check" RESTART_CMD="$T/restart" NET_CHECK="$T/net"
 printf '#!/bin/sh\nexit $(cat %s/rc)\n' "$T" > "$T/check"
+printf '#!/bin/sh\nexit $(cat %s/net_rc)\n' "$T" > "$T/net"; echo 0 > "$T/net_rc"
 printf '#!/bin/sh\necho "$1" >> %s/restarted\n' "$T" > "$T/restart"
-chmod +x "$T/check" "$T/restart"
+mkdir -p "$T/bin"; printf '#!/bin/sh\necho "$*" >> %s/journal\n' "$T" > "$T/bin/logger" # keep test runs out of the real journal
+chmod +x "$T/check" "$T/restart" "$T/net" "$T/bin/logger"; export PATH="$T/bin:$PATH"
 run() { "$HERE/watchdog_spotify_listed.sh"; }
 restarts() { [ -f "$T/restarted" ] && wc -l < "$T/restarted" || echo 0; }
 expect() { [ "$2" = "$3" ] && echo "ok   $1" || { echo "FAIL $1: got '$2', want '$3'"; fails=$((fails+1)); }; }
@@ -36,5 +40,23 @@ echo 2 > "$T/rc"; run
 
 echo 0 > "$T/rc"; run
 [ -f "$STATE_DIR/listed-missing-since-raspberrypi" ] && expect "recovery clears the watch" no yes || expect "recovery clears the watch" yes yes
+
+# --- internet-outage rule (fresh state) ---
+rm -rf "$STATE_DIR" "$T/restarted"
+echo 1 > "$T/rc"; echo 1 > "$T/net_rc"; run
+expect "no internet: nothing restarted" "$(restarts)" 0
+[ -f "$STATE_DIR/listed-missing-since-raspberrypi" ] && expect "no internet: no watch started" no yes || expect "no internet: no watch started" yes yes
+[ -f "$STATE_DIR/internet-down-at" ] && expect "outage recorded" yes yes || expect "outage recorded" no yes
+
+age internet-down-at 1; echo 0 > "$T/net_rc"; run
+[ -f "$STATE_DIR/internet-up-at" ] && expect "internet back recorded" yes yes || expect "internet back recorded" no yes
+expect "missing right after the outage restarts at once" "$(restarts)" 1
+
+run
+expect "cooldown still holds after an outage restart" "$(restarts)" 1
+
+rm -rf "$STATE_DIR" "$T/restarted"; mkdir -p "$STATE_DIR"
+age internet-down-at 80; age internet-up-at 70; run
+expect "outage long ago: first miss only starts a watch" "$(restarts)" 0
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }

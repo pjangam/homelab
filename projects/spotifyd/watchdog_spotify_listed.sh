@@ -13,6 +13,15 @@
 # minutes would only add noise. healthcheck.sh alerts on that case.
 # "Can't tell" (HA or spotcast down) neither starts nor clears a countdown.
 #
+# Right after an internet outage the grace is 0 (since 2026-12-13): a
+# session that went stale in an outage never heals on its own, so waiting the
+# full MISSING_GRACE_MIN only keeps the speakers unusable (2026-12-13: internet
+# back ~10:40, both missing from 11:15, restarted only at 11:30, a voice "play
+# song" at 11:25 failed). Each run pings NET_HOSTS; a run with no internet
+# records internet-down-at and skips the hosts, the first run back records
+# internet-up-at, and for OUTAGE_WINDOW_MIN after that a missing device is
+# restarted at once. Plan and flow: plan-listed-after-outage.md.
+#
 # Restarts are appended to listed-restarts-<name>.log under the watchdog's
 # state dir, which healthcheck.sh counts into each host's restarts.
 set -uo pipefail
@@ -21,6 +30,8 @@ REPO="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
 STATE_DIR="${STATE_DIR:-$HOME/.cache/spotifyd-watchdog}"
 MISSING_GRACE_MIN="${MISSING_GRACE_MIN:-15}"
 COOLDOWN_MIN="${COOLDOWN_MIN:-60}"
+OUTAGE_WINDOW_MIN="${OUTAGE_WINDOW_MIN:-60}"
+NET_HOSTS="${NET_HOSTS:-1.1.1.1 8.8.8.8}"
 CHECK="${CHECK:-$REPO/projects/spotifyd/check_spotify_listed.sh}"
 PI="${PI:-pramod@192.168.1.124}"
 LOG_TAG="spotify-listed-watchdog"
@@ -37,6 +48,33 @@ restart_host() { # name
   esac
 }
 
+internet_up() {
+  if [ -n "${NET_CHECK:-}" ]; then "$NET_CHECK"; return; fi
+  local h
+  for h in $NET_HOSTS; do ping -c1 -W3 "$h" >/dev/null 2>&1 && return 0; done
+  return 1
+}
+
+down_file="$STATE_DIR/internet-down-at"
+up_file="$STATE_DIR/internet-up-at"
+now=$(date +%s)
+in_outage() { # the last recorded event is "down"
+  [ -f "$down_file" ] && { [ ! -f "$up_file" ] || [ "$(cat "$down_file")" -gt "$(cat "$up_file")" ]; }
+}
+if ! internet_up; then
+  in_outage || logger -t "$LOG_TAG" "internet unreachable - skipping until it is back"
+  echo "$now" > "$down_file"
+  exit 0
+fi
+if in_outage; then
+  echo "$now" > "$up_file"
+  logger -t "$LOG_TAG" "internet back - missing devices restart at once for ${OUTAGE_WINDOW_MIN}m"
+fi
+grace="$MISSING_GRACE_MIN"
+if [ -f "$up_file" ] && [ $(( (now - $(cat "$up_file")) / 60 )) -lt "$OUTAGE_WINDOW_MIN" ]; then
+  grace=0
+fi
+
 for name in ${HOSTS:-xero raspberrypi}; do
   since_file="$STATE_DIR/listed-missing-since-$name"
   last_file="$STATE_DIR/listed-last-restart-$name"
@@ -45,14 +83,17 @@ for name in ${HOSTS:-xero raspberrypi}; do
   [ "$rc" -eq 2 ] && continue
   if [ "$rc" -eq 0 ]; then rm -f "$since_file"; continue; fi
 
-  now=$(date +%s)
-  [ -f "$since_file" ] || { echo "$now" > "$since_file"; logger -t "$LOG_TAG" "$name not listed by Spotify - starting watch"; continue; }
+  if [ ! -f "$since_file" ]; then
+    echo "$now" > "$since_file"; logger -t "$LOG_TAG" "$name not listed by Spotify - starting watch"
+    [ "$grace" -eq 0 ] || continue
+  fi
   missing_min=$(( (now - $(cat "$since_file")) / 60 ))
-  [ "$missing_min" -ge "$MISSING_GRACE_MIN" ] || continue
+  [ "$missing_min" -ge "$grace" ] || continue
   if [ -f "$last_file" ] && [ $(( (now - $(cat "$last_file")) / 60 )) -lt "$COOLDOWN_MIN" ]; then
     continue
   fi
-  logger -t "$LOG_TAG" "$name not listed by Spotify for ${missing_min}m - restarting its spotifyd"
+  why=""; [ "$grace" -eq 0 ] && why=" (internet came back recently)"
+  logger -t "$LOG_TAG" "$name not listed by Spotify for ${missing_min}m${why} - restarting its spotifyd"
   if restart_host "$name"; then
     echo "$now" > "$last_file"
     date -Iseconds >> "$STATE_DIR/listed-restarts-$name.log"

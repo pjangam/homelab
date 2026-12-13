@@ -7,7 +7,6 @@
 #### Open items
 - [ ] **Pramod:** review this plan before anything is built (user, 2026-12-13: "don't build yet")
 - [ ] **Together, after the review:** pick the auto-fix allowlist and the approval style (ntfy buttons vs "reply in a Claude session")
-- [ ] **Pramod:** review `projects/spotifyd/plan-listed-after-outage.md` (flow diagram + decisions: grace after an outage, window, internet check); say go to build it, on its own, without Claude
 - [ ] **Claude, when started:** phase 0 only (notify-only triage), replayed against the three incidents below before it is armed
 - [ ] **Pramod, before phase 0 runs unattended:** check claude.ai Settings -> Usage has extra usage off, so a runaway stops instead of billing
 
@@ -27,7 +26,7 @@
 | 2026-12-13 | ISP outage ~09:10-10:40 IST; Pi-hole upstream DNS failed; tinxy-watchdog restarted HA at 10:40; Spotify dropped both spotifyd devices (xero, wol Pi) | spotify-listed-watchdog restarted both only at 11:30 (15-min grace); a voice "play song" at 11:25 failed: "Could not find media_player.xero_..._spotcast" | on "internet back", check the usual post-outage list (spotifyd listed, Tinxy loaded, voice satellite, AC entity) and restart both spotifyd at ~10:45 (auto) |
 | Same week | Dumbledore wake word false wakes; spoken replies turned off | none (not a failure a watchdog sees) | out of scope: not a broken state; tuning stays a session job |
 
-- **Candidate first remediation, not built:** make `projects/spotifyd/watchdog_spotify_listed.sh` restart spotifyd soon after the internet returns instead of waiting `MISSING_GRACE_MIN=15`. Offered to the user 2026-12-13, not approved. It is a plain script change and needs no Claude; worth doing first whether or not this project happens.
+- **Candidate first remediation - built 2026-12-13 without Claude** (`projects/spotifyd/plan-listed-after-outage.md`): make `projects/spotifyd/watchdog_spotify_listed.sh` restart spotifyd soon after the internet returns instead of waiting `MISSING_GRACE_MIN=15`. Offered to the user 2026-12-13, not approved. It is a plain script change and needs no Claude; worth doing first whether or not this project happens.
 
 #### Design
 **Shape:** detect locally (existing watchdogs, unchanged) -> escalate on an *unresolved or unknown* failure -> `claude -p` triage agent with a runbook and a tight allowlist -> at most one ntfy per incident saying what it found, what it did, or what it wants approved.
@@ -130,3 +129,4 @@ Nothing to buy: runs on xero with the existing Claude login, ntfy and HA token.
 #### Log
 - 2026-12-13: idea recorded after three incidents in a week needed a human in a session. Feasibility checked against the CLI on xero (2.1.345) and the existing idea-bot/commit-hook patterns. Not built; user reviews first.
 - 2026-12-13: flow diagram and plan for the spotify-listed-watchdog outage rule written for review (`projects/spotifyd/plan-listed-after-outage.md`); not built.
+- 2026-12-13: spotify-listed-watchdog outage rule built (user: start): missing speakers restart at once for 60 min after the internet returns; 15 tests pass. Removed from this project's open items.
