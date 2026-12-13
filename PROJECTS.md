@@ -2,13 +2,14 @@
 
 **Generated from `tracker/` by `tools/repo-tools/tracker.py index` - do not edit by hand.** One file per project lives in [`tracker/`](tracker/); how they work is in [`tracker/README.md`](tracker/README.md). The dashboard: `https://xero.<tailnet>/projects`.
 
-## 🟢 Active (22) · ₹19,140-₹26,420 + 7 unbudgeted
+## 🟢 Active (23) · ₹19,140-₹26,420 + 7 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
 | [Bedroom remote and satellite buttons (media, volume, white noise, oju sleep, talk)](tracker/scene-remote.md) | P1 | ₹200-1,500 | ~4 evenings + 2-3 weekends (30-40h) |
 | [Move xero's datapool SSD out of the case](tracker/datapool-ssd-external.md) | P1 | ? | ? |
 | [xero's UPS (CRU12V3A) dead - xero off until it is replaced](tracker/xero-ups-replacement.md) | P1 | ₹0 (warranty repair; a new one would be ~₹2-3k if refused) | ~1 evening (reply to Resonate, re-fit, re-measure runtime and raise the watchdog threshold) |
+| [Claude triage agent: watchdogs escalate to a headless Claude that diagnoses, applies safe fixes and sends one ntfy](tracker/claude-auto-remediation.md) | P2 | ₹0 (runs on the Claude subscription; each run spends plan allowance) | ~4 evenings (10-13h) left for phases 1-2; phase 0 done 2026-12-13 |
 | [Discord idea bot: send ideas to idea-dump from the phone](tracker/idea-bot.md) | P2 | ₹0 | ~1 evening (2-3h) |
 | [Hands-free Claude in the car (Siri -> HA Assist -> Claude)](tracker/car-claude.md) | P2 | ~₹500 API credit to start (pay per use; short spoken questions are cheap) | 1 evening (credit, re-run the setup script, build and test the Shortcut) |
 | [Jobs dashboard in Grafana](tracker/jobs-dashboard.md) | P2 | ₹0 (software only) | ~3 evenings left (scrub/TRIM, phases 2-4) |
@@ -37,13 +38,12 @@
 | [xero OS: stay on Ubuntu 24.04 LTS, no 26.04 upgrade yet](tracker/xero-os-version.md) | P3 | ? | ? |
 | [ZFS mirror (real redundancy for datapool)](tracker/zfs-mirror.md) | P3 | ? | ? |
 
-## 💡 Backlog ideas (42) · 22 unbudgeted
+## 💡 Backlog ideas (41) · 22 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
 | [Automatic plant watering (balcony)](tracker/plant-watering.md) | P1 | ? | ? |
 | [Remote controlled curtains](tracker/curtains.md) | P1 | ₹1,800-8,200 | ~2 weekends (10-14h) |
-| [Claude triage agent: watchdogs escalate to a headless Claude that diagnoses, applies safe fixes and sends one ntfy](tracker/claude-auto-remediation.md) | P2 | ₹0 (runs on the Claude subscription; each run spends plan allowance) | ~6 evenings (16-20h) over three phases; phase 0 alone ~2 evenings (5-6h) |
 | [Speaker power slider: servo to switch the Apollo One on and off](tracker/speaker-power-servo.md) | P2 | ₹200-300 | ~2-3 evenings (4-7h) |
 | [xero cooling on the Skadis pegboard](tracker/xero-pegboard-cooling.md) | P2 | ? | ? |
 | [Automatic pour-over coffee (dose by weight, timed spiral pour, bell at the end)](tracker/pour-over-coffee.md) | P3 | ₹3,500-6,500 | ~4-6 weekends (30-45h) |

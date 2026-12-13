@@ -125,6 +125,8 @@ if [ "$elapsed_min" -ge "$RESTART_THRESHOLD_MIN" ]; then
   date +%s > "$DOWN_SINCE_FILE"   # reset clock: if ISP is still down, wait a full cycle before acting again
   rm -f "$RELOAD_DONE_FILE"
   logger -t "$LOG_TAG" "Home Assistant restarted"
+  # Restarts do not cure a broken integration (2026-12-07): ask the triage agent (no-op unless armed).
+  /home/pramod/code/homelab/projects/claude-auto-remediation/triage.sh tinxy-down "Tinxy still down after ${elapsed_min}m and a config-entry reload; tinxy-watchdog just restarted Home Assistant (mqtt_log=$is_down_mqtt, entities=$is_down_entities)" tinxy-watchdog || true
 elif [ "$elapsed_min" -ge "$DOWN_THRESHOLD_MIN" ]; then
   if [ -f "$RELOAD_DONE_FILE" ]; then
     logger -t "$LOG_TAG" "Tinxy MQTT down for ${elapsed_min}m - already reloaded, waiting until ${RESTART_THRESHOLD_MIN}m for full restart"

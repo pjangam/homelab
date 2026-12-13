@@ -1,17 +1,18 @@
 # Claude triage agent: watchdogs escalate to a headless Claude that diagnoses, applies safe fixes and sends one ntfy
-**Status:** Backlog
+**Status:** Active
 **Priority:** P2
 **Cost:** ₹0 (runs on the Claude subscription; each run spends plan allowance)
-**Effort:** ~6 evenings (16-20h) over three phases; phase 0 alone ~2 evenings (5-6h)
+**Effort:** ~4 evenings (10-13h) left for phases 1-2; phase 0 done 2026-12-13
 
 #### Open items
-- [ ] **Pramod:** review this plan before anything is built (user, 2026-12-13: "don't build yet")
-- [ ] **Together, after the review:** pick the auto-fix allowlist and the approval style (ntfy buttons vs "reply in a Claude session")
-- [ ] **Claude, when started:** phase 0 only (notify-only triage), replayed against the three incidents below before it is armed
-- [ ] **Pramod, before phase 0 runs unattended:** check claude.ai Settings -> Usage has extra usage off, so a runaway stops instead of billing
+- [ ] **Pramod:** check claude.ai Settings -> Usage has extra usage off, then arm phase 0: `mkdir -p ~/.config/claude-triage && touch ~/.config/claude-triage/armed`
+- [ ] **Pramod:** review the phase 1 plan below before it is built
+- [ ] **Together, after the review:** pick the phase 1 auto-fix allowlist, and whether phase 2 moves approval to ntfy buttons
+- [ ] **Together, after a few weeks armed:** judge phase 0's real diagnoses (`~/.local/state/claude-triage/runs.log`); go on to phase 1 only if they are right
+- [ ] **Claude, in phase 1:** hook `healthcheck.sh` in, limited to checks whose own auto-fix failed, so it does not use up the daily cap
 
 **Why:** in the week to 2026-12-13 three failures each sat broken until a human noticed and asked Claude in an interactive session. The watchdogs detect well but can only do their one fixed action, so anything new loops or waits (user, 2026-12-13: "can we create hooks or something for claude to intervene and auto resolve and send ntfy").
-**State:** idea, researched 2026-12-13. Nothing built. Every building block already exists on xero (below).
+**State:** phase 0 built 2026-12-13 in [`projects/claude-auto-remediation/`](../projects/claude-auto-remediation/README.md): notify-only triage, **not armed**. `tinxy-watchdog` and `spotify-listed-watchdog` call it on escalation. Phases 1-2 are not built.
 
 #### Feasibility: yes
 - **Known pattern, already running here twice.** `claude -p` headless with a tool allowlist runs on xero today in the idea-bot ([`idea-bot.md`](idea-bot.md): `claude -p --agent idea-dump`, `--permission-mode dontAsk`, subscription login) and in the commit hook (`tools/repo-tools/fix_open_items.sh`, Read/Edit only).
@@ -130,3 +131,15 @@ Nothing to buy: runs on xero with the existing Claude login, ntfy and HA token.
 - 2026-12-13: idea recorded after three incidents in a week needed a human in a session. Feasibility checked against the CLI on xero (2.1.345) and the existing idea-bot/commit-hook patterns. Not built; user reviews first.
 - 2026-12-13: flow diagram and plan for the spotify-listed-watchdog outage rule written for review (`projects/spotifyd/plan-listed-after-outage.md`); not built.
 - 2026-12-13: spotify-listed-watchdog outage rule built (user: start): missing speakers restart at once for 60 min after the internet returns; 15 tests pass. Removed from this project's open items.
+- 2026-12-13: phase 0 built (user: "start claude-auto-remediation phase 0"), `projects/claude-auto-remediation/`, **not armed**.
+  - **What:** `triage.sh` gates (arm file, internet up, 6h cooldown per key, 5 runs a day, flock) and starts `run_triage.sh` as a transient user unit: `claude -p` on Sonnet, read-only allowlist, `dontAsk`, `env -i`, 10 min timeout, `--max-budget-usd 3`, stream-json transcript in `~/.local/state/claude-triage/`, one ntfy.
+  - **`--max-budget-usd` works on the subscription login:** a run stops with `error_max_budget_usd`, priced at list rates.
+  - **Hooks:** tinxy-watchdog after the HA restart tier (`tinxy-down`); spotify-listed-watchdog on a failed restart or still missing after a restart. The healthcheck is not hooked: its alert fires on any change in problems.
+  - **Fence probe** (`run_triage.sh ... --probe`): `.env*` read/cat/grep, a redirect, a chained `touch`, Write, `systemctl --user restart` and a `~/.config/*/env` read were all refused, and no secret reached the transcript. `git status` was auto-allowed by Claude Code until `Bash(git:*)` was denied explicitly. `ha_get.sh config` was refused because it returns the home's location.
+  - **Tests:** `test_triage.sh` 14/14; `test_watchdog_spotify_listed.sh` 19/19, including 3 new escalation cases. tinxy-watchdog has no test file; checked with `bash -n`.
+- 2026-12-13: phase 0 replays: 2 runs, Sonnet, by hand with `--force --foreground`.
+  - **Tinxy 2026-12-07** (no ntfy): 37s, ~$0.36 at list rates. **Correct.** Cause: HA 2026.12.0 rejecting an int `sw_version`. It saw the fix (`str()`) already in the installed code, and said the cause came from the README trap and tracker, because the old logs had rotated. Unasked, it noticed today's restarts during the ISP outage, and proposed making the watchdog skip restarts while the internet is down.
+  - **Spotify 2026-12-13** (sent as `[TEST]` ntfy): 30s, ~$0.21. **Correct.** Cause: stale sessions after the outage; the 11:25 voice play fell inside the 15 min grace. It saw that the outage rule is already built (91f86a8). It also noted a real gap: the rule pings 1.1.1.1/8.8.8.8, so a DNS-only outage does not trigger it.
+  - **Wrong:** its fallback command `ssh pramod@raspberrypi`, which does not resolve. `prompt.md` now gives the Pi's address.
+  - **Seen:** it flagged watchdog journal lines at 12:01:59 that look like a test run writing to the real journal. These were not from this session's runs, which stub `logger`.
+  - **Caveat:** both incidents are already in README traps or the tracker, so these replays test the runbook path, not a blind diagnosis.

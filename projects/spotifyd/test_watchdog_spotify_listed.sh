@@ -6,11 +6,15 @@
 # recovery clears the watch. Since 2026-12-13 also the internet-outage rule:
 # a run without internet skips everything, and for OUTAGE_WINDOW_MIN after the
 # internet returns a missing device is restarted at once (cooldown still holds).
+# Since 2026-12-13 also the triage escalation (stubbed): a failed restart, or a
+# device still missing since before the last restart, calls TRIAGE.
 set -uo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 fails=0
-export STATE_DIR="$T/state" HOSTS="raspberrypi" CHECK="$T/check" RESTART_CMD="$T/restart" NET_CHECK="$T/net"
+export STATE_DIR="$T/state" HOSTS="raspberrypi" CHECK="$T/check" RESTART_CMD="$T/restart" NET_CHECK="$T/net" TRIAGE="$T/triage"
+printf '#!/bin/sh\necho "$1" >> %s/triaged\n' "$T" > "$T/triage"; chmod +x "$T/triage"
+triaged() { [ -f "$T/triaged" ] && wc -l < "$T/triaged" || echo 0; }
 printf '#!/bin/sh\nexit $(cat %s/rc)\n' "$T" > "$T/check"
 printf '#!/bin/sh\nexit $(cat %s/net_rc)\n' "$T" > "$T/net"; echo 0 > "$T/net_rc"
 printf '#!/bin/sh\necho "$1" >> %s/restarted\n' "$T" > "$T/restart"
@@ -58,5 +62,16 @@ expect "cooldown still holds after an outage restart" "$(restarts)" 1
 rm -rf "$STATE_DIR" "$T/restarted"; mkdir -p "$STATE_DIR"
 age internet-down-at 80; age internet-up-at 70; run
 expect "outage long ago: first miss only starts a watch" "$(restarts)" 0
+
+expect "no escalation so far" "$(triaged)" 0
+
+# --- triage escalation (fresh state) ---
+rm -rf "$STATE_DIR" "$T/restarted"; mkdir -p "$STATE_DIR"
+echo 1 > "$T/rc"; age listed-missing-since-raspberrypi 90; age listed-last-restart-raspberrypi 61; run
+expect "still missing since before the last restart: restarts" "$(restarts)" 1
+expect "still missing since before the last restart: escalates" "$(tail -1 "$T/triaged")" "spotify-still-missing-raspberrypi"
+rm -rf "$STATE_DIR" "$T/triaged"; mkdir -p "$STATE_DIR"
+printf '#!/bin/sh\nexit 1\n' > "$T/restart"; age listed-missing-since-raspberrypi 16; run
+expect "failed restart escalates" "$(tail -1 "$T/triaged" 2>/dev/null)" "spotify-restart-failed-raspberrypi"
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }

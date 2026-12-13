@@ -34,6 +34,7 @@ OUTAGE_WINDOW_MIN="${OUTAGE_WINDOW_MIN:-60}"
 NET_HOSTS="${NET_HOSTS:-1.1.1.1 8.8.8.8}"
 CHECK="${CHECK:-$REPO/projects/spotifyd/check_spotify_listed.sh}"
 PI="${PI:-pramod@192.168.1.124}"
+TRIAGE="${TRIAGE:-$REPO/projects/claude-auto-remediation/triage.sh}" # no-op unless armed
 LOG_TAG="spotify-listed-watchdog"
 
 export XDG_RUNTIME_DIR="/run/user/$(id -u)"
@@ -92,6 +93,9 @@ for name in ${HOSTS:-xero raspberrypi}; do
   if [ -f "$last_file" ] && [ $(( (now - $(cat "$last_file")) / 60 )) -lt "$COOLDOWN_MIN" ]; then
     continue
   fi
+  if [ -f "$last_file" ] && [ "$(cat "$since_file")" -le "$(cat "$last_file")" ]; then
+    "$TRIAGE" "spotify-still-missing-$name" "Spotify still does not list $name ${missing_min}m after spotify-listed-watchdog restarted its spotifyd; restarting it again" spotifyd || true
+  fi
   why=""; [ "$grace" -eq 0 ] && why=" (internet came back recently)"
   logger -t "$LOG_TAG" "$name not listed by Spotify for ${missing_min}m${why} - restarting its spotifyd"
   if restart_host "$name"; then
@@ -99,6 +103,7 @@ for name in ${HOSTS:-xero raspberrypi}; do
     date -Iseconds >> "$STATE_DIR/listed-restarts-$name.log"
   else
     logger -t "$LOG_TAG" "restart of $name's spotifyd failed"
+    "$TRIAGE" "spotify-restart-failed-$name" "spotify-listed-watchdog could not restart $name's spotifyd (missing from Spotify for ${missing_min}m)" spotifyd || true
   fi
 done
 exit 0
