@@ -1,7 +1,7 @@
 @startuml flow_phase0
 ' As built 2026-12-13: triage.sh (gates) and run_triage.sh (the run).
 !include style.iuml
-title Phase 0 - tell me what broke and how to fix it (built, not switched on)
+title Phase 0 - tell me what broke and how to fix it (running since 2026-12-13)
 
 start
 partition "Watchdogs (every 5 min)" {

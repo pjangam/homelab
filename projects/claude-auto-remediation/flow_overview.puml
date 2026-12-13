@@ -15,7 +15,7 @@ endif
 #E3F2FD:**Claude diagnoses, read-only**\nproject notes, logs, Home Assistant state;
 switch (Who applies the fix?)
 case ()
-  #FFF3CD:**Phase 0** - built, switched off\n\nDiscord: the cause + the exact fix.\n**You** open a Claude chat and say "do it";
+  #FFF3CD:**Phase 0** - running\n\nDiscord: the cause + the exact fix.\n**You** open a Claude chat and say "do it";
 case ()
   #E8F5E9:**Phase 1** - planned\n\nSafe fix on the fixed list:\n**Claude applies it**, checks it worked,\nthen posts in Discord.\nAnything else: as phase 0;
 case ()

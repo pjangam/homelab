@@ -31,7 +31,7 @@ wol-sender Pi or the Mac; they move into the layout above in a later session.
 |---|---|
 | [`aarti-lights`](projects/aarti-lights/README.md) | sound-reactive WS2812B strip behind the makhar (ESP32 + WLED) |
 | [`certs-backup`](projects/certs-backup/README.md) | TLS cert renewal, and the encrypted offsite backups |
-| [`claude-auto-remediation`](projects/claude-auto-remediation/README.md) | watchdogs escalate to a read-only headless Claude that diagnoses and posts in Discord `#incidents` (phase 0, not armed) |
+| [`claude-auto-remediation`](projects/claude-auto-remediation/README.md) | watchdogs escalate to a read-only headless Claude that diagnoses and posts in Discord `#incidents` (phase 0, armed) |
 | [`clock-light`](projects/clock-light/README.md) | small LED that lights the analog wall clock at night (USB charger, LDR dark switch) |
 | [`curtains`](projects/curtains/README.md) | cord-loop curtain drive - design only, not built |
 | [`diwali-lights`](projects/diwali-lights/README.md) | WLED door outline |

@@ -5,14 +5,14 @@
 **Effort:** ~4 evenings (10-13h) left for phases 1-2; phase 0 done 2026-12-13
 
 #### Open items
-- [ ] **Pramod:** check claude.ai Settings -> Usage has extra usage off, then arm phase 0: `mkdir -p ~/.config/claude-triage && touch ~/.config/claude-triage/armed`
+- [ ] **Pramod:** confirm claude.ai Settings -> Usage has extra usage off (phase 0 is armed, so runs draw on the plan)
 - [ ] **Pramod:** review the phase 1 plan below before it is built
 - [ ] **Pramod:** turn on two-factor login for Discord, before replies can apply fixes (phase 2)
 - [ ] **Together, after the review:** pick the fixed list of fixes (used by phases 1 and 2)
 - [ ] **Together, after a few weeks armed:** judge phase 0's real diagnoses (`~/.local/state/claude-triage/runs.log`); go on to phase 1 only if they are right
 
 **Why:** in the week to 2026-12-13 three failures each sat broken until a human noticed and asked Claude in an interactive session. The watchdogs detect well but can only do their one fixed action, so anything new loops or waits (user, 2026-12-13: "can we create hooks or something for claude to intervene and auto resolve and send ntfy").
-**State:** phase 0 built 2026-12-13 in [`projects/claude-auto-remediation/`](../projects/claude-auto-remediation/README.md): diagnose-only triage posted in Discord `#incidents`, **not armed**. `tinxy-watchdog` and `spotify-listed-watchdog` call it when their own fix failed. Phases 1-2 are not built.
+**State:** phase 0 built 2026-12-13 in [`projects/claude-auto-remediation/`](../projects/claude-auto-remediation/README.md): diagnose-only triage posted in Discord `#incidents`, **armed 2026-12-13**. `tinxy-watchdog` and `spotify-listed-watchdog` call it when their own fix failed. Phases 1-2 are not built.
 
 #### Feasibility: yes
 - **Known pattern, already running here twice.** `claude -p` headless with a tool allowlist runs on xero today in the idea-bot ([`idea-bot.md`](idea-bot.md): `claude -p --agent idea-dump`, `--permission-mode dontAsk`, subscription login) and in the commit hook (`tools/repo-tools/fix_open_items.sh`, Read/Edit only).
@@ -153,3 +153,4 @@ Nothing to buy: runs on xero with the existing Claude login, ntfy and HA token.
   - Tinxy calls Claude only when still down 10 min after the HA restart, not at the restart itself; that state also gets a new health check alert on ntfy.
   - No Claude run when xero is logged out of Spotify: that alert already gives the fix.
   - Phase 2 becomes "reply in Discord" instead of ntfy buttons. Not built: first see how phase 0 does.
+- 2026-12-13: phase 0 armed by the user. From here its real diagnoses are being judged.

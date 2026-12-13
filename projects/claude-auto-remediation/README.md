@@ -4,7 +4,7 @@ When a watchdog's own fix has not cured a failure, it calls `triage.sh`. That st
 
 - **Plan, incidents, phases 1-2, Log:** [`tracker/claude-auto-remediation.md`](../../tracker/claude-auto-remediation.md)
 - **Host:** xero. It uses xero's Claude subscription login (`~/.local/bin/claude`), the same login as the idea-bot.
-- **Status:** built 2026-12-13, **not armed**. While it is unarmed, every call only logs `triage not armed` and exits 0.
+- **Status:** built and **armed** 2026-12-13. Without the arm file, every call only logs `triage not armed` and exits 0.
 
 ## How it works
 **Overview** - the phases differ only in who applies the fix:
@@ -13,7 +13,7 @@ When a watchdog's own fix has not cured a failure, it calls `triage.sh`. That st
 
 | Phase | State | Diagram |
 |---|---|---|
-| 0: diagnose, send the fix | built, not armed | [flow_phase0.svg](flow_phase0.svg) |
+| 0: diagnose, send the fix | running since 2026-12-13 | [flow_phase0.svg](flow_phase0.svg) |
 | 1: apply safe fixes from a fixed list | planned | [flow_phase1.svg](flow_phase1.svg) |
 | 2: reply in Discord to apply a fix | planned | [flow_phase2.svg](flow_phase2.svg) |
 

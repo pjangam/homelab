@@ -24,7 +24,7 @@ rm ~/.tinxy-watchdog-disabled      # re-enable
 
 **When the HA restart doesn't help (since 2026-12-13):** Tinxy still down 10+ min after it, with the internet up for 10+ min. Once per incident it:
 - **Alerts you:** writes `~/.cache/tinxy-watchdog/fix-failed-since`; the health check then sends "🔌 Tinxy switches down" on ntfy, until Tinxy recovers. Before this it only wrote to the journal.
-- **Asks Claude:** `projects/claude-auto-remediation/triage.sh tinxy-down ...`, a read-only diagnosis posted in Discord `#incidents`. A no-op until triage is armed ([README](../claude-auto-remediation/README.md)).
+- **Asks Claude:** `projects/claude-auto-remediation/triage.sh tinxy-down ...`, a read-only diagnosis posted in Discord `#incidents`. A no-op if triage is disarmed ([README](../claude-auto-remediation/README.md)).
 - **Carries on** with its reload and restart cycle as before.
 - **Test:** `projects/tinxy-watchdog/test_watchdog_tinxy.sh` (everything stubbed).
 
