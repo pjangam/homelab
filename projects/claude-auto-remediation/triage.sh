@@ -12,12 +12,12 @@
 #   1. not armed (no ~/.config/claude-triage/armed)  -> log, exit 0
 #   2. internet down (Claude is a cloud model)       -> log, exit 0, no cooldown used
 #   3. same incident key within COOLDOWN_H (6h)      -> log, exit 0
-#   4. MAX_PER_DAY (5) runs already today            -> one "cap reached" ntfy per day
+#   4. MAX_PER_DAY (5) runs already today            -> one "cap reached" message per day
 #
 # Flags, for replays by hand only (never from a watchdog):
 #   --force       skip the arm check and the per-key cooldown (daily cap still applies)
 #   --foreground  run in this terminal instead of a systemd unit
-#   --test        label the ntfy title "[TEST]"
+#   --test        label the message title "[TEST]"
 #   --no-ntfy     print the result, send nothing
 set -uo pipefail
 
@@ -82,10 +82,8 @@ if [ "$runs" -ge "$MAX_PER_DAY" ]; then
   log "daily cap of $MAX_PER_DAY runs reached - $key not run"
   if [ ! -f "$STATE_DIR/cap-notified-$today" ]; then
     touch "$STATE_DIR/cap-notified-$today"
-    NTFY_HEALTH_TOKEN=$(grep -m1 '^NTFY_HEALTH_TOKEN=' "$REPO/.env.ntfy" 2>/dev/null | cut -d= -f2- | tr -d '"')
-    source "$REPO/tools/notify/push_ntfy.sh"
-    push_ntfy "claude-triage: daily cap reached" \
-      "$MAX_PER_DAY triage runs today; $key not triaged: $desc. Look in a Claude session." 3 robot
+    "$HERE/post_incident.sh" "claude-triage: daily cap reached" \
+      "$MAX_PER_DAY triage runs today; $key not triaged: $desc. Look in a Claude session." >/dev/null
   fi
   exit 0
 fi

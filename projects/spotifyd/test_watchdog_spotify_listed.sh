@@ -12,7 +12,8 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 fails=0
-export STATE_DIR="$T/state" HOSTS="raspberrypi" CHECK="$T/check" RESTART_CMD="$T/restart" NET_CHECK="$T/net" TRIAGE="$T/triage"
+export STATE_DIR="$T/state" HOSTS="raspberrypi" CHECK="$T/check" RESTART_CMD="$T/restart" NET_CHECK="$T/net" TRIAGE="$T/triage" LOGGED_IN="$T/logged_in"
+printf '#!/bin/sh\nexit $(cat %s/login_rc)\n' "$T" > "$T/logged_in"; chmod +x "$T/logged_in"; echo 0 > "$T/login_rc"
 printf '#!/bin/sh\necho "$1" >> %s/triaged\n' "$T" > "$T/triage"; chmod +x "$T/triage"
 triaged() { [ -f "$T/triaged" ] && wc -l < "$T/triaged" || echo 0; }
 printf '#!/bin/sh\nexit $(cat %s/rc)\n' "$T" > "$T/check"
@@ -70,6 +71,11 @@ rm -rf "$STATE_DIR" "$T/restarted"; mkdir -p "$STATE_DIR"
 echo 1 > "$T/rc"; age listed-missing-since-raspberrypi 90; age listed-last-restart-raspberrypi 61; run
 expect "still missing since before the last restart: restarts" "$(restarts)" 1
 expect "still missing since before the last restart: escalates" "$(tail -1 "$T/triaged")" "spotify-still-missing-raspberrypi"
+rm -rf "$STATE_DIR" "$T/triaged" "$T/restarted"; mkdir -p "$STATE_DIR"
+age listed-missing-since-xero 90; age listed-last-restart-xero 61; echo 1 > "$T/login_rc"; HOSTS=xero run
+expect "xero logged out: no escalation, still restarts" "$(triaged)/$(restarts)" 0/1
+age listed-last-restart-xero 61; echo 0 > "$T/login_rc"; HOSTS=xero run
+expect "xero logged in but missing: escalates" "$(tail -1 "$T/triaged" 2>/dev/null)" "spotify-still-missing-xero"
 rm -rf "$STATE_DIR" "$T/triaged"; mkdir -p "$STATE_DIR"
 printf '#!/bin/sh\nexit 1\n' > "$T/restart"; age listed-missing-since-raspberrypi 16; run
 expect "failed restart escalates" "$(tail -1 "$T/triaged" 2>/dev/null)" "spotify-restart-failed-raspberrypi"

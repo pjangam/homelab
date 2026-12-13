@@ -1,6 +1,6 @@
 # claude-auto-remediation (Claude triage, phase 0)
 
-When a watchdog's own fix has not cured a failure, it calls `triage.sh`. That starts a headless `claude -p` run which diagnoses **read-only** and sends **one** ntfy to `homelab-health`: what it found, plus the exact fix it would propose. Nothing is restarted, edited or committed. To apply the fix, reply in a Claude session (approval option A).
+When a watchdog's own fix has not cured a failure, it calls `triage.sh`. That starts a headless `claude -p` run which diagnoses **read-only** and posts **one** message in Discord `#incidents`: what it found, plus the exact fix it would propose. Nothing is restarted, edited or committed. To apply the fix, open a Claude session here and say "apply the claude-triage fix for `<key>`". Replying in Discord does nothing yet (phase 2).
 
 - **Plan, incidents, phases 1-2, Log:** [`tracker/claude-auto-remediation.md`](../../tracker/claude-auto-remediation.md)
 - **Host:** xero. It uses xero's Claude subscription login (`~/.local/bin/claude`), the same login as the idea-bot.
@@ -15,7 +15,7 @@ When a watchdog's own fix has not cured a failure, it calls `triage.sh`. That st
 |---|---|---|
 | 0: diagnose, send the fix | built, not armed | [flow_phase0.svg](flow_phase0.svg) |
 | 1: apply safe fixes from a fixed list | planned | [flow_phase1.svg](flow_phase1.svg) |
-| 2: approve risky fixes from the phone | planned | [flow_phase2.svg](flow_phase2.svg) |
+| 2: reply in Discord to apply a fix | planned | [flow_phase2.svg](flow_phase2.svg) |
 
 **Phase 0, as built:**
 
@@ -29,12 +29,27 @@ When a watchdog's own fix has not cured a failure, it calls `triage.sh`. That st
 
 ![Phase 2 flow](flow_phase2.svg)
 
+## What goes to Claude (user, 2026-12-13)
+**Nothing by default:** "X broke" alerts are the health check's, on ntfy. A failure is added here only if all four hold, and usually only after a real one took a session to work out:
+1. Its automatic fix has already failed.
+2. The cause isn't obvious from the alert ("disk full", "login expired" don't qualify).
+3. The answer can be found on xero, in logs or Home Assistant.
+4. It is wanted fixed soon.
+
+**When a cause is understood, script its fix**, so Claude is needed less over time.
+
+| Where | What |
+|---|---|
+| ntfy `homelab-health` | something broke, warnings, recovered (health check) |
+| Discord `#incidents` | Claude's diagnosis and proposed fix; ntfy instead if Discord can't be reached |
+
 ## Files
 | File | What |
 |---|---|
 | `triage.sh` | Entry point for watchdogs: `triage.sh <incident-key> "<description>" [project]`. Checks the gates, then starts `run_triage.sh` as a transient `systemd --user` unit and returns at once. Always exits 0. |
-| `run_triage.sh` | One run: `claude -p` with the read-only allowlist and the system prompt from `prompt.md`, then the ntfy. Skips every gate, so watchdogs must not call it directly. `--probe` runs the fence test. |
-| `prompt.md` | The agent's instructions: the runbook order (README traps, tracker, `docs/hardware.md`), its tools, the house rules and the ntfy format. |
+| `run_triage.sh` | One run: `claude -p` with the read-only allowlist and the system prompt from `prompt.md`, then the Discord post. Skips every gate, so watchdogs must not call it directly. `--probe` runs the fence test. |
+| `prompt.md` | The agent's instructions: the runbook order (README traps, tracker, `docs/hardware.md`), its tools, the house rules and the message format. |
+| `post_incident.sh` | Posts a message to `#incidents` as the idea-bot, or to ntfy if that fails. `post_incident.sh "title" "body"` by hand sends a real one. Test: `test_post_incident.sh` (sends nothing). |
 | `ha_get.sh` | Read-only HA REST `GET` for the agent. It reads `HA_TOKEN` itself, so the agent never sees the token. It refuses non-API paths and `/api/config` (the home's location). |
 | `flow_*.puml`, `style.iuml`, `render_diagrams.sh` | Source of the diagrams above. Re-render and commit the SVGs after an edit, and when a phase is built or armed. |
 | `test_triage.sh` | Tests the gates with stubs: unarmed, no internet, cooldown, `--force`, daily cap, bad arguments. |
@@ -42,12 +57,12 @@ When a watchdog's own fix has not cured a failure, it calls `triage.sh`. That st
 ## What starts it
 | Caller | When | Incident key |
 |---|---|---|
-| `projects/tinxy-watchdog/watchdog_tinxy.sh` | Right after its full-restart tier (`docker restart homeassistant`) | `tinxy-down` |
-| `projects/spotifyd/watchdog_spotify_listed.sh` | A device is still missing after a previous restart, so it is about to restart again | `spotify-still-missing-<host>` |
+| `projects/tinxy-watchdog/watchdog_tinxy.sh` | Still down 10+ min after it restarted HA, with the internet up for 10+ min; once per incident | `tinxy-down` |
+| `projects/spotifyd/watchdog_spotify_listed.sh` | A device is still missing an hour after a restart, so it is about to restart again. Not when xero is logged out of Spotify: the health check alert already gives the fix | `spotify-still-missing-<host>` |
 | same | A restart of the device's spotifyd failed | `spotify-restart-failed-<host>` |
 
 - **No timer of its own.** Each run is a transient unit named `claude-triage-<key>-<epoch>`, with `RuntimeMaxSec=720` as a backstop.
-- **Not hooked into `healthcheck.sh` yet.** Its one alert point fires on every change in the set of problems (backups, temperatures, ...), which would use up the daily cap. That hook is left for phase 1.
+- **Not hooked into `healthcheck.sh`, on purpose:** most of its alerts already say what to do, so a diagnosis would only spend tokens.
 
 ## Gates and guardrails
 | Guard | Value | Where |
@@ -55,8 +70,8 @@ When a watchdog's own fix has not cured a failure, it calls `triage.sh`. That st
 | Armed | only if `~/.config/claude-triage/armed` exists | `triage.sh` |
 | Internet down | not run, no cooldown spent; the watchdog's next escalation retries | `triage.sh` (pings 1.1.1.1 / 8.8.8.8) |
 | One run per incident | `flock` + 6h cooldown per key (`TRIAGE_COOLDOWN_H`) | `triage.sh` |
-| Daily cap | 5 runs (`TRIAGE_MAX_PER_DAY`); the 6th sends one "cap reached" ntfy per day | `triage.sh` |
-| Timeout | `timeout 600`, then a "timed out" ntfy; `RuntimeMaxSec=720` as a backstop | `run_triage.sh` |
+| Daily cap | 5 runs (`TRIAGE_MAX_PER_DAY`); the 6th posts one "cap reached" message per day | `triage.sh` |
+| Timeout | `timeout 600`, then a "timed out" message; `RuntimeMaxSec=720` as a backstop | `run_triage.sh` |
 | Spend | `--max-budget-usd 3` (`TRIAGE_BUDGET_USD`). **This works on the subscription login** (checked 2026-12-13: a run ends with `error_max_budget_usd`, priced at list rates). Extra usage turned off in claude.ai is still the real cap. | `run_triage.sh` |
 | Model | Sonnet (`TRIAGE_MODEL`) | `run_triage.sh` |
 | Tools | `Read`, `Grep`, `Glob`, plus Bash prefixes: `docker ps/logs/stats --no-stream`, `journalctl`, `systemctl --user status/list-timers/is-active/is-failed`, `tailscale status`, `ping -c`, `uptime`, `df -h`, `free -m`, `ha_get.sh`, `check_spotify_listed.sh`, `check_pi_spotifyd.sh` | `run_triage.sh` `ALLOWED_TOOLS` |
@@ -71,6 +86,7 @@ When a watchdog's own fix has not cured a failure, it calls `triage.sh`. That st
 | Cooldown per key, runs per day | `~/.local/state/claude-triage/keys/`, `runs-<date>` |
 | Journal | `journalctl -t claude-triage`; a run's unit: `journalctl --user -u 'claude-triage-*'` |
 | Arm file | `~/.config/claude-triage/armed` |
+| Discord channel id | `INCIDENTS_CHANNEL_ID` in `~/.config/claude-triage/env`; the bot token is the idea-bot's, in `~/.config/idea-bot/env` |
 
 ## Run commands
 1. Arm it, only after checking claude.ai Settings -> Usage has extra usage **off**:
@@ -81,9 +97,10 @@ When a watchdog's own fix has not cured a failure, it calls `triage.sh`. That st
    ```bash
    rm ~/.config/claude-triage/armed
    ```
-3. Run the gate tests (they start no Claude run):
+3. Run the tests (they start no Claude run and send nothing):
    ```bash
    projects/claude-auto-remediation/test_triage.sh
+   projects/claude-auto-remediation/test_post_incident.sh
    ```
 4. Run the fence probe (one short real run, about 20s; it must print `probe passed`):
    ```bash

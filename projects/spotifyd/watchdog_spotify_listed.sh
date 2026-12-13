@@ -35,6 +35,7 @@ NET_HOSTS="${NET_HOSTS:-1.1.1.1 8.8.8.8}"
 CHECK="${CHECK:-$REPO/projects/spotifyd/check_spotify_listed.sh}"
 PI="${PI:-pramod@192.168.1.124}"
 TRIAGE="${TRIAGE:-$REPO/projects/claude-auto-remediation/triage.sh}" # no-op unless armed
+LOGGED_IN="${LOGGED_IN:-$REPO/projects/spotifyd/check_spotifyd_logged_in.sh}"
 LOG_TAG="spotify-listed-watchdog"
 
 export XDG_RUNTIME_DIR="/run/user/$(id -u)"
@@ -94,7 +95,12 @@ for name in ${HOSTS:-xero raspberrypi}; do
     continue
   fi
   if [ -f "$last_file" ] && [ "$(cat "$since_file")" -le "$(cat "$last_file")" ]; then
-    "$TRIAGE" "spotify-still-missing-$name" "Spotify still does not list $name ${missing_min}m after spotify-listed-watchdog restarted its spotifyd; restarting it again" spotifyd || true
+    if [ "$name" = xero ] && ! "$LOGGED_IN"; then
+      # healthcheck.sh's alert already says what to do, so no Claude run
+      logger -t "$LOG_TAG" "xero is logged out of Spotify - needs picking in the app, not triaged"
+    else
+      "$TRIAGE" "spotify-still-missing-$name" "Spotify still does not list $name ${missing_min}m after it went missing, although spotify-listed-watchdog restarted its spotifyd; restarting it again" spotifyd || true
+    fi
   fi
   why=""; [ "$grace" -eq 0 ] && why=" (internet came back recently)"
   logger -t "$LOG_TAG" "$name not listed by Spotify for ${missing_min}m${why} - restarting its spotifyd"

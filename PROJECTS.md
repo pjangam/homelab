@@ -9,7 +9,7 @@
 | [Bedroom remote and satellite buttons (media, volume, white noise, oju sleep, talk)](tracker/scene-remote.md) | P1 | ₹200-1,500 | ~4 evenings + 2-3 weekends (30-40h) |
 | [Move xero's datapool SSD out of the case](tracker/datapool-ssd-external.md) | P1 | ? | ? |
 | [xero's UPS (CRU12V3A) dead - xero off until it is replaced](tracker/xero-ups-replacement.md) | P1 | ₹0 (warranty repair; a new one would be ~₹2-3k if refused) | ~1 evening (reply to Resonate, re-fit, re-measure runtime and raise the watchdog threshold) |
-| [Claude triage agent: watchdogs escalate to a headless Claude that diagnoses, applies safe fixes and sends one ntfy](tracker/claude-auto-remediation.md) | P2 | ₹0 (runs on the Claude subscription; each run spends plan allowance) | ~4 evenings (10-13h) left for phases 1-2; phase 0 done 2026-12-13 |
+| [Claude triage agent: watchdogs escalate to a headless Claude that diagnoses and posts the fix in Discord](tracker/claude-auto-remediation.md) | P2 | ₹0 (runs on the Claude subscription; each run spends plan allowance) | ~4 evenings (10-13h) left for phases 1-2; phase 0 done 2026-12-13 |
 | [Discord idea bot: send ideas to idea-dump from the phone](tracker/idea-bot.md) | P2 | ₹0 | ~1 evening (2-3h) |
 | [Hands-free Claude in the car (Siri -> HA Assist -> Claude)](tracker/car-claude.md) | P2 | ~₹500 API credit to start (pay per use; short spoken questions are cheap) | 1 evening (credit, re-run the setup script, build and test the Shortcut) |
 | [Jobs dashboard in Grafana](tracker/jobs-dashboard.md) | P2 | ₹0 (software only) | ~3 evenings left (scrub/TRIM, phases 2-4) |

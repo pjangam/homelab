@@ -10,3 +10,4 @@
 
 #### Log
 - 2026-12-07: HA 2026.12.0 (auto-updated 2026-12-06) stopped loading every Tinxy entity (int `sw_version`); the watchdog restarted HA every ~40 min overnight. Fixed by installing ha-tinxy-cloud 5.2 by hand; trap and fix in the project README.
+- 2026-12-13: alert added: Tinxy still down 10 min after the HA restart with the internet up now shows in the health check (ntfy), and only then is Claude triage called. 12 stubbed tests.

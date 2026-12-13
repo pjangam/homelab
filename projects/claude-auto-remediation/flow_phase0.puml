@@ -5,10 +5,10 @@ title Phase 0 - tell me what broke and how to fix it (built, not switched on)
 
 start
 partition "Watchdogs (every 5 min)" {
-  :**Tinxy**: still down after a reload,\nso it restarted Home Assistant\n\n**Spotify**: a speaker's restart failed, or it is\nstill missing after an earlier restart;
+  :**Tinxy**: still down 10 min after\nHome Assistant was restarted\n\n**Spotify**: a speaker's restart failed, or it is\nstill missing an hour after one\n(not when xero is just logged out);
 }
 partition "triage.sh - may Claude run?" {
-  if (Switched on?\n(~~/.config/claude-triage/armed)) then (no)
+  if (Switched on?\n(<U+007E>/.config/claude-triage/armed)) then (no)
     :Log "not armed";
     stop
   else (yes)
@@ -24,7 +24,7 @@ partition "triage.sh - may Claude run?" {
   else (no)
   endif
   if (Already 5 runs today?) then (yes)
-    :One "daily cap reached" ntfy;
+    :One "daily cap reached" message;
     stop
   else (no)
   endif
@@ -37,10 +37,14 @@ partition "run_triage.sh - one run, at most 10 min and $3" {
     web, passwords and keys
   end note
   if (Finished with a diagnosis?) then (yes)
-    :ntfy: the cause +\nthe exact fix to run;
+    :Discord #incidents: the cause +\nthe exact fix to run;
   else (no)
-    :ntfy: "timed out" or "failed"\n+ what the watchdog said;
+    :Discord #incidents: "timed out" or "failed"\n+ what the watchdog said;
   endif
+  note right
+    Discord unreachable:
+    ntfy instead
+  end note
 }
 #FFF3CD:**You** read it, open a Claude chat\nand say "do it";
 stop

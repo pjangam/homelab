@@ -8,7 +8,7 @@
 # Runs `claude -p` read-only (Read/Grep/Glob plus a fixed list of read-only
 # commands, --permission-mode dontAsk so anything else is refused, never
 # prompted), with a clean environment so no token from the calling watchdog
-# reaches it. Its final message is sent as one ntfy to homelab-health.
+# reaches it. Its final message goes to Discord #incidents (post_incident.sh).
 # Transcript: ~/.local/state/claude-triage/transcripts/<date>-<key>.jsonl
 set -uo pipefail
 
@@ -142,19 +142,17 @@ elif [ -z "$text" ]; then
 else
   t=$(grep -m1 '^TITLE:' <<<"$text" | sed 's/^TITLE:[[:space:]]*//')
   title="$prefix: ${t:-$key}"
-  body=$(grep -v '^TITLE:' <<<"$text" | sed '/^```/d')
+  body=$(grep -v '^TITLE:' <<<"$text" | sed '/^```/d' | sed '/./,$!d')
   [ "$subtype" = "success" ] || body="$body"$'\n'"(run ended: $subtype)"
-  body="$body"$'\n'"Key: $key, ${secs}s. Reply in a Claude session to apply. Transcript: $(basename "$transcript")"
+  body="$body"$'\n'"Key: $key, ${secs}s. To apply: open a Claude session in homelab and say \"apply the claude-triage fix for $key\". Transcript: $(basename "$transcript")"
 fi
-body=$(head -c 3800 <<<"$body")
 
 logger -t "$LOG_TAG" "$key: run finished rc=$rc subtype=${subtype:-none} ${secs}s cost_est=\$${cost:-?} denials=${denials:-?}"
 echo "$(date -Iseconds) $key rc=$rc subtype=${subtype:-none} secs=$secs cost_est=${cost:-?} denials=${denials:-?}" >> "$STATE_DIR/runs.log"
 
 if [ "$send" -eq 1 ]; then
-  NTFY_HEALTH_TOKEN=$(grep -m1 '^NTFY_HEALTH_TOKEN=' "$REPO/.env.ntfy" 2>/dev/null | cut -d= -f2- | tr -d '"')
-  source "$REPO/tools/notify/push_ntfy.sh"
-  push_ntfy "$title" "$body" 3 robot
+  sent=$("$HERE/post_incident.sh" "$title" "$body")
+  logger -t "$LOG_TAG" "$key: sent to $sent"; echo "sent to: $sent"
 fi
 printf '%s\n\n%s\n' "$title" "$body"
 exit 0

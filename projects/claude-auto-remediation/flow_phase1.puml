@@ -4,16 +4,16 @@
 title Phase 1 - apply the safe fixes itself (planned, not built)
 
 start
-:A watchdog's own fix failed,\n**or** a health check's auto-fix failed (new),\n**or** the internet is back after an outage (new);
+:A watchdog's own fix failed\n(only the failures on the short list);
 :Same limits as phase 0\n(switched on, internet, 6h, 5 a day);
 #E3F2FD:Claude diagnoses, read-only, and picks a fix;
 if (Is the fix on the fixed list?\n(triage_action.sh checks, not Claude)) then (no)
-  #FFF3CD:ntfy: the cause + the exact fix.\n**You** decide, in a Claude chat;
+  #FFF3CD:Discord: the cause + the exact fix.\n**You** decide, in a Claude chat;
   stop
 else (yes)
 endif
 if (Trial week?\n(TRIAGE_DRY_RUN=1)) then (yes)
-  :ntfy: "I **would** have done X".\nNothing is touched;
+  :Discord: "I **would** have done X".\nNothing is touched;
   stop
 else (no)
 endif
@@ -21,9 +21,9 @@ endif
 #E8F5E9:Apply the fix;
 :Run the watchdog's own check again;
 if (Working now?) then (yes)
-  #E8F5E9:ntfy: "Fixed: X, by doing Y";
+  #E8F5E9:Discord: "Fixed: X, by doing Y";
 else (no)
-  #FFF3CD:ntfy: "Tried Y, still broken".\n**You** take over;
+  #FFF3CD:Discord: "Tried Y, still broken".\n**You** take over;
 endif
 stop
 

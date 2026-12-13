@@ -1,4 +1,4 @@
-# Claude triage agent: watchdogs escalate to a headless Claude that diagnoses, applies safe fixes and sends one ntfy
+# Claude triage agent: watchdogs escalate to a headless Claude that diagnoses and posts the fix in Discord
 **Status:** Active
 **Priority:** P2
 **Cost:** ₹0 (runs on the Claude subscription; each run spends plan allowance)
@@ -7,12 +7,12 @@
 #### Open items
 - [ ] **Pramod:** check claude.ai Settings -> Usage has extra usage off, then arm phase 0: `mkdir -p ~/.config/claude-triage && touch ~/.config/claude-triage/armed`
 - [ ] **Pramod:** review the phase 1 plan below before it is built
-- [ ] **Together, after the review:** pick the phase 1 auto-fix allowlist, and whether phase 2 moves approval to ntfy buttons
+- [ ] **Pramod:** turn on two-factor login for Discord, before replies can apply fixes (phase 2)
+- [ ] **Together, after the review:** pick the fixed list of fixes (used by phases 1 and 2)
 - [ ] **Together, after a few weeks armed:** judge phase 0's real diagnoses (`~/.local/state/claude-triage/runs.log`); go on to phase 1 only if they are right
-- [ ] **Claude, in phase 1:** hook `healthcheck.sh` in, limited to checks whose own auto-fix failed, so it does not use up the daily cap
 
 **Why:** in the week to 2026-12-13 three failures each sat broken until a human noticed and asked Claude in an interactive session. The watchdogs detect well but can only do their one fixed action, so anything new loops or waits (user, 2026-12-13: "can we create hooks or something for claude to intervene and auto resolve and send ntfy").
-**State:** phase 0 built 2026-12-13 in [`projects/claude-auto-remediation/`](../projects/claude-auto-remediation/README.md): notify-only triage, **not armed**. `tinxy-watchdog` and `spotify-listed-watchdog` call it on escalation. Phases 1-2 are not built.
+**State:** phase 0 built 2026-12-13 in [`projects/claude-auto-remediation/`](../projects/claude-auto-remediation/README.md): diagnose-only triage posted in Discord `#incidents`, **not armed**. `tinxy-watchdog` and `spotify-listed-watchdog` call it when their own fix failed. Phases 1-2 are not built.
 
 #### Feasibility: yes
 - **Known pattern, already running here twice.** `claude -p` headless with a tool allowlist runs on xero today in the idea-bot ([`idea-bot.md`](idea-bot.md): `claude -p --agent idea-dump`, `--permission-mode dontAsk`, subscription login) and in the commit hook (`tools/repo-tools/fix_open_items.sh`, Read/Edit only).
@@ -34,13 +34,15 @@
 
 **Shape:** detect locally (existing watchdogs, unchanged) -> escalate on an *unresolved or unknown* failure -> `claude -p` triage agent with a runbook and a tight allowlist -> at most one ntfy per incident saying what it found, what it did, or what it wants approved.
 
-**Trigger sources**
+**What goes to Claude - decided (user, 2026-12-13): a short list, nothing by default.** The four conditions and the ntfy/Discord split are in the [project README](../projects/claude-auto-remediation/README.md#what-goes-to-claude-user-2026-12-13). Today: Tinxy still down after an HA restart, a speaker still missing after a restart.
+
+**Trigger sources** (only the first is kept; the rest were the original proposal, dropped 2026-12-13)
 | Source | When it escalates | How |
 |---|---|---|
-| Watchdog escalation | its own fix ran N times without curing it (tinxy-watchdog's 2nd HA restart), or it hit its cooldown | one line: `projects/claude-auto-remediation/escalate.sh <source> <incident-key> <summary>` |
-| Healthcheck state change | a check goes bad and the healthcheck's own auto-fix did not cure it (it already dedups by state) | same script, from `projects/healthcheck/healthcheck.sh` |
-| Internet back | power/ISP watchdog sees connectivity return after an outage longer than ~10 min | same script with a fixed "post-outage sweep" incident |
-| HA automation | Watchtower's update webhook already reaches HA (`watchtower_update`); a failed integration or repair issue after an update | HA `rest_command` to a small loopback/tailnet webhook on xero; HA in docker cannot run host scripts (same reason the Fix AC button is MQTT) |
+| **Kept:** watchdog escalation | its own fix ran N times without curing it (tinxy-watchdog's 2nd HA restart), or it hit its cooldown | one line: `projects/claude-auto-remediation/escalate.sh <source> <incident-key> <summary>` |
+| Dropped: healthcheck state change | a check goes bad and the healthcheck's own auto-fix did not cure it (it already dedups by state) | same script, from `projects/healthcheck/healthcheck.sh` |
+| Dropped: internet back | power/ISP watchdog sees connectivity return after an outage longer than ~10 min | same script with a fixed "post-outage sweep" incident |
+| Dropped: HA automation | Watchtower's update webhook already reaches HA (`watchtower_update`); a failed integration or repair issue after an update | HA `rest_command` to a small loopback/tailnet webhook on xero; HA in docker cannot run host scripts (same reason the Fix AC button is MQTT) |
 | Rejected: a polling Claude loop | - | spends allowance around the clock to find nothing; detection stays in cheap scripts |
 
 **Where it runs**
@@ -68,8 +70,8 @@
 | Option | How | For / against |
 |---|---|---|
 | **A. "Reply in a Claude session"** (recommended for phase 0-1) | the ntfy carries the diagnosis and the exact proposed command; the user opens a session and says "do it" | zero new attack surface; slower |
-| **B. ntfy `http` action buttons** (phase 2) | `Approve` / `Ignore` buttons POST to `https://xero.{tailnet}/triage/approve/<one-time-token>`; a tiny listener runs the stored action once | one tap from the phone; needs a new endpoint (Caddy path, `endpoints.toml`), single-use expiring tokens, and it must only replay the exact stored action, never take a command from the request |
-| Rejected: Discord thread replies via the idea-bot | - | possible later, but mixes ideas with alerts; ntfy is where homelab-health alerts already go |
+| **C. Reply in Discord `#incidents`** (chosen direction for phase 2, 2026-12-13) | the idea-bot resumes the triage session on a reply; only fixes on the fixed list, anything bigger says "needs a session" | reuses the bot, no new endpoint, can also ask "why"; diagnoses sit on Discord, and whoever holds the Discord account can approve |
+| Replaced by C: **B. ntfy `http` action buttons** | `Approve` / `Ignore` buttons POST to `https://xero.{tailnet}/triage/approve/<one-time-token>`; a tiny listener runs the stored action once | one tap from the phone; needs a new endpoint (Caddy path, `endpoints.toml`), single-use expiring tokens, and it must only replay the exact stored action, never take a command from the request |
 
 **Guardrails**
 - **Read-only by default; dry-run first.** Phase 0 has no action wrapper at all. Phase 1 starts with `TRIAGE_DRY_RUN=1` for a week: it says what it *would* have done.
@@ -123,8 +125,8 @@ Nothing to buy: runs on xero with the existing Claude login, ntfy and HA token.
 | Phase | What | Hours |
 |---|---|---|
 | 0 | `escalate.sh`, lock/cooldown/cap, the `claude-triage` agent and runbook prompt, read-only allowlist, ntfy; replay the three incidents from saved logs; hook in tinxy-watchdog and the healthcheck | 5-6h |
-| 1 | `triage_action.sh` with the fixed table, `--probe` proving refusals, a week of dry-run, then arm; watchdog back-off marker; "internet back" sweep | 5-7h |
-| 2 | approve-by-button: listener, one-time tokens, Caddy path, `endpoints.toml`, ntfy actions | 4-6h |
+| 1 | `triage_action.sh` with the fixed table, `--probe` proving refusals, a week of dry-run, then arm; watchdog back-off marker | 5-7h |
+| 2 | reply in Discord: keep triage sessions (drop `--no-session-persistence`), idea-bot handles `#incidents`, fixes only through the fixed list | 3-5h |
 | docs | README, root index line, `docs/hardware.md` (new user units on xero), `endpoints.toml` | 1h |
 
 - **The phase that will overrun:** phase 1's fencing and the replay tests, not the code: proving every forbidden action is refused, and reproducing a realistic failure (an HA update breaking an integration, an outage) without breaking the house.
@@ -146,3 +148,8 @@ Nothing to buy: runs on xero with the existing Claude login, ntfy and HA token.
   - **Seen:** it flagged watchdog journal lines at 12:01:59 that look like a test run writing to the real journal. These were not from this session's runs, which stub `logger`.
   - **Caveat:** both incidents are already in README traps or the tracker, so these replays test the runbook path, not a blind diagnosis.
 - 2026-12-13: flow diagrams drawn for all three phases plus an overview (user), in the project README; phases 1 and 2 follow the plan above and are marked planned.
+- 2026-12-13: scope and channels settled (user: "sending everything there is just waste of tokens"), and phase 0 changed to match:
+  - Diagnoses go to Discord `#incidents` (channel made by the user), ntfy only as the fallback. Real `[TEST]` run posted there, 39s.
+  - Tinxy calls Claude only when still down 10 min after the HA restart, not at the restart itself; that state also gets a new health check alert on ntfy.
+  - No Claude run when xero is logged out of Spotify: that alert already gives the fix.
+  - Phase 2 becomes "reply in Discord" instead of ntfy buttons. Not built: first see how phase 0 does.

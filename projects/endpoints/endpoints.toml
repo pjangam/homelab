@@ -603,6 +603,16 @@ blurb = "Packets with a direction and no listener, or a listener that never answ
   who = "Read-only channel for you. Timer job-pr-watch (projects/pr-watch) posts through a webhook; GitHub is read with gh."
   note = "The webhook URL is a write-only secret in ~/.config/pr-watch/env; if it leaks, delete the webhook in Discord and make a new one."
 
+  [[group.endpoint]]
+  name = "Claude triage (Discord #incidents)"
+  proto = "https"
+  host = "discord.com"
+  port = 443
+  connect = "Discord app -> homelab server -> #incidents"
+  desc = "Claude's diagnosis and proposed fix when a watchdog's own fix has failed (Tinxy, Spotify speakers). Plain 'X broke' alerts stay on ntfy. Outbound only: xero opens no port."
+  who = "Read-only channel for you: replies do nothing yet. projects/claude-auto-remediation posts as the idea-bot; nothing arrives until triage is armed."
+  note = "Falls back to ntfy homelab-health when Discord can't be reached."
+
 [[group]]
 name = "Tailnet names"
 blurb = "Three names, three different ways of getting a certificate. Worth knowing which is which the next time one expires."

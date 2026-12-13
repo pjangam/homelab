@@ -22,7 +22,11 @@ rm ~/.tinxy-watchdog-disabled      # re-enable
 **Schedule:** every 5 minutes as the `systemd --user` timer `job-tinxy-watchdog` (since 2026-11-18, was cron), defined in `projects/jobs-dashboard/jobs.toml`. `systemctl --user list-timers job-tinxy-watchdog` shows the next run.
 
 
-**Escalation (since 2026-12-13):** right after the full-restart tier it calls `projects/claude-auto-remediation/triage.sh tinxy-down ...`, a read-only Claude diagnosis sent as one ntfy. It is a no-op until triage is armed ([README](../claude-auto-remediation/README.md)) and never changes what this watchdog does.
+**When the HA restart doesn't help (since 2026-12-13):** Tinxy still down 10+ min after it, with the internet up for 10+ min. Once per incident it:
+- **Alerts you:** writes `~/.cache/tinxy-watchdog/fix-failed-since`; the health check then sends "🔌 Tinxy switches down" on ntfy, until Tinxy recovers. Before this it only wrote to the journal.
+- **Asks Claude:** `projects/claude-auto-remediation/triage.sh tinxy-down ...`, a read-only diagnosis posted in Discord `#incidents`. A no-op until triage is armed ([README](../claude-auto-remediation/README.md)).
+- **Carries on** with its reload and restart cycle as before.
+- **Test:** `projects/tinxy-watchdog/test_watchdog_tinxy.sh` (everything stubbed).
 
 **Trap: an HA update can break the Tinxy integration itself, and then this watchdog restarts HA every ~40 min** (2026-12-07).
 - **What happened:** HA 2026.12.0 (auto-updated 2026-12-06) rejects an integer `sw_version`; `ha-tinxy-cloud` passed the firmware version as an int, so every Tinxy entity failed to load (`Device registry field sw_version must be a string, got int` in `docker logs homeassistant`). Restarts cannot fix that, so the watchdog looped: reload at 20 min, restart at 35 min, repeat.

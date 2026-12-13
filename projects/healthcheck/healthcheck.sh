@@ -160,6 +160,14 @@ while IFS= read -r ts_line; do
 done < <("$SCRIPT_DIR/projects/healthcheck/check_tailscale_expiry.py")
 [ -n "$ts_problem" ] && problems+=("$ts_problem")
 
+# Tinxy switches (since 2026-12-13): tinxy-watchdog reloads, then restarts HA,
+# but only ever wrote to the journal, so a night of useless restarts went
+# unannounced (2026-12-07). It writes this file when Tinxy is still down 10 min
+# after its HA restart with the internet up, and removes it on recovery.
+TINXY_FIX_FAILED="$HOME/.cache/tinxy-watchdog/fix-failed-since"
+[ -f "$TINXY_FIX_FAILED" ] && [ ! -f "$HOME/.tinxy-watchdog-disabled" ] && \
+  problems+=("🔌 Tinxy switches down (since $(date -d "@$(cat "$TINXY_FIX_FAILED")" '+%H:%M'))"$'\n'"  reloading Tinxy and restarting Home Assistant did not fix it, and the internet is up. journalctl -t tinxy-watchdog; projects/tinxy-watchdog/README.md (Trap)")
+
 # spotifyd watchdog (watchdog_spotifyd.sh): it silently self-heals a single
 # stuck-connection hang by restarting the service, which never shows up as a
 # failed systemd unit. Two things surface here: "stuck right now" (the
@@ -240,12 +248,7 @@ SPOTIFY_LISTED_ALERT_MIN=30
 # Logged out = running, but no "Authenticated as" since its current start.
 # spotifyd then sits advertising on the LAN until a Spotify app picks it, so
 # the generic "forgotten" text below sent us restarting it (2026-12-07..11).
-spotifyd_logged_out() {
-  local since
-  since=$(systemctl --user show spotifyd -p ActiveEnterTimestamp --value 2>/dev/null)
-  [ -n "$since" ] || return 1
-  ! journalctl --user -u spotifyd --since "$since" --no-pager 2>/dev/null | grep -q "Authenticated as"
-}
+spotifyd_logged_out() { ! "$SCRIPT_DIR/projects/spotifyd/check_spotifyd_logged_in.sh"; }
 spotify_listed() { # name rc fail_file -> sets spotify_listed_ok; may add a problem
   local name=$1 rc=$2 file=$3 mins
   spotify_listed_ok=true
