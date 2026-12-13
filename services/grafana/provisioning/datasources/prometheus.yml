@@ -8,3 +8,12 @@ datasources:
     isDefault: true
     jsonData:
       timeInterval: 5s
+  # Claude Code's token counts (services/claude-usage)
+  - name: Claude usage
+    uid: claude-usage
+    type: prometheus
+    access: proxy
+    url: http://127.0.0.1:9092
+    isDefault: false
+    jsonData:
+      timeInterval: 60s

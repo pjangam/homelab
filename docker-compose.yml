@@ -48,6 +48,25 @@ services:
       - prometheus-data:/prometheus
     restart: unless-stopped
 
+  # Claude Code's token counts, pushed by Claude itself: services/claude-usage.
+  # Separate from prometheus: it needs an experimental flag and keeps 3 years.
+  claude-usage:
+    image: prom/prometheus:v3   # new majors: Diun watches this tag on `prometheus`
+    container_name: claude-usage
+    network_mode: host
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=3y
+      - --storage.tsdb.retention.size=2GB
+      - --web.listen-address=127.0.0.1:9092
+      - --web.enable-otlp-receiver
+      - --enable-feature=created-timestamp-zero-ingestion
+    volumes:
+      - ./services/claude-usage/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - claude-usage-data:/prometheus
+    restart: unless-stopped
+
   node-exporter:
     image: prom/node-exporter:v1
     # Diun: alert when a release this tag will not reach appears; the regex
@@ -930,6 +949,7 @@ services:
 volumes:
   model-cache:
   prometheus-data:
+  claude-usage-data:
   grafana-data:
   # node-red-data: no longer declared here (node-red moved to the Pi) - the
   # actual volume (homelab_node-red-data) is left in place on disk as a

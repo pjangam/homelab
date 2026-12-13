@@ -14,6 +14,7 @@ show one series at a time.
 | `node-exporter` | xero, compose | 127.0.0.1:9100 | host metrics: CPU per core, temperatures, memory, PSI, disks, network, filesystems, ZFS ARC |
 | `node-exporter` | wol Pi, `services/node-exporter/deploy_pi.sh` | 192.168.1.124:9100 | the same for the Pi |
 | `cadvisor` | xero, compose | 127.0.0.1:8088 | per-container CPU, memory, network |
+| `claude-usage` | xero, compose | 127.0.0.1:9092 | a second Prometheus, only for Claude Code token counts; dashboard **Claude usage** ([README](../claude-usage/README.md)). Its panels are totals, so the max/p95 rule below does not apply |
 | `grafana` | xero, compose | 127.0.0.1:3000 | the UI; datasource and dashboards are provisioned from `provisioning/` and `dashboards/` |
 
 ## SSD used

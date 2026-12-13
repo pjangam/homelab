@@ -111,7 +111,8 @@ Each file is one project: "# Title", then header lines (**Status:**, **Priority:
 
 Do not touch the Log or any other file. Do not run git or any other command. When done, reply with one line per file saying what you changed.
 EOF
-if ! timeout 300 "$CLAUDE_BIN" -p "$prompt" --allowedTools "Read,Edit" --permission-mode acceptEdits </dev/null; then
+# The label is for the token report (services/claude-usage)
+if ! OTEL_RESOURCE_ATTRIBUTES=purpose=commit-hook timeout 300 "$CLAUDE_BIN" -p "$prompt" --allowedTools "Read,Edit" --permission-mode acceptEdits </dev/null; then
   echo "open-items: claude failed or timed out; the files are left as they were staged. Fix by hand."
   # shellcheck disable=SC2086
   git checkout -- $files 2>/dev/null

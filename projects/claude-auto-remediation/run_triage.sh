@@ -98,6 +98,7 @@ start=$(date +%s)
 # tokens (set -a; source .env.*). The prompt goes on stdin because the
 # variadic tool flags would swallow a trailing argument.
 cd "$REPO" && env -i HOME="$HOME" USER="$USER" LANG="${LANG:-C.UTF-8}" TERM=dumb \
+  OTEL_RESOURCE_ATTRIBUTES=purpose=incidents \
   PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin" \
   XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" \
   DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus}" \

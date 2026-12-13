@@ -7,13 +7,15 @@ import json, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
 prom = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:9090"
+CLAUDE = "http://127.0.0.1:9092"  # services/claude-usage
 bad = 0
 for f in sorted((Path(__file__).resolve().parent / "dashboards").glob("*.json")):
     for p in json.loads(f.read_text())["panels"]:
         for t in p["targets"]:
+            base = CLAUDE if t["datasource"]["uid"] == "claude-usage" else prom
             q = t["expr"].replace("$jobname", ".+").replace("$__interval", "1m").replace("$__range", "1h").replace("${__to:date:seconds}", "end()")
             now = int(time.time())
-            url = f"{prom}/api/v1/query_range?" + urllib.parse.urlencode(
+            url = f"{base}/api/v1/query_range?" + urllib.parse.urlencode(
                 {"query": q, "start": now - 600, "end": now, "step": 60})
             try:
                 r = json.load(urllib.request.urlopen(url, timeout=20))

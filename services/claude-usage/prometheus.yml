@@ -1,0 +1,5 @@
+# Prometheus for Claude Code's token counts only (README.md here). Nothing is
+# scraped: Claude Code pushes its own metrics to /api/v1/otlp/v1/metrics.
+otlp:
+  # Labels set per machine or per job; everything else Claude sends is a label already.
+  promote_resource_attributes: [purpose, host.name]

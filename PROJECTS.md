@@ -2,7 +2,7 @@
 
 **Generated from `tracker/` by `tools/repo-tools/tracker.py index` - do not edit by hand.** One file per project lives in [`tracker/`](tracker/); how they work is in [`tracker/README.md`](tracker/README.md). The dashboard: `https://xero.<tailnet>/projects`.
 
-## 🟢 Active (23) · ₹20,139-₹26,419 + 7 unbudgeted
+## 🟢 Active (24) · ₹20,139-₹26,419 + 7 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -15,6 +15,7 @@
 | [Jobs dashboard in Grafana](tracker/jobs-dashboard.md) | P2 | ₹0 (software only) | ~3 evenings left (scrub/TRIM, phases 2-4) |
 | [Baby-cry alert via ntfy (replace SMS Shortcut)](tracker/baby-cry-alert.md) | P3 | ? | ? |
 | [Bhakti's Google Takeout into Immich](tracker/bhakti-takeout-immich.md) | P3 | ? | ? |
+| [Claude Code token use: see what uses it, then use less](tracker/claude-token-usage.md) | P3 | ₹0 | ~1 evening (2-3h) |
 | [Clawlight jump-to-console from the iPhone (Termius -> ssh -> tmux attach)](tracker/clawlight-iphone-console.md) | P3 | ? | ? |
 | [Clock light (light the analog wall clock so it reads at night)](tracker/clock-light.md) | P3 | ₹0-600 | ~1-3 evenings (2-8h) |
 | [datapool storage headroom](tracker/datapool-headroom.md) | P3 | ₹16,999 (the backup HDD, bought) | ~2 weekends (HDD pool + syncoid, then the `copies=1` rewrite) |
@@ -38,7 +39,7 @@
 | [xero OS: stay on Ubuntu 24.04 LTS, no 26.04 upgrade yet](tracker/xero-os-version.md) | P3 | ? | ? |
 | [ZFS mirror (real redundancy for datapool)](tracker/zfs-mirror.md) | P3 | ? | ? |
 
-## 💡 Backlog ideas (41) · 22 unbudgeted
+## 💡 Backlog ideas (40) · 22 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -50,7 +51,6 @@
 | [Backup restore drill](tracker/backup-restore-drill.md) | P3 | ? | ? |
 | [Big wall display (HUB75 LED matrix) - clock, and whatever else is worth a glance](tracker/hub75-wall-display.md) | P3 | ? | ? |
 | [Charge-limit the baby monitor iPhone SE with the smart plug](tracker/baby-monitor-charge-limit.md) | P3 | ₹50-400 (a socket for the box, a USB adapter if none spare) | ~2 evenings (box rewire, Shortcuts + HA watchdog, one timed discharge) |
-| [Claude Code token limits: use less of the allowance per task](tracker/claude-token-usage.md) | P3 | ₹0 | ~1 evening (2-3h) |
 | [Clawlight small low-power display (reuse of the Pi clock screensaver)](tracker/clawlight-small-display.md) | P3 | ? | ? |
 | [Clawlight: a bootstrap script for a machine that has no hooks yet](tracker/clawlight-bootstrap.md) | P3 | ? | ? |
 | [Door open/close and lock status (main, safety, balcony)](tracker/door-status.md) | P3 | ? | ? |

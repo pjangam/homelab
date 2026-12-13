@@ -154,8 +154,10 @@ def push(title: str, body: str, priority: int = 3) -> None:
 
 def claude_env() -> dict[str, str]:
     """The agent reads untrusted pages: give it none of the bot's secrets."""
-    return {k: v for k, v in os.environ.items()
-            if not k.startswith(("NTFY_", "DISCORD_"))}
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("NTFY_", "DISCORD_"))}
+    env["OTEL_RESOURCE_ATTRIBUTES"] = "purpose=ideas-bot"  # services/claude-usage
+    return env
 
 
 def message_text(msg: discord.Message) -> str:

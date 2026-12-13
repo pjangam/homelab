@@ -1,0 +1,835 @@
+{
+  "uid": "claude-usage",
+  "title": "Claude usage",
+  "description": "Claude Code tokens by what used them, since 2026-12-13. Reporting machines: xero. Source: services/claude-usage.",
+  "tags": [
+    "homelab"
+  ],
+  "timezone": "browser",
+  "refresh": "5m",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 37,
+      "type": "stat",
+      "title": "Tokens used",
+      "description": "All kinds, in the selected range. Most are cheap re-reads of the conversation so far.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-usage"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-usage"
+          },
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "expr": "sum(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(increase(claude_code_token_usage_tokens_total[$__range] anchored), \"what\", \"$1\", \"purpose\", \"(.+)\"), \"what\", \"my sessions\", \"purpose\", \"\"), \"area\", \"other\", \"vcs_repository_name\", \".*\"), \"area\", \"homelab\", \"vcs_repository_name\", \"homelab\"), \"repo\", \"$1\", \"vcs_repository_name\", \"(.+)\"), \"repo\", \"(no repo)\", \"vcs_repository_name\", \"\"), \"session\", \"$1\", \"session_id\", \"(.{8}).*\"))",
+          "legendFormat": "all"
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "type": "stat",
+      "title": "Worth at API prices",
+      "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. ",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-usage"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-usage"
+          },
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "expr": "sum(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(increase(claude_code_cost_usage_USD_total[$__range] anchored), \"what\", \"$1\", \"purpose\", \"(.+)\"), \"what\", \"my sessions\", \"purpose\", \"\"), \"area\", \"other\", \"vcs_repository_name\", \".*\"), \"area\", \"homelab\", \"vcs_repository_name\", \"homelab\"), \"repo\", \"$1\", \"vcs_repository_name\", \"(.+)\"), \"repo\", \"(no repo)\", \"vcs_repository_name\", \"\"), \"session\", \"$1\", \"session_id\", \"(.{8}).*\"))",
+          "legendFormat": "all"
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "type": "stat",
+      "title": "Homelab share",
+      "description": "Homelab's part of the API-price value. Only as complete as the machines that report: xero only until the Macs are added.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-usage"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-usage"
+          },
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "expr": "100 * sum((sum by (area) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(increase(claude_code_cost_usage_USD_total[$__range] anchored), \"what\", \"$1\", \"purpose\", \"(.+)\"), \"what\", \"my sessions\", \"purpose\", \"\"), \"area\", \"other\", \"vcs_repository_name\", \".*\"), \"area\", \"homelab\", \"vcs_repository_name\", \"homelab\"), \"repo\", \"$1\", \"vcs_repository_name\", \"(.+)\"), \"repo\", \"(no repo)\", \"vcs_repository_name\", \"\"), \"session\", \"$1\", \"session_id\", \"(.{8}).*\"))) and on (area) label_replace(vector(1), \"area\", \"homelab\", \"\", \"\")) / sum(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(increase(claude_code_cost_usage_USD_total[$__range] anchored), \"what\", \"$1\", \"purpose\", \"(.+)\"), \"what\", \"my sessions\", \"purpose\", \"\"), \"area\", \"other\", \"vcs_repository_name\", \".*\"), \"area\", \"homelab\", \"vcs_repository_name\", \"homelab\"), \"repo\", \"$1\", \"vcs_repository_name\", \"(.+)\"), \"repo\", \"(no repo)\", \"vcs_repository_name\", \"\"), \"session\", \"$1\", \"session_id\", \"(.{8}).*\"))",
+          "legendFormat": "homelab"
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "type": "stat",
+      "title": "Sessions",
+      "description": "Sessions that used any tokens, the bots' runs included.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-usage"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-usage"
+          },
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "expr": "count(count by (session_id) (increase(claude_code_token_usage_tokens_total[$__range] anchored) > 0))",
+          "legendFormat": "all"
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "type": "bargauge",
+      "title": "Homelab vs other",
+      "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. ",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 8,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "decimals": 2,
+          "displayName": "${__series.name}",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "text",
+        "namePlacement": "left",
+        "sizing": "manual",
+        "minVizHeight": 18,
+        "maxVizHeight": 18,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{area}}",
+          "expr": "topk(10, sum by (area) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(increase(claude_code_cost_usage_USD_total[$__range] anchored), \"what\", \"$1\", \"purpose\", \"(.+)\"), \"what\", \"my sessions\", \"purpose\", \"\"), \"area\", \"other\", \"vcs_repository_name\", \".*\"), \"area\", \"homelab\", \"vcs_repository_name\", \"homelab\"), \"repo\", \"$1\", \"vcs_repository_name\", \"(.+)\"), \"repo\", \"(no repo)\", \"vcs_repository_name\", \"\"), \"session\", \"$1\", \"session_id\", \"(.{8}).*\")) > 0)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-usage"
+          }
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-usage"
+      }
+    },
+    {
+      "id": 42,
+      "type": "bargauge",
+      "title": "By what used it",
+      "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. my sessions = started by you; ideas-bot, incidents (Claude triage) and commit-hook run by themselves.",
+      "gridPos": {
+        "x": 8,
+        "y": 4,
+        "w": 8,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "decimals": 2,
+          "displayName": "${__series.name}",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "text",
+        "namePlacement": "left",
+        "sizing": "manual",
+        "minVizHeight": 18,
+        "maxVizHeight": 18,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{what}}",
+          "expr": "topk(10, sum by (what) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(increase(claude_code_cost_usage_USD_total[$__range] anchored), \"what\", \"$1\", \"purpose\", \"(.+)\"), \"what\", \"my sessions\", \"purpose\", \"\"), \"area\", \"other\", \"vcs_repository_name\", \".*\"), \"area\", \"homelab\", \"vcs_repository_name\", \"homelab\"), \"repo\", \"$1\", \"vcs_repository_name\", \"(.+)\"), \"repo\", \"(no repo)\", \"vcs_repository_name\", \"\"), \"session\", \"$1\", \"session_id\", \"(.{8}).*\")) > 0)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-usage"
+          }
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-usage"
+      }
+    },
+    {
+      "id": 43,
+      "type": "bargauge",
+      "title": "By repository",
+      "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. ",
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "decimals": 2,
+          "displayName": "${__series.name}",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "text",
+        "namePlacement": "left",
+        "sizing": "manual",
+        "minVizHeight": 18,
+        "maxVizHeight": 18,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{repo}}",
+          "expr": "topk(10, sum by (repo) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(increase(claude_code_cost_usage_USD_total[$__range] anchored), \"what\", \"$1\", \"purpose\", \"(.+)\"), \"what\", \"my sessions\", \"purpose\", \"\"), \"area\", \"other\", \"vcs_repository_name\", \".*\"), \"area\", \"homelab\", \"vcs_repository_name\", \"homelab\"), \"repo\", \"$1\", \"vcs_repository_name\", \"(.+)\"), \"repo\", \"(no repo)\", \"vcs_repository_name\", \"\"), \"session\", \"$1\", \"session_id\", \"(.{8}).*\")) > 0)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-usage"
+          }
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-usage"
+      }
+    },
+    {
+      "id": 44,
+      "type": "bargauge",
+      "title": "By machine",
+      "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. ",
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 8,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "decimals": 2,
+          "displayName": "${__series.name}",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "text",
+        "namePlacement": "left",
+        "sizing": "manual",
+        "minVizHeight": 18,
+        "maxVizHeight": 18,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{host_name}}",
+          "expr": "topk(10, sum by (host_name) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(increase(claude_code_cost_usage_USD_total[$__range] anchored), \"what\", \"$1\", \"purpose\", \"(.+)\"), \"what\", \"my sessions\", \"purpose\", \"\"), \"area\", \"other\", \"vcs_repository_name\", \".*\"), \"area\", \"homelab\", \"vcs_repository_name\", \"homelab\"), \"repo\", \"$1\", \"vcs_repository_name\", \"(.+)\"), \"repo\", \"(no repo)\", \"vcs_repository_name\", \"\"), \"session\", \"$1\", \"session_id\", \"(.{8}).*\")) > 0)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-usage"
+          }
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-usage"
+      }
+    },
+    {
+      "id": 45,
+      "type": "bargauge",
+      "title": "By model",
+      "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. ",
+      "gridPos": {
+        "x": 8,
+        "y": 11,
+        "w": 8,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "decimals": 2,
+          "displayName": "${__series.name}",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "text",
+        "namePlacement": "left",
+        "sizing": "manual",
+        "minVizHeight": 18,
+        "maxVizHeight": 18,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{model}}",
+          "expr": "topk(10, sum by (model) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(increase(claude_code_cost_usage_USD_total[$__range] anchored), \"what\", \"$1\", \"purpose\", \"(.+)\"), \"what\", \"my sessions\", \"purpose\", \"\"), \"area\", \"other\", \"vcs_repository_name\", \".*\"), \"area\", \"homelab\", \"vcs_repository_name\", \"homelab\"), \"repo\", \"$1\", \"vcs_repository_name\", \"(.+)\"), \"repo\", \"(no repo)\", \"vcs_repository_name\", \"\"), \"session\", \"$1\", \"session_id\", \"(.{8}).*\")) > 0)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-usage"
+          }
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-usage"
+      }
+    },
+    {
+      "id": 46,
+      "type": "bargauge",
+      "title": "Tokens by kind",
+      "description": "cacheRead = re-reading the conversation so far (cheapest), cacheCreation = storing it, input = new text, output = what Claude wrote (dearest).",
+      "gridPos": {
+        "x": 16,
+        "y": 11,
+        "w": 8,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 1,
+          "displayName": "${__series.name}",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "text",
+        "namePlacement": "left",
+        "sizing": "manual",
+        "minVizHeight": 18,
+        "maxVizHeight": 18,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{type}}",
+          "expr": "topk(10, sum by (type) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(increase(claude_code_token_usage_tokens_total[$__range] anchored), \"what\", \"$1\", \"purpose\", \"(.+)\"), \"what\", \"my sessions\", \"purpose\", \"\"), \"area\", \"other\", \"vcs_repository_name\", \".*\"), \"area\", \"homelab\", \"vcs_repository_name\", \"homelab\"), \"repo\", \"$1\", \"vcs_repository_name\", \"(.+)\"), \"repo\", \"(no repo)\", \"vcs_repository_name\", \"\"), \"session\", \"$1\", \"session_id\", \"(.{8}).*\")) > 0)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-usage"
+          }
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-usage"
+      }
+    },
+    {
+      "id": 47,
+      "type": "timeseries",
+      "title": "Worth at API prices, over time",
+      "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. Each bar is the total for its period, an hour at least; it appears once the period has ended.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-usage"
+      },
+      "interval": "1h",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "normal"
+            },
+            "drawStyle": "bars"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*p95.*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    4
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum",
+            "max"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "hideZeros": true
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-usage"
+          },
+          "refId": "A",
+          "expr": "sum by (what) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(increase(claude_code_cost_usage_USD_total[$__interval] anchored), \"what\", \"$1\", \"purpose\", \"(.+)\"), \"what\", \"my sessions\", \"purpose\", \"\"), \"area\", \"other\", \"vcs_repository_name\", \".*\"), \"area\", \"homelab\", \"vcs_repository_name\", \"homelab\"), \"repo\", \"$1\", \"vcs_repository_name\", \"(.+)\"), \"repo\", \"(no repo)\", \"vcs_repository_name\", \"\"), \"session\", \"$1\", \"session_id\", \"(.{8}).*\")) > 0",
+          "legendFormat": "{{what}}"
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "type": "timeseries",
+      "title": "Tokens, over time",
+      "description": "Each bar is the total for its period, an hour at least; it appears once the period has ended.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-usage"
+      },
+      "interval": "1h",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "normal"
+            },
+            "drawStyle": "bars"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*p95.*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    4
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum",
+            "max"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "hideZeros": true
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-usage"
+          },
+          "refId": "A",
+          "expr": "sum by (what) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(increase(claude_code_token_usage_tokens_total[$__interval] anchored), \"what\", \"$1\", \"purpose\", \"(.+)\"), \"what\", \"my sessions\", \"purpose\", \"\"), \"area\", \"other\", \"vcs_repository_name\", \".*\"), \"area\", \"homelab\", \"vcs_repository_name\", \"homelab\"), \"repo\", \"$1\", \"vcs_repository_name\", \"(.+)\"), \"repo\", \"(no repo)\", \"vcs_repository_name\", \"\"), \"session\", \"$1\", \"session_id\", \"(.{8}).*\")) > 0",
+          "legendFormat": "{{what}}"
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "type": "bargauge",
+      "title": "Top sessions",
+      "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. The 10 biggest in the range. Long sessions cost the most: each request re-reads them.",
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 16,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "decimals": 2,
+          "displayName": "${__series.name}",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "text",
+        "namePlacement": "left",
+        "sizing": "manual",
+        "minVizHeight": 18,
+        "maxVizHeight": 18,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{what}} / {{repo}} / {{session}}",
+          "expr": "topk(10, sum by (what, repo, session) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(increase(claude_code_cost_usage_USD_total[$__range] anchored), \"what\", \"$1\", \"purpose\", \"(.+)\"), \"what\", \"my sessions\", \"purpose\", \"\"), \"area\", \"other\", \"vcs_repository_name\", \".*\"), \"area\", \"homelab\", \"vcs_repository_name\", \"homelab\"), \"repo\", \"$1\", \"vcs_repository_name\", \"(.+)\"), \"repo\", \"(no repo)\", \"vcs_repository_name\", \"\"), \"session\", \"$1\", \"session_id\", \"(.{8}).*\")) > 0)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-usage"
+          }
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-usage"
+      }
+    },
+    {
+      "id": 50,
+      "type": "bargauge",
+      "title": "Main session vs helpers",
+      "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. subagent = helper agents a session starts; auxiliary = titles and summaries.",
+      "gridPos": {
+        "x": 16,
+        "y": 36,
+        "w": 8,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "decimals": 2,
+          "displayName": "${__series.name}",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "text",
+        "namePlacement": "left",
+        "sizing": "manual",
+        "minVizHeight": 18,
+        "maxVizHeight": 18,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{query_source}}",
+          "expr": "topk(10, sum by (query_source) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(increase(claude_code_cost_usage_USD_total[$__range] anchored), \"what\", \"$1\", \"purpose\", \"(.+)\"), \"what\", \"my sessions\", \"purpose\", \"\"), \"area\", \"other\", \"vcs_repository_name\", \".*\"), \"area\", \"homelab\", \"vcs_repository_name\", \"homelab\"), \"repo\", \"$1\", \"vcs_repository_name\", \"(.+)\"), \"repo\", \"(no repo)\", \"vcs_repository_name\", \"\"), \"session\", \"$1\", \"session_id\", \"(.{8}).*\")) > 0)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-usage"
+          }
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-usage"
+      }
+    }
+  ],
+  "editable": true,
+  "templating": {
+    "list": []
+  }
+}

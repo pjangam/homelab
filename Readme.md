@@ -64,6 +64,7 @@ wol-sender Pi or the Mac; they move into the layout above in a later session.
 | [`caddy`](services/caddy/README.md) | the HTTPS front door for `xero.<tailnet>` |
 | [`chrony`](services/chrony/README.md) | xero as the LAN time server (the Pi has no RTC) |
 | [`container-updates`](services/container-updates/README.md) | Watchtower + Diun: keeping every container on its latest version |
+| [`claude-usage`](services/claude-usage/README.md) | Claude Code token counts by what used them (homelab, ideas bot, incidents), for a Grafana dashboard |
 | [`grafana`](services/grafana/README.md) | graphs of everything xero and the Pi do |
 | [`immich`](services/immich/README.md) | self-hosted photos |
 | [`mosquitto`](services/mosquitto/README.md) | the MQTT broker every local integration uses |

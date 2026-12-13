@@ -26,7 +26,7 @@
         "x": 0,
         "y": 0,
         "w": 24,
-        "h": 20
+        "h": 25
       },
       "fieldConfig": {
         "defaults": {
@@ -460,9 +460,9 @@
       "description": "Which jobs are CPU-heavy: per run, per day, and whether one uses more than a core. p50/p95 need 20 runs; max shows from the first. Counts and maxima update with each run, p50/p95 and the CPU totals hourly. Hover a header for what it means. Source: projects/jobs-dashboard/jobs_collector.py.",
       "gridPos": {
         "x": 0,
-        "y": 20,
+        "y": 25,
         "w": 24,
-        "h": 20
+        "h": 25
       },
       "fieldConfig": {
         "defaults": {
@@ -780,9 +780,9 @@
       "description": "Which jobs need RAM (keep two big ones apart) and which heat xero. p50/p95 need 20 runs; max shows from the first. Counts and maxima update with each run, p50/p95 and the CPU totals hourly. Hover a header for what it means. Source: projects/jobs-dashboard/jobs_collector.py.",
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 50,
         "w": 24,
-        "h": 20
+        "h": 25
       },
       "fieldConfig": {
         "defaults": {
@@ -1073,7 +1073,7 @@
       "interval": "$res",
       "gridPos": {
         "x": 0,
-        "y": 60,
+        "y": 75,
         "w": 12,
         "h": 8
       },
@@ -1153,7 +1153,7 @@
       "interval": "$res",
       "gridPos": {
         "x": 12,
-        "y": 60,
+        "y": 75,
         "w": 12,
         "h": 8
       },
@@ -1233,7 +1233,7 @@
       "interval": "$res",
       "gridPos": {
         "x": 0,
-        "y": 68,
+        "y": 83,
         "w": 8,
         "h": 8
       },
@@ -1313,7 +1313,7 @@
       "interval": "$res",
       "gridPos": {
         "x": 8,
-        "y": 68,
+        "y": 83,
         "w": 8,
         "h": 8
       },
@@ -1393,7 +1393,7 @@
       "interval": "$res",
       "gridPos": {
         "x": 16,
-        "y": 68,
+        "y": 83,
         "w": 8,
         "h": 8
       },
@@ -1473,7 +1473,7 @@
       "interval": "$res",
       "gridPos": {
         "x": 0,
-        "y": 76,
+        "y": 91,
         "w": 12,
         "h": 8
       },
@@ -1562,7 +1562,7 @@
       "interval": "$res",
       "gridPos": {
         "x": 12,
-        "y": 76,
+        "y": 91,
         "w": 12,
         "h": 8
       },

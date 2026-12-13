@@ -519,6 +519,91 @@ JOBS_ANNOTATIONS = [{"datasource": DS, "enable": True, "name": "Jobs running", "
                      "step": "5s", "titleFormat": "{{name}}", "textFormat": "running",
                      "useValueForTime": False}]
 
+# ---- Claude usage: tokens by what used them (services/claude-usage) ----------
+# Its own Prometheus. Sums per period, not max/p95: these are totals, not rates.
+# `anchored` is exact; plain increase() read 50% high on short runs.
+CDS = {"type": "prometheus", "uid": "claude-usage"}
+TOKENS, COST = "claude_code_token_usage_tokens_total", "claude_code_cost_usage_USD_total"
+NOT_A_BILL = "Tokens priced at API list rates. Not a bill: the subscription is flat. "
+
+
+def used(metric, window, by=""):
+    """metric's growth within the window, with `what` and `area` filled in."""
+    e = f"increase({metric}[{window}] anchored)"
+    e = f'label_replace({e}, "what", "$1", "purpose", "(.+)")'
+    e = f'label_replace({e}, "what", "my sessions", "purpose", "")'
+    e = f'label_replace({e}, "area", "other", "vcs_repository_name", ".*")'
+    e = f'label_replace({e}, "area", "homelab", "vcs_repository_name", "homelab")'
+    e = f'label_replace({e}, "repo", "$1", "vcs_repository_name", "(.+)")'
+    e = f'label_replace({e}, "repo", "(no repo)", "vcs_repository_name", "")'
+    e = f'label_replace({e}, "session", "$1", "session_id", "(.{{8}}).*")'
+    return f"sum by ({by}) ({e})" if by else f"sum({e})"
+
+
+def claude(p):
+    """Point a panel at the Claude store."""
+    p["datasource"] = CDS
+    for t in p["targets"]:
+        t["datasource"] = CDS
+    return p
+
+
+def claude_bars(title, by, x, y, w=8, h=7, metric=COST, unit="currencyUSD", desc=NOT_A_BILL):
+    legend = " / ".join("{{%s}}" % b.strip() for b in by.split(","))
+    return claude({
+        "id": next(_ids), "type": "bargauge", "title": title, "description": desc,
+        "gridPos": {"x": x, "y": y, "w": w, "h": h},
+        "fieldConfig": {"defaults": {"unit": unit, "min": 0, "decimals": 2 if unit == "currencyUSD" else 1,
+                                     "displayName": "${__series.name}",  # else a lone bar has no name
+                                     "color": {"mode": "fixed", "fixedColor": "blue"}}},
+        "options": {"orientation": "horizontal", "displayMode": "basic", "showUnfilled": True,
+                    "valueMode": "text", "namePlacement": "left", "sizing": "manual",
+                    "minVizHeight": 18, "maxVizHeight": 18,
+                    "reduceOptions": {"calcs": ["lastNotNull"], "values": False}},
+        "targets": [{"refId": "A", "instant": True, "range": False, "legendFormat": legend,
+                     "expr": f"topk(10, {used(metric, '$__range', by)} > 0)"}],
+    })
+
+
+def claude_hours(title, metric, unit, by, y, desc):
+    p = panel(title, [(used(metric, "$__interval", by) + " > 0", "{{%s}}" % by)], unit, 0, y, w=24, h=9, stack=True, desc=desc)
+    p["interval"] = "1h"
+    p["fieldConfig"]["defaults"]["custom"].update({"drawStyle": "bars", "fillOpacity": 80})
+    p["options"]["legend"]["calcs"] = ["sum", "max"]
+    return claude(p)
+
+
+HOMELAB_SHARE = (f'100 * sum(({used(COST, "$__range", "area")}) and on (area) '
+                 f'label_replace(vector(1), "area", "homelab", "", "")) / {used(COST, "$__range")}')
+claude_usage = [
+    claude(stat("Tokens used", used(TOKENS, "$__range"), "all", "short", 0, 0, w=6,
+                desc="All kinds, in the selected range. Most are cheap re-reads of the conversation so far.")),
+    claude(stat("Worth at API prices", used(COST, "$__range"), "all", "currencyUSD", 6, 0, w=6, desc=NOT_A_BILL)),
+    claude(stat("Homelab share", HOMELAB_SHARE, "homelab", "percent", 12, 0, w=6,
+                desc="Homelab's part of the API-price value. Only as complete as the machines that report: "
+                     "xero only until the Macs are added.")),
+    claude(stat("Sessions", f'count(count by (session_id) (increase({TOKENS}[$__range] anchored) > 0))', "all",
+                "short", 18, 0, w=6, desc="Sessions that used any tokens, the bots' runs included.")),
+    claude_bars("Homelab vs other", "area", 0, 4),
+    claude_bars("By what used it", "what", 8, 4,
+                desc=NOT_A_BILL + "my sessions = started by you; ideas-bot, incidents (Claude triage) and "
+                                  "commit-hook run by themselves."),
+    claude_bars("By repository", "repo", 16, 4),
+    claude_bars("By machine", "host_name", 0, 11),
+    claude_bars("By model", "model", 8, 11),
+    claude_bars("Tokens by kind", "type", 16, 11, metric=TOKENS, unit="short",
+                desc="cacheRead = re-reading the conversation so far (cheapest), cacheCreation = storing it, "
+                     "input = new text, output = what Claude wrote (dearest)."),
+    claude_hours("Worth at API prices, over time", COST, "currencyUSD", "what", 18,
+                 NOT_A_BILL + "Each bar is the total for its period, an hour at least; it appears once the period has ended."),
+    claude_hours("Tokens, over time", TOKENS, "short", "what", 27,
+                 "Each bar is the total for its period, an hour at least; it appears once the period has ended."),
+    claude_bars("Top sessions", "what, repo, session", 0, 36, w=16, h=9,
+                desc=NOT_A_BILL + "The 10 biggest in the range. Long sessions cost the most: each request re-reads them."),
+    claude_bars("Main session vs helpers", "query_source", 16, 36, h=9,
+                desc=NOT_A_BILL + "subagent = helper agents a session starts; auxiliary = titles and summaries."),
+]
+
 OUT.mkdir(exist_ok=True)
 for uid, title, panels, desc in [
     ("hosts", "Hosts", hosts, "xero and the wol Pi: max and p95 of 5s samples, never averages."),
@@ -529,9 +614,14 @@ for uid, title, panels, desc in [
      "Internet bytes per LAN device through xero as the gateway (projects/lan-gateway). "
      "Counted per device (MAC, Tailscale name, or IP behind the extender) since 2026-10-31 08:31; before that per IP, named by whichever device held the IP at the time. "
      "Devices are named from projects/lan-gateway/device-names, else the router's hostname, else their IP; only DHCP devices go through xero, fixed-IP ones (xero, the Pi, ESP32s) do not."),
+    ("claude-usage", "Claude usage", claude_usage,
+     "Claude Code tokens by what used them, since 2026-12-13. Reporting machines: xero. Source: services/claude-usage."),
 ]:
     path = OUT / f"{uid}.json"
     d = dashboard(uid, title, panels, desc)
+    if uid == "claude-usage":
+        d["templating"]["list"] = []  # totals: no Resolution dropdown
+        d["time"], d["refresh"] = {"from": "now-7d", "to": "now"}, "5m"
     if uid == "jobs":
         d["templating"]["list"].append(JOB_VAR)
         d["annotations"] = {"list": JOBS_ANNOTATIONS}

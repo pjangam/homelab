@@ -1,17 +1,37 @@
-# Claude Code token limits: use less of the allowance per task
-**Status:** Backlog
+# Claude Code token use: see what uses it, then use less
+**Status:** Active
 **Priority:** P3
 **Cost:** ₹0
 **Effort:** ~1 evening (2-3h)
 
 #### Open items
+- [ ] **Pramod:** say whether the work MacBook uses the same Claude account as xero; that decides what "total" covers
+- [ ] **Together, after that answer:** make the Mac(s) report to xero; needs a tailnet-only way in to the store, which is localhost-only now
+- [ ] **Together, after a week of data:** read the Claude usage dashboard and decide what to cut
 - [ ] **Pramod:** in Claude Code run `/usage`, press `w` for the 7-day view, and note the weekly bar and the top rows. This decides it: limits not being hit = close this file
 - [ ] **Pramod:** say what the reel's video offers (tool name, or the link it sends for commenting "Code"); only the caption could be read
 - [ ] **Pramod:** confirm the assumption that this is about hitting limits in your own sessions, not just an interesting link
 - [ ] **Claude, after the `/usage` numbers:** apply the built-in fixes below that match the top rows
 
 **Why:** an [Instagram reel](https://www.instagram.com/reel/Dfi0tMXId5K/) by alex.nex.tech (2026-11-09), sent 2026-12-12 with no comment. Its caption says Claude Code hits its token limit in the middle of tasks and interrupts the work.
-**State:** researched, nothing installed or changed. **Recommendation: do not install a token-saver tool; measure with `/usage` and use the built-in controls first.**
+**State:** measuring is built for xero (2026-12-13): [`services/claude-usage`](../services/claude-usage/README.md), Grafana dashboard "Claude usage". The part about using less is researched, nothing changed. **Recommendation: do not install a token-saver tool; measure with `/usage` and use the built-in controls first.**
+
+#### What used the tokens before the dashboard (xero's saved sessions, about 2026-11-05 to 12-13)
+| Source | Share of 637M tokens |
+|---|---|
+| Interactive sessions | 84% |
+| Helper agents they start | 14% |
+| Automatic runs (mostly the ideas bot, some commit hook) | 2% |
+
+- **About 96% of it was re-reading the conversation so far** (cache reads, the cheapest kind), so long sessions are the biggest lever: start a new one per topic.
+- **Incident diagnosis is not in these numbers:** its runs save no session.
+
+#### Measuring: options considered (2026-12-13)
+| Option | Verdict |
+|---|---|
+| Claude Code's own OpenTelemetry metrics + Grafana | **built**: exact counts, our own label per job, no new tool to trust |
+| [ccusage](https://github.com/ryoppippi/ccusage) | reads the saved sessions; splits by folder only, so the ideas bot and homelab sessions look the same |
+| An agent that audits usage | rejected: spends tokens to add up numbers |
 
 #### What the reel shows, and what is not known
 - **Read:** the caption and five hashtags. They name the problem only: no tool, repo, setting or link.
@@ -85,3 +105,4 @@
 
 #### Log
 - 2026-12-12: recorded from the Discord idea bot. Caption read, video not. Token-saver tools researched and not recommended; `/usage` first.
+- 2026-12-13: usage dashboard built for xero (user: "create report on grafana as per your suggested solution"). Checked: a test run's own count and the stored count matched exactly (31,749); ideas bot and incident runs show under their own names.
