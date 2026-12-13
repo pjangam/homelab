@@ -7,7 +7,7 @@
 #### Open items
 - [ ] **Pramod:** review this plan before anything is built (user, 2026-12-13: "don't build yet")
 - [ ] **Together, after the review:** pick the auto-fix allowlist and the approval style (ntfy buttons vs "reply in a Claude session")
-- [ ] **Together, after the review:** decide whether spotify-listed-watchdog gets the "restart soon after the internet returns" fix first, on its own, without Claude
+- [ ] **Pramod:** review `projects/spotifyd/plan-listed-after-outage.md` (flow diagram + decisions: grace after an outage, window, internet check); say go to build it, on its own, without Claude
 - [ ] **Claude, when started:** phase 0 only (notify-only triage), replayed against the three incidents below before it is armed
 - [ ] **Pramod, before phase 0 runs unattended:** check claude.ai Settings -> Usage has extra usage off, so a runaway stops instead of billing
 
@@ -129,3 +129,4 @@ Nothing to buy: runs on xero with the existing Claude login, ntfy and HA token.
 
 #### Log
 - 2026-12-13: idea recorded after three incidents in a week needed a human in a session. Feasibility checked against the CLI on xero (2.1.345) and the existing idea-bot/commit-hook patterns. Not built; user reviews first.
+- 2026-12-13: flow diagram and plan for the spotify-listed-watchdog outage rule written for review (`projects/spotifyd/plan-listed-after-outage.md`); not built.

@@ -14,7 +14,7 @@ enabled. The setup below is xero's, which is where it was first built.
 | **Watchdog** | `watchdog_spotifyd.sh`, */5 on the Pi via `deploy_watchdog_pi.sh` |
 | **Is it advertising?** | `check_spotifyd_advertising.sh` (avahi over the LAN; `8 raspberrypi --remote` watches the Pi from xero) |
 | **Does Spotify still list it?** | `check_spotify_listed.sh <name>` (HA's spotcast devices sensor - catches the dead-websocket state where it advertises but the app can't see it) |
-| **Listed watchdog (xero cron, */5)** | `watchdog_spotify_listed.sh`: restarts xero's or the Pi's (over ssh) spotifyd when Spotify has lost it for 15min, once an hour at most; tested by `test_watchdog_spotify_listed.sh` |
+| **Listed watchdog (xero cron, */5)** | `watchdog_spotify_listed.sh`: restarts xero's or the Pi's (over ssh) spotifyd when Spotify has lost it for 15min, once an hour at most; tested by `test_watchdog_spotify_listed.sh` Proposed, not built: restart at once right after an internet outage - `plan-listed-after-outage.md` (flow diagram `listed_after_outage.svg`, rendered by `render_diagrams.sh`). |
 | **Pi in the healthcheck** | `check_pi_spotifyd.sh`, called by `healthcheck.sh` for the "Homelab Spotifyd (wol Pi)" tile |
 | **Dashboard tile** | `apply_spotifyd_advertising_dashboard_tile.sh` |
 | **xero's speaker: Bluetooth reconnect (cron, every minute)** | `bt_speaker_reconnect.sh`: connects the Portronics Apollo One if it is not, and makes it PipeWire's default output; `--dry-run` reports only. Log: `~/code/homelab/bt-speaker-reconnect.log` |

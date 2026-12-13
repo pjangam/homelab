@@ -1,0 +1,55 @@
+@startuml listed_after_outage
+' Proposed (not built): spotify-listed-watchdog with a short grace after an
+' internet outage. Plan: plan-listed-after-outage.md. Render: render_diagrams.sh
+skinparam defaultFontName sans-serif
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #555555
+skinparam ArrowColor #555555
+title spotify-listed-watchdog, every 5 min (proposed change in green)
+
+start
+#E8F5E9:Internet check (NEW)\nping 1.1.1.1 / 8.8.8.8;
+if (reachable?) then (no)
+  #E8F5E9:write internet-down-at = now;
+  #E8F5E9:skip all hosts this run\n(Spotify can't be reached anyway);
+  stop
+else (yes)
+  if (internet-down-at newer\nthan internet-up-at?) then (yes)
+    #E8F5E9:write internet-up-at = now\n(outage just ended);
+  else (no)
+  endif
+endif
+
+repeat :next host (xero, raspberrypi);
+  :check_spotify_listed.sh <host>\n(HA spotcast devices sensor);
+  if (result) then (can't tell)
+    :leave countdown as is;
+  elseif () then (listed)
+    :clear missing-since;
+  else (missing)
+    if (missing-since set?) then (no)
+      :missing-since = now\nlog "starting watch";
+    else (yes)
+    endif
+    #E8F5E9:grace = 0 if internet-up-at within\nthe last 30 min (stale after an outage,\nwill not heal), else 15 min (as today);
+    if (missing >= grace?) then (no)
+        :wait for next run;
+      elseif (restarted this host\nin the last 60 min?) then (yes)
+        :skip (cooldown)\nhealthcheck alerts if it stays missing;
+      else (no)
+        :restart spotifyd\n(xero locally, Pi over ssh);
+        :log restart, write last-restart;
+      endif
+  endif
+repeat while (more hosts?) is (yes)
+-> no;
+stop
+
+legend right
+  2026-12-13 with this change:
+  internet back ~10:40; HA's Spotify sensor readable
+  again by 11:15 and both speakers missing:
+  restarted at 11:15 instead of 11:30, so the
+  11:25 "play song" would have worked.
+endlegend
+@enduml
