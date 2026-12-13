@@ -6,12 +6,15 @@ ZFS settings on xero, applied by hand with sudo (from a real terminal).
 |---|---|
 | `arc_max.sh` | sets xero's ZFS ARC cap, live and across reboots, or prints the counters used to judge it. The cap was 1 GiB from the 8GB-stick days; see "Use xero's spare RAM" in `PROJECTS.md` for why it is 8 GiB now |
 | `scrub_time.sh` | shows or moves the day and time of the monthly TRIM (first <day> of the month) and scrub (second <day>) in Ubuntu's `/etc/cron.d/zfsutils-linux`; default Sunday 00:24, moved to Wednesday 04:00 |
+| `new_hdd_check.sh` | acceptance checks for a new USB hard disk before a pool goes on it: SMART health and short test, `f3probe` (real capacity), then the SMART long test, watched by the transient unit `new-hdd-longtest`. Installs `f3` and `sdparm`. Does not format the disk |
 
 ```bash
 tools/zfs/arc_max.sh stats            # no sudo needed
 sudo tools/zfs/arc_max.sh set 8       # GiB
 tools/zfs/scrub_time.sh               # show the TRIM and scrub lines
 sudo tools/zfs/scrub_time.sh set 04:00 wed   # run after 2026-11-11 (see traps)
+sudo tools/zfs/new_hdd_check.sh /dev/sdX     # X from lsblk
+tail tools/zfs/results/new-hdd-*.txt         # progress; ends in ALL CHECKS PASSED or FAIL
 ```
 
 Traps:
