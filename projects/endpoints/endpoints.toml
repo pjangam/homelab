@@ -440,7 +440,7 @@ blurb = "The ones nobody thinks of as endpoints until they break."
   port = 80
   url = "http://192.168.1.127/"
   desc = "WLED 0.14.4 audioreactive on the Diwali door-outline ESP32 (284 px). Web UI and JSON API; close the web UI before scripting it, an open page overwrites API changes."
-  who = "Home Assistant's WLED integration (\"Diwali Lights\", light.diwali_lights, area Living Room), diwali-cracker-fx on xero, and projects/diwali-lights/diwali_wled.sh."
+  who = "Home Assistant's WLED integration until 2026-12-13 (removed, user: not needed; re-add it in HA when the lights go up again), diwali-cracker-fx on xero, and projects/diwali-lights/diwali_wled.sh."
   note = "PACKED AWAY 2026-11-26 - board off the door and unpowered, answers nothing until set up again. Static IP set in WLED, inside the router's DHCP range. projects/diwali-lights/README.md"
 
   [[group.endpoint]]

@@ -77,3 +77,4 @@ No parts. API credit is in [car-claude](car-claude.md)'s open items (one purchas
 
 #### Log
 - 2026-11-26: idea recorded from a conversation: options compared (local, GPU box, AWS GPU, Bedrock, Haiku, fixed sentences; then OpenAI, Gemini, Perplexity added at the user's question "we can also use other llms like chatgpt/gemini/perplexity right?"). User leans to Claude Haiku 5.5. The 3 Marathi test questions failed on "credit balance is too low". Found: Piper has a `mr_IN` voice; wake-proxy hides which wake word fired; web search is the main cost driver.
+- 2026-12-13: HA's Anthropic integration ("Claude", setup error 401) and the "Claude" Assist pipeline removed (user: not needed now). `setup_claude_pipeline.py` creates both again when this is picked up.

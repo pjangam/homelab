@@ -304,6 +304,8 @@ The container's own HA token is `HA_TOKEN_SPEECH_TO_PHRASE` in `.env`
 
 ## Claude pipeline and the "Ask home" Shortcut (car)
 
+**Removed from HA 2026-12-13** (user: not needed now): the Anthropic integration (its key was failing with 401) and the "Claude" pipeline. `setup_claude_pipeline.py` recreates both; the notes below describe the setup it makes.
+
 Hands-free questions while driving, home or general: "Hey Siri, ask home".
 Separate from everything above: the phone's Siri does the speech-to-text and
 speaks the reply, so Speech-to-Phrase and Piper are not involved, and the
