@@ -10,7 +10,7 @@
 - [ ] **Pramod:** check the HDD's serial on WD's warranty page
 - [ ] **Together, after the first backup:** practice restore on another machine, and print the recovery steps (without the passphrase) to keep with the disk
 - [ ] **Together:** check the UPS margin against the watchdog's 10 min with the HDD attached, and watch SMART `Power-Off_Retract_Count`
-- [ ] **Together, with the backup:** rewrite the originals at `copies=1` (decided 2026-11-10, reverses 2026-11-02; frees ~80G) in this order: rsync into a new `copies=1` dataset (old one kept), first full send of the new one to the HDD + clean scrub, then destroy the old dataset and its snapshots. xero's zfs userland is 2.2.2, so no `zfs rewrite`
+- [ ] **Together, with the backup:** rewrite the originals at `copies=1` (decided 2026-11-10, reverses 2026-11-02; frees ~80G) with `services/immich/rewrite_single_copy.sh` (next-steps stage 3)
 - [ ] **Together, before Bhakti's import:** decide where the zips sit while importing: on the backup HDD, or deleted one by one as their photos are verified (see "Space math" below)
 - [ ] **Claude:** after the import, re-measure (`zpool list datapool`, `zfs list -o name,used,logicalused -r datapool`)
 - [ ] **Together:** then decide between the options below
@@ -80,3 +80,4 @@ Measured with `zfs list -r -o name,used,logicalused,copies datapool`; her size f
 - 2026-12-14: encrypted pool `backup` created (3.51T available, typed passphrase and key file both verified). Backup job, monthly scrub and failure alerts written in `projects/hdd-backup/` as one small script, not sanoid/syncoid: they expect the pool to stay imported. First full copy now happens **before** the `copies=1` rewrite, so a backup exists while originals are being moved; the rewritten dataset then needs one more full send (~82G).
 - 2026-12-14: `install.sh` run by the user; first full copy started 12:01. Bhakti's zips will move to the HDD before her import.
 - 2026-12-14: first full copy done 12:01-12:17 (90.3G on the HDD, Kingston peaked at 57°C at the 100 MB/s cap); scrub 16 min, 0 errors. Next: the `copies=1` rewrite.
+- 2026-12-14: `services/immich/rewrite_single_copy.sh` written for the `copies=1` rewrite, with `zfs send`/`receive` instead of the planned rsync: snapshots keep their GUIDs, so the HDD backup continues incrementally and no second full copy is needed. Its test has not run yet (needs sudo). Backup units got `OnFailure=` alerts and a 6 h limit.

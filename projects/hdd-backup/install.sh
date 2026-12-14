@@ -6,7 +6,7 @@ cd "$(dirname "$(readlink -f "$0")")"
 command -v pv >/dev/null && command -v sdparm >/dev/null || apt-get install -y --no-install-recommends pv sdparm
 LOG=$(readlink -f ../..)/hdd-backup.log
 touch "$LOG"; chown "${SUDO_USER:-root}:" "$LOG"
-install -m 644 hdd-backup{,-scrub}.{service,timer} /etc/systemd/system/
+install -m 644 hdd-backup{,-scrub}.{service,timer} hdd-backup-alert@.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now hdd-backup.timer hdd-backup-scrub.timer
 systemctl start --no-block hdd-backup.service

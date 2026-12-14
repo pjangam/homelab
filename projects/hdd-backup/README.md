@@ -12,7 +12,7 @@ encrypted ZFS pool named `backup`. Plan and Log: `tracker/datapool-headroom.md`.
 | **Started by** | system timers `hdd-backup.timer` (hourly at :40) and `hdd-backup-scrub.timer` (20th, 05:45). System, not `--user`: ZFS needs root |
 | **Log** | `hdd-backup.log` in the repo root |
 | **State** | `/var/lib/hdd-backup/` (last snapshot sent per dataset) |
-| **Alerts** | ntfy `homelab-health`, at most once a day while broken |
+| **Alerts** | ntfy `homelab-health`, at most once a day while broken. systemd's `OnFailure=` covers crashes and the 6 h limit (`hdd-backup-alert@.service`) |
 | **Passphrase** | in Pramod's memory, and `/etc/zfs/keys/backup.key` (root only) for unattended runs. Never in this repo |
 | **Other copies** | live data on `datapool`; Immich originals in S3 (`projects/immich-backup/`) |
 

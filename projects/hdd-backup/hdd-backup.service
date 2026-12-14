@@ -1,6 +1,8 @@
 [Unit]
 Description=Back up datapool to the USB HDD
 After=zfs.target docker.service
+# Any bad ending, including a crash or the time limit below
+OnFailure=hdd-backup-alert@%p.service
 
 [Service]
 # System unit, not systemd --user like the other jobs: zfs and zpool need root.
@@ -11,3 +13,4 @@ StandardError=inherit
 Nice=10
 # Time to export the pool if the power watchdog shuts xero down mid-run.
 TimeoutStopSec=60
+TimeoutStartSec=6h

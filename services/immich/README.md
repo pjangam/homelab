@@ -260,6 +260,10 @@ the zip (bad CRC), was re-downloaded from Google Photos by hand (link from
 `takeout_photo_url.sh`) and uploaded the same day. The zips were deleted
 that evening; these scripts need a fresh export to run again.
 
+## Originals at copies=1
+
+`rewrite_single_copy.sh` (2026-12-14) rewrites `datapool/immich-upload` as single copies with `zfs send`/`receive`. Test it first with `sudo test_rewrite_single_copy.sh` (real ZFS on throwaway file pools). Steps: `projects/hdd-backup/next-steps.md`, stage 3.
+
 ## Transcodes and thumbnails at copies=1
 
 `split_regenerable.sh` (2026-11-02, done 2026-11-10) moves `encoded-video/` and

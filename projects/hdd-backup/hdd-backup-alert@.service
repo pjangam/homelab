@@ -1,0 +1,8 @@
+[Unit]
+Description=Alert that %i failed
+
+[Service]
+Type=oneshot
+ExecStart=/home/pramod/code/homelab/projects/hdd-backup/hdd_backup.sh crashed %i
+StandardOutput=append:/home/pramod/code/homelab/hdd-backup.log
+StandardError=inherit

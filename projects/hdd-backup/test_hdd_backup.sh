@@ -48,7 +48,7 @@ sleep 1; echo 5 >"$T/written_albums"; echo 5 >"$T/written_immich-db"; run
 ok "only the changed dataset is sent" '[ "$(wc -l <"$T/fs/backup_albums")" = 2 ] && [ "$(wc -l <"$T/fs/backup_documents")" = 1 ]'
 ok "immich-db waits its 6 hours" '[ "$(wc -l <"$T/fs/backup_immich-db")" = 1 ]'
 sleep 1; touch "$T/unplugged"; run; ok "unplugged disk fails the run" "[ $? != 0 ]"
-ok "and alerts" '[ -e "$T/state/alerted" ]'
+ok "and alerts" '[ -e "$T/state/alerted-backup" ]'
 sleep 1; rm "$T/unplugged"; touch "$T/break"; run; ok "failed receive fails the run" "[ $? != 0 ]"
 ok "pool exported after a failure" '[ ! -e "$T/imported" ]'
 rm "$T/break"; echo 0 >"$T/written_albums"; run; ok "next run recovers" "[ $? = 0 ]"
@@ -56,6 +56,8 @@ ok "and catches up on every snapshot" 'cmp -s "$T/fs/datapool_albums" "$T/fs/bac
 touch "$T/imported"; echo 5 >"$T/written_albums"; sleep 1; run
 ok "leaves a hand-imported pool alone" "[ $? != 0 ] && [ -e '$T/imported' ]"
 rm "$T/imported"; run scrub; ok "scrub succeeds" "[ $? = 0 ]"
+ok "and records what it verified" 'cmp -s "$T/state/scrubbed" "$T/state/immich-upload.sent"'
+run crashed hdd-backup-scrub; ok "a crash alerts" '[ -e "$T/state/alerted-scrub" ]'
 
 source "$HERE/hdd_backup.sh"
 now=$(date -d '2027-06-15 12:00' +%s)

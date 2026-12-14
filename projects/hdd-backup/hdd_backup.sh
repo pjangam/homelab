@@ -20,7 +20,7 @@ log() { echo "[$(date '+%F %T')] $*"; }
 
 alert() { # once a day while broken, not every hour
   log "FAIL: $*"
-  local stamp=$STATE/alerted
+  local stamp=$STATE/alerted-$MODE
   [ -z "$(find "$stamp" -mmin -1400 2>/dev/null)" ] || return 0
   touch "$stamp"
   # shellcheck disable=SC1091
@@ -120,7 +120,7 @@ backup() {
   pool_healthy || return 1
   if [ ${#failed[@]} -gt 0 ]; then alert "not backed up: ${failed[*]}"; return 1; fi
   close_pool || return 1
-  rm -f "$STATE/alerted"
+  rm -f "$STATE/alerted-backup"
   log "done: ${todo[*]}"
 }
 
@@ -131,15 +131,23 @@ scrub() {
   zpool status "$POOL" | grep -E 'scan:|errors:'
   pool_healthy || return 1
   close_pool || return 1
+  # What was on the HDD when it was verified; rewrite_single_copy.sh finish reads it.
+  cp "$STATE/immich-upload.sent" "$STATE/scrubbed"
+  rm -f "$STATE/alerted-scrub"
   log "scrub clean"
 }
 
 main() {
   mkdir -p "$STATE"
   NOW=$(date +%s) STAMP=$(date +%Y%m%d-%H%M%S)
+  MODE=${1:-backup}
+  if [ "$MODE" = crashed ]; then  # from hdd-backup-alert@.service; quiet if already alerted
+    if [ "${2:-}" = hdd-backup-scrub ]; then MODE=scrub; else MODE=backup; fi
+    alert "$2 ended with: $(systemctl show -p Result --value "$2.service")"; return 0
+  fi
   exec 9>"$LOCK"
-  case "${1:-backup}" in
-    backup) flock -n 9 || { log "another run is going, skipped"; return 0; }; backup ;;
+  case "$MODE" in
+    backup) flock -n 9 || { log "a backup or scrub is already running, skipped"; return 0; }; backup ;;
     scrub) flock -w 14400 9 || { alert "scrub: a backup run never finished"; return 1; }; scrub ;;
     *) echo "usage: $0 [backup|scrub]" >&2; return 2 ;;
   esac

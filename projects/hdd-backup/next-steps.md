@@ -9,7 +9,7 @@ Background: `tracker/datapool-headroom.md` (space), `tracker/bhakti-takeout-immi
 |---|---|---|---|
 | 1 | First full backup to the HDD | runs by itself | **done** 2026-12-14, 16 min |
 | 2 | Scrub the HDD | Pramod | **done** 2026-12-14, 0 errors |
-| 3 | Rewrite Immich originals at `copies=1` | Claude writes the script, Pramod runs it | script not written |
+| 3 | Rewrite Immich originals at `copies=1` | Pramod | scripts written 2026-12-14, test not run yet |
 | 4 | Move Bhakti's zips to the HDD | Claude writes the commands, Pramod runs them | not written |
 | 5 | Import Bhakti's photos | Together | |
 | 6 | Verify, back up, clean up | Together | |
@@ -36,14 +36,21 @@ tail -f hdd-backup.log
 
 Only `datapool/immich-upload`. Albums, documents, phone uploads and the database stay at `copies=2`.
 
-1. Create a new dataset with `copies=1` and copy the ~82G of originals while Immich runs.
-2. Stop Immich, copy what is new, compare, switch over, start Immich.
-3. Open old and new photos and videos in Immich.
-4. Full copy of the new dataset to the HDD (the old HDD copy is kept), then scrub again.
-5. **Cannot be undone:** destroy the old dataset and its snapshots.
+```bash
+sudo services/immich/test_rewrite_single_copy.sh   # throwaway pools; must end ALL TESTS PASSED
+sudo services/immich/rewrite_single_copy.sh copy   # ~25 min, Immich keeps running
+sudo services/immich/rewrite_single_copy.sh switch # Immich down for minutes
+# check Immich, let the hourly backup run, then:
+sudo systemctl start --no-block hdd-backup-scrub.service
+sudo services/immich/rewrite_single_copy.sh finish # cannot be undone; asks first
+```
+
+- **If Immich looks wrong after the switch:** `sudo services/immich/rewrite_single_copy.sh rollback`.
+- **No second full copy to the HDD:** `zfs send` keeps the snapshots' identity, so the backup goes on incrementally.
+- `copy` and `switch` hold the backup's lock; an hourly backup meanwhile skips itself.
 
 - [ ] Immich looks right after the switch
-- [ ] New dataset on the HDD and `scrub clean`, **before** step 5
+- [ ] Hourly backup `done`, and `scrub clean`, before `finish`
 - [ ] `zpool list datapool` shows ~80G more free
 
 ## 4. Bhakti's zips to the HDD (frees 279G)
