@@ -220,8 +220,8 @@ Run on xero, from the repo root, in tmux. `<user>` is a folder name you pick;
 
 - **Wrong library:** `--as` stops the run if the key is not that person's.
   A photo both people have is deliberately imported into both libraries.
-- **Heat:** capped at 20 MB/s (`--max-mb-per-s`), pauses at SSD 70°C or CPU
-  85°C until 62°C / 70°C. Stops at 50 GB free on the pool.
+- **Heat:** capped at 12 MB/s (`--max-mb-per-s`), pauses at SSD 60°C (`SSD_HOT`) or CPU
+  80°C (`CPU_HOT`) until 62°C / 70°C. Stops at 50 GB free on the pool.
 - **Immich down:** it waits for Immich to come back, e.g. after the load guard
   has stopped it. A tripped guard needs clearing by hand (see "Load guard").
 - **Failures:** listed in `<dir>/import-failures.tsv` and retried on the next

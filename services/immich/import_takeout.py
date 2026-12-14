@@ -54,8 +54,10 @@ CHUNK = 1 << 20
 ATTEMPTS = 5
 RETRY_WAIT = float(os.environ.get("RETRY_WAIT", 30))
 TEMP_POLL = float(os.environ.get("TEMP_POLL", 15))
-SSD_HOT, SSD_OK = 70, 62   # same limits as ml_backlog.sh; the SA400 is rated 70
-CPU_HOT, CPU_OK = 85, 70
+# Pause at HOT, go on under OK. Lower than ml_backlog.sh's 70/62: a long import
+# should not sit at the SA400's 70C rating (user, 2026-12-14).
+SSD_HOT, SSD_OK = float(os.environ.get("SSD_HOT", 60)), float(os.environ.get("SSD_OK", 52))
+CPU_HOT, CPU_OK = float(os.environ.get("CPU_HOT", 80)), float(os.environ.get("CPU_OK", 70))
 MIN_FREE_GB = float(os.environ.get("MIN_FREE_GB", 50))  # the database lives on this pool too
 SUPPLEMENTAL = ".supplemental-metadata"
 SPECIAL_FOLDERS = {"archive", "bin", "trash", "untitled"}
@@ -500,7 +502,7 @@ def main():
     p.add_argument("--key-var", help="variable (environment or .env) holding that user's API key")
     p.add_argument("--as", dest="expect", help="name or email the key must belong to")
     p.add_argument("--limit", type=int, default=0, help="stop after this many files, to try it out")
-    p.add_argument("--max-mb-per-s", type=float, default=20, help="upload speed cap (default 20)")
+    p.add_argument("--max-mb-per-s", type=float, default=12, help="upload speed cap (default 12)")
     p.add_argument("--server", default="http://localhost:2283")
     args = p.parse_args()
     if not args.dry_run and not (args.key_var and args.expect):

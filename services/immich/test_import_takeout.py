@@ -221,7 +221,7 @@ def main():
             env=env, stdout=subprocess.PIPE, text=True)
         time.sleep(1.5)
         check("waits while the SSD is hot", not fake.uploads, fake.uploads)
-        ssd.write_text("60000")
+        ssd.write_text("50000")
         proc.communicate(timeout=30)
         check("carries on once cool", len(fake.uploads) == 12, len(fake.uploads))
 
