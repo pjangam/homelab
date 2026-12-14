@@ -88,6 +88,8 @@ python3 -I services/immich/import_takeout.py $D --key-var IMMICH_API_KEY_BHAKTI 
 sudo projects/hdd-backup/takeout_zips.sh close     # after stage 6's verify; backups go on
 ```
 
+- **Running since 2026-12-14 19:37** as the user unit `takeout-import`, log `takeout-import.log` in the repo root. 5 test files checked first (owner, dates, sizes). After a reboot: `takeout_zips.sh open`, then start the import again; it carries on.
+- **Paused in Immich while it uploads:** smart search, face detection, facial recognition, OCR, video conversion, duplicate detection. With them running, the CPU sat at 95-99% and the load guard would have stopped Immich after 10 minutes. This affects Pramod's new photos too. Resume after the upload, a queue or two at a time (`services/immich/ml_backlog.sh` does faces and smart search with rests).
 - Expect 23,236 files, 266 GB. It can be stopped and re-run.
 - Video conversion and face detection go on long after the upload; watch temperatures.
 

@@ -6,7 +6,8 @@
 
 #### Open items
 - [ ] **Pramod:** delete the Mac copies of `-2-001`/`-2-002` (both tested ok on xero 2026-11-14)
-- [ ] **Together:** fit and test the SSD's SATA extension cable first (`tracker/datapool-ssd-external.md`), then stage 5 of [`projects/hdd-backup/next-steps.md`](../projects/hdd-backup/next-steps.md)
+- [ ] **Claude, once the upload ends:** check the result with `verify_takeout.py`, then resume the six paused Immich queues (listed in [`next-steps.md`](../projects/hdd-backup/next-steps.md) stage 5)
+- [ ] **Pramod, after the check:** close the zips with `sudo projects/hdd-backup/takeout_zips.sh close`, so hourly backups go on
 - [ ] **Together:** import with `import_takeout.py`, following "Running a whole-library import" in `services/immich/README.md` (`--dry-run`, then `--limit 5`, then all)
 - [ ] **Claude:** check it with `verify_takeout.py --owner`, re-measure `datapool` for "datapool storage headroom"
 - [ ] **Pramod:** only then decide on Google One
@@ -24,3 +25,4 @@
 - 2026-11-14: dry run (report kept next to the zips, not in git): 23,236 files to import, 266.1 GB; 57 in Google's bin left out; 194 favourites, 1,723 archived, 11 albums; every file matched its JSON. By extension: 22,380 photos = 24.4 GiB, 913 videos = 223.4 GiB, so transcodes depend on her video codecs. Thumbnails ~7G on the boot disk (34G free).
 - 2026-12-14: her API key (made 2026-11-08) tested: works, all permissions. Her zips are being moved to the backup HDD.
 - 2026-12-14: zips now only on the backup HDD (`backup/takeout-bhakti`), verified; originals are at `copies=1`, so storage is sorted. Google Photos stays until the import is verified.
+- 2026-12-14: full import started 19:37 from the HDD, 23,236 files (266 GB), 12 MB/s, pausing at SSD 60°C. Not waiting for the SATA cable (user). Immich's AI and video queues paused until it ends, to keep clear of the load guard.
