@@ -10,7 +10,7 @@
 - [ ] **Pramod:** check the HDD's serial on WD's warranty page
 - [ ] **Together, after the first backup:** practice restore on another machine, and print the recovery steps (without the passphrase) to keep with the disk
 - [ ] **Together:** check the UPS margin against the watchdog's 10 min with the HDD attached, and watch SMART `Power-Off_Retract_Count`
-- [ ] **Claude, before Bhakti's import:** write the commands that move her zips to the backup HDD (next-steps stage 4; frees 279G)
+- [ ] **Pramod, before Bhakti's import:** move her zips to the HDD with `projects/hdd-backup/move_takeout.sh` (next-steps stage 4; frees 279G)
 - [ ] **Claude:** after the import, re-measure (`zpool list datapool`, `zfs list -o name,used,logicalused -r datapool`)
 - [ ] **Together:** then decide between the options below
 

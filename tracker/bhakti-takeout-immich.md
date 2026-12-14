@@ -7,13 +7,13 @@
 #### Open items
 - [ ] **Pramod:** delete the Mac copies of `-2-001`/`-2-002` (both tested ok on xero 2026-11-14)
 - [ ] **Together:** storage first, stages 1-4 of [`projects/hdd-backup/next-steps.md`](../projects/hdd-backup/next-steps.md): backup, scrub, originals at `copies=1`, her zips moved to the HDD
-- [ ] **Pramod:** before importing, have Bhakti make an Immich API key (all permissions), add it to `.env` as `IMMICH_API_KEY_BHAKTI`, and fix her misspelt name `Bkahti` under Administration -> Users
+- [ ] **Pramod:** before importing, have Bhakti make an Immich API key (all permissions), add it to `.env` as `IMMICH_API_KEY_BHAKTI`
 - [ ] **Together:** import with `import_takeout.py`, following "Running a whole-library import" in `services/immich/README.md` (`--dry-run`, then `--limit 5`, then all)
 - [ ] **Claude:** check it with `verify_takeout.py --owner`, re-measure `datapool` for "datapool storage headroom"
 - [ ] **Pramod:** only then decide on Google One
 
 **Why:** Bhakti's photos live in Google Photos on her account, on the Rs 150/month Google One plan. Moving them into Immich (and so into the Deep Archive copy) is the precondition for dropping that plan; see the cost note under "Offsite backup for Immich photo data".
-**State:** export ready 2026-11-08: 279.36 GB in 32 parts. All 32 parts on xero 2026-11-14 (277G in `/datapool/google-takeout/bhakti/`), all pass `unzip -t`; importing once storage is sorted. Importer built and tested (below). Her Immich user exists, named `Bkahti`, holding 1 asset. The archive dedupes photos shared between the two libraries by SHA-1.
+**State:** export ready 2026-11-08: 279.36 GB in 32 parts. All 32 parts on xero 2026-11-14 (277G in `/datapool/google-takeout/bhakti/`), all pass `unzip -t`; importing once storage is sorted. Importer built and tested (below). Her Immich user exists (`Bhakti`, name corrected by 2026-12-14), holding 1 asset. The archive dedupes photos shared between the two libraries by SHA-1.
 
 #### Log
 - 2026-10-30: entry created, split out of "Immich re-enablement".

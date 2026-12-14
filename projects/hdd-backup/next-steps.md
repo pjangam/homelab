@@ -10,7 +10,7 @@ Background: `tracker/datapool-headroom.md` (space), `tracker/bhakti-takeout-immi
 | 1 | First full backup to the HDD | runs by itself | **done** 2026-12-14, 16 min |
 | 2 | Scrub the HDD | Pramod | **done** 2026-12-14, 0 errors |
 | 3 | Rewrite Immich originals at `copies=1` | Pramod | **done** 2026-12-14, 88G freed |
-| 4 | Move Bhakti's zips to the HDD | Claude writes the commands, Pramod runs them | not written |
+| 4 | Move Bhakti's zips to the HDD | Pramod | script ready, not run |
 | 5 | Import Bhakti's photos | Together | |
 | 6 | Verify, back up, clean up | Together | |
 
@@ -55,17 +55,26 @@ sudo services/immich/rewrite_single_copy.sh finish # cannot be undone; asks firs
 
 ## 4. Bhakti's zips to the HDD (frees 279G)
 
-1. Copy `/datapool/google-takeout/bhakti/` (32 zips) to its own dataset on the HDD.
-2. Compare checksums, then delete the SSD copy.
+```bash
+sudo projects/hdd-backup/move_takeout.sh copy     # copy, then read back from the disk; ~1.5 h in the background
+tail -f takeout-move.log                          # must end in VERIFIED
+sudo projects/hdd-backup/move_takeout.sh delete   # deletes the SSD copy; asks first
+```
 
-- [ ] All 32 checksums match before deleting
-- **Trap:** the hourly backup refuses to run, and alerts, while the HDD pool is imported by hand. Pause it (`sudo systemctl stop hdd-backup.timer`) for the copy and for the import, and start it again after.
+- They land in their own dataset, `backup/takeout-bhakti`, mounted at `/mnt/hdd-takeout` only while in use.
+- Interrupted? Run `copy` again; finished files are skipped.
+- Hourly backups skip themselves meanwhile.
+- The HDD copy is then the only one on xero. Bhakti keeps Google Photos until stage 6.
+
+- [ ] Log ends in `VERIFIED 35 files`
+- [ ] SSD copy deleted
+- **Trap for stage 5:** the hourly backup refuses to run, and alerts, while the HDD pool is open for the import. Stop `hdd-backup.timer` for it, and start it again after.
 
 ## 5. Import into Bhakti's account
 
 Before:
 - [ ] **Pramod + Bhakti:** API key made logged in as her (all permissions), in `.env` as `IMMICH_API_KEY_BHAKTI`
-- [ ] **Pramod:** fix her name `Bkahti` in Administration -> Users
+- [x] **Pramod:** her name in Immich is fixed (`Bhakti`, checked 2026-12-14)
 - [ ] **Claude:** boot disk has room for ~7G of thumbnails (22G free on 2026-12-13, was 34G in November: find what grew)
 
 Then, in tmux from the repo root (`<zips>` = where stage 4 put them, `<email>` = her Immich login):
