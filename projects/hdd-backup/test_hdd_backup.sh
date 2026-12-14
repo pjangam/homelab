@@ -30,7 +30,9 @@ case $1 in
   list) [ -e "$T/imported" ] || exit 1; [[ $* != *-vHP* ]] || printf '\t/dev/fake1\t1\n' ;;
   import) [ ! -e "$T/unplugged" ] && touch "$T/imported" ;;
   export) rm -f "$T/imported" ;;
-  status) echo "pool 'backup' is healthy" ;;
+  scrub) if [ "$2" = -s ]; then touch "$T/stopped"; elif [ -e "$T/hot" ]; then sleep 1; fi ;;
+  status) echo "pool 'backup' is healthy"
+          if [ -e "$T/stopped" ]; then echo "  scan: scrub canceled"; else echo "  scan: scrub repaired 0B"; fi ;;
 esac
 Z
 printf '#!/bin/sh\ncat\n' >"$T/bin/pv"
@@ -40,7 +42,7 @@ printf '#!/bin/sh\necho /dev/fake\n' >"$T/bin/lsblk"
 cat >"$T/bin/smartctl" <<'Z'
 #!/bin/sh
 echo "  5 Reallocated_Sector_Ct 0x0033 200 200 140 Pre-fail Always - 0"
-echo "194 Temperature_Celsius 0x0022 112 111 000 Old_age Always - 40"
+echo "194 Temperature_Celsius 0x0022 112 111 000 Old_age Always - $(cat "$T/hot" 2>/dev/null || echo 40)"
 echo "197 Current_Pending_Sector 0x0032 200 200 000 Old_age Always - $(cat "$T/pending" 2>/dev/null || echo 0)"
 Z
 chmod +x "$T"/bin/*
@@ -70,6 +72,10 @@ ok "no disk alert while healthy" '[ ! -e "$T/state/alerted-disk" ]'
 ok "success times exported" 'grep -q "} [0-9]" "$T/prom/hdd_backup.prom" && grep -q "} [0-9]" "$T/prom/hdd_scrub.prom"'
 echo 3 >"$T/pending"; run scrub; ok "pending sectors alert" '[ -e "$T/state/alerted-disk" ] && grep -q "3 pending" "$T/out"'
 rm "$T/pending" "$T/state/alerted-disk"; echo 900 >"$T/used"; run scrub; ok "nearly full alerts" 'grep -q "90% full" "$T/out"'
+rm "$T/used" "$T/prom/hdd_scrub.prom"; ok "no temperature alert at 40C" '[ ! -e "$T/state/alerted-temp" ]'
+echo 56 >"$T/hot"; run scrub; ok "56C alerts, scrub goes on" "[ $? = 0 ] && grep -q 'HDD is at 56C' '$T/out' && [ ! -e '$T/stopped' ]"
+rm "$T/prom/hdd_scrub.prom"; echo 61 >"$T/hot"; run scrub; ok "61C stops the scrub, not counted as clean" "[ $? != 0 ] && [ -e '$T/stopped' ] && [ ! -e '$T/prom/hdd_scrub.prom' ]"
+rm "$T/hot" "$T/stopped" "$T/state/alerted-scrub"
 run crashed hdd-backup-scrub; ok "a crash alerts" '[ -e "$T/state/alerted-scrub" ]'
 
 source "$HERE/hdd_backup.sh"

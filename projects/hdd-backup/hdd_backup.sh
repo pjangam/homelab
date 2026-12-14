@@ -15,6 +15,7 @@ DATASETS=(albums documents phone-uploads immich-upload immich-db)  # encoded-vid
 PROM_DIR=${HDD_BACKUP_PROM_DIR:-$REPO/services/node-exporter/textfile}
 DB_EVERY=$((6 * 3600 - 600))    # immich-db always changes; every 6 hours is enough
 RATE=100m                       # bytes/s: a full-speed read overheats the Kingston
+HOT_ALERT=55 HOT_STOP=60         # HDD, °C; scrub peaks are in the README
 SSD_KEEP_DAYS=3                 # snapshots on the SSD only bridge runs; history is on the HDD
 
 log() { echo "[$(date '+%F %T')] $*"; }
@@ -59,6 +60,18 @@ sample_smart() {
   printf '%s\nhomelab_hdd_temp_timestamp_seconds{disk="backup-hdd"} %s\n' "$out" "$(date +%s)" | write_prom hdd_smart.prom
 }
 
+# Alert when hot; past HOT_STOP also cancel a scrub (the only long job, and
+# harmless to repeat). A backup is left to finish: it is short.
+check_temp() {
+  local MODE=temp t
+  t=$(sed -n 's/^homelab_hdd_temp_celsius.* //p' "$PROM_DIR/hdd_smart.prom" 2>/dev/null)
+  [ "${t:-0}" -ge "$HOT_ALERT" ] || return 0
+  alert "HDD is at ${t}C"
+  if [ "$t" -ge "$HOT_STOP" ] && [ "$1" = scrub ]; then
+    log "HDD at ${t}C, stopping the scrub"; zpool scrub -s "$POOL"
+  fi
+}
+
 smart_value() { sed -n "s/.*attr=\"$1\"} //p" "$PROM_DIR/hdd_smart.prom" 2>/dev/null; }
 
 # Early warnings while the backup itself still works. Own stamp, so a good run
@@ -93,7 +106,7 @@ open_pool() {
   DISK=$(lsblk -nrpo PKNAME "$DISK" 2>/dev/null | head -1)
   SAMPLER=
   if [ -n "$DISK" ]; then
-    (exec 9>&-; while sample_smart; do sleep 30; done) &
+    (exec 9>&-; while sample_smart; do check_temp "$MODE"; sleep 30; done) &
     SAMPLER=$!
   fi
   zfs load-key "$POOL" || { alert "could not unlock the HDD pool"; return 1; }
@@ -175,6 +188,7 @@ scrub() {
   log "scrub started"
   zpool scrub -w "$POOL" || { alert "scrub did not run"; return 1; }
   zpool status "$POOL" | grep -E 'scan:|errors:'
+  zpool status "$POOL" | grep -q 'scrub repaired' || { alert "scrub was stopped before the end"; return 1; }
   pool_healthy || return 1
   close_pool || return 1
   # What was on the HDD when it was verified; rewrite_single_copy.sh finish reads it.
