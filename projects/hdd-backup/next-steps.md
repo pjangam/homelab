@@ -7,8 +7,8 @@ Background: `tracker/datapool-headroom.md` (space), `tracker/bhakti-takeout-immi
 
 | # | Stage | Who | Status |
 |---|---|---|---|
-| 1 | First full backup to the HDD | runs by itself | running since 2026-12-14 12:01 |
-| 2 | Scrub the HDD | Pramod | |
+| 1 | First full backup to the HDD | runs by itself | **done** 2026-12-14, 16 min |
+| 2 | Scrub the HDD | Pramod | **done** 2026-12-14, 0 errors |
 | 3 | Rewrite Immich originals at `copies=1` | Claude writes the script, Pramod runs it | script not written |
 | 4 | Move Bhakti's zips to the HDD | Claude writes the commands, Pramod runs them | not written |
 | 5 | Import Bhakti's photos | Together | |
@@ -20,8 +20,8 @@ Background: `tracker/datapool-headroom.md` (space), `tracker/bhakti-takeout-immi
 tail hdd-backup.log
 ```
 
-- [ ] Last line is `done: albums documents phone-uploads immich-upload immich-db`
-- [ ] No `FAIL` line; Claude checks SSD temperature and the kernel log
+- [x] Last line is `done: albums documents phone-uploads immich-upload immich-db`
+- [x] No `FAIL` line; Claude checks SSD temperature and the kernel log
 
 ## 2. Scrub
 
@@ -30,7 +30,7 @@ sudo systemctl start --no-block hdd-backup-scrub.service
 tail -f hdd-backup.log
 ```
 
-- [ ] Log ends in `scrub clean`
+- [x] Log ends in `scrub clean`
 
 ## 3. Originals at `copies=1` (frees ~80G)
 
