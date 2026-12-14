@@ -7,7 +7,6 @@
 #### Open items
 - [ ] **Pramod:** delete the Mac copies of `-2-001`/`-2-002` (both tested ok on xero 2026-11-14)
 - [ ] **Together:** storage first, stages 1-4 of [`projects/hdd-backup/next-steps.md`](../projects/hdd-backup/next-steps.md): backup, scrub, originals at `copies=1`, her zips moved to the HDD
-- [ ] **Pramod:** before importing, have Bhakti make an Immich API key (all permissions), add it to `.env` as `IMMICH_API_KEY_BHAKTI`
 - [ ] **Together:** import with `import_takeout.py`, following "Running a whole-library import" in `services/immich/README.md` (`--dry-run`, then `--limit 5`, then all)
 - [ ] **Claude:** check it with `verify_takeout.py --owner`, re-measure `datapool` for "datapool storage headroom"
 - [ ] **Pramod:** only then decide on Google One
@@ -23,3 +22,4 @@
 - 2026-11-10: 30 parts downloaded through the xero browser, 5-8 at a time at ~4.8 MB/s total; `watch_takeout.sh` reported each finish, `test_takeout_zips.sh` tested all 30 ok (paced by SSD temperature, peaked ~61C). No part needed a second attempt except `-2-003`, whose first try stalled on 2026-11-08.
 - 2026-11-14: `-2-001`/`-2-002` copied from the Intel Mac (landed in `~/Downloads`, moved to datapool), both ok. Ran `takeout_browser.sh stop` (her signed-in profile deleted) and removed `~/takeout-url.txt`.
 - 2026-11-14: dry run (report kept next to the zips, not in git): 23,236 files to import, 266.1 GB; 57 in Google's bin left out; 194 favourites, 1,723 archived, 11 albums; every file matched its JSON. By extension: 22,380 photos = 24.4 GiB, 913 videos = 223.4 GiB, so transcodes depend on her video codecs. Thumbnails ~7G on the boot disk (34G free).
+- 2026-12-14: her API key (made 2026-11-08) tested: works, all permissions. Her zips are being moved to the backup HDD.

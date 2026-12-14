@@ -73,7 +73,7 @@ sudo projects/hdd-backup/move_takeout.sh delete   # deletes the SSD copy; asks f
 ## 5. Import into Bhakti's account
 
 Before:
-- [ ] **Pramod + Bhakti:** API key made logged in as her (all permissions), in `.env` as `IMMICH_API_KEY_BHAKTI`
+- [x] API key in `.env` as `IMMICH_API_KEY_BHAKTI` (made 2026-11-08; tested 2026-12-14: her account, all permissions)
 - [x] **Pramod:** her name in Immich is fixed (`Bhakti`, checked 2026-12-14)
 - [ ] **Claude:** boot disk has room for ~7G of thumbnails (22G free on 2026-12-13, was 34G in November: find what grew)
 
