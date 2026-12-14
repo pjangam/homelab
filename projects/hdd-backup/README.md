@@ -58,6 +58,10 @@ sudo zfs load-key -L prompt backup
 zfs list -r backup                                 # then mount the dataset you need
 ```
 
+## Temperature
+
+The job reads the disk's SMART temperature every 30 s while it runs, for Grafana's **Hosts** and **Jobs** disk temperature panels (`homelab_hdd_temp_celsius`). Between runs the disk sleeps, so the line has gaps on purpose.
+
 ## Traps
 
 - **Export the pool after using it by hand** (`sudo zpool export backup`). The job refuses to run, and alerts, while it is imported.

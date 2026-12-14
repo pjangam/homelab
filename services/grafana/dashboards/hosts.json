@@ -1107,8 +1107,8 @@
     {
       "id": 14,
       "type": "timeseries",
-      "title": "SSD temperature (xero)",
-      "description": "drivetemp hwmon, loaded since 2026-10-21 (projects/xero-stats/enable_drivetemp.sh). The Kingston A400 is rated to 70\u00b0C; SMART says it has reached 84\u00b0C. Chips are named by SATA port, so moving a cable swaps the two.",
+      "title": "Disk temperatures (xero)",
+      "description": "drivetemp hwmon, loaded since 2026-10-21 (projects/xero-stats/enable_drivetemp.sh). The Kingston A400 is rated to 70\u00b0C; SMART says it has reached 84\u00b0C. Chips are named by SATA port, so moving a cable swaps the two. The backup HDD (USB) shows only while a backup or scrub runs and for 5 minutes after: it sleeps the rest of the time (projects/hdd-backup).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1208,6 +1208,15 @@
           "refId": "D",
           "expr": "quantile_over_time(0.95, (node_hwmon_temp_celsius{host=\"xero\",chip=\"target1:0:0_1:0:0:0\"})[$__interval:5s])",
           "legendFormat": "BIWIN boot p95"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "E",
+          "expr": "max_over_time(((homelab_hdd_temp_celsius and on (disk) (time() - homelab_hdd_temp_timestamp_seconds < 300)))[$__interval:5s])",
+          "legendFormat": "Backup HDD max"
         }
       ]
     },

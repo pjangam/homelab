@@ -119,6 +119,10 @@ disk_dev = 'device=~"sd[a-z]|nvme.*|mmcblk[0-9]"'
 # drivetemp's hwmon chips are named by SATA port: ata1 = sda, ata2 = sdb.
 ssd_temp = lambda port: f'node_hwmon_temp_celsius{{host="xero",chip="target{port}:0:0_{port}:0:0:0"}}'
 
+# The backup HDD is on USB, read by projects/hdd-backup only while it runs; older samples are hidden.
+hdd_temp = ('(homelab_hdd_temp_celsius and on (disk) '
+            '(time() - homelab_hdd_temp_timestamp_seconds < 300))')
+
 y = 0
 hosts = []
 hosts.append(stat("Uptime", 'time() - node_boot_time_seconds', "{{host}}", "dtdurations", 0, y,
@@ -167,13 +171,15 @@ hosts.append(panel("SSD used", [
          "Its datasets are copies=2, so each GB of new data costs 2 GB here."))
 y += 8
 hosts.append(panel("ZFS ARC size (xero, max)", [(peak('node_zfs_arc_size')[0], "ARC")], "bytes", 0, y))
-hosts.append(panel("SSD temperature (xero)", [
+hosts.append(panel("Disk temperatures (xero)", [
     *max_p95(ssd_temp(0), "Kingston (datapool)"),
     *max_p95(ssd_temp(1), "BIWIN boot"),
+    (peak(hdd_temp)[0], "Backup HDD max"),
 ], "celsius", 12, y,
     desc="drivetemp hwmon, loaded since 2026-10-21 (projects/xero-stats/enable_drivetemp.sh). "
          "The Kingston A400 is rated to 70°C; SMART says it has reached 84°C. Chips are named by SATA "
-         "port, so moving a cable swaps the two."))
+         "port, so moving a cable swaps the two. The backup HDD (USB) shows only while a backup or scrub "
+         "runs and for 5 minutes after: it sleeps the rest of the time (projects/hdd-backup)."))
 y += 8
 hosts.append(panel("ZFS errors (xero, max)", [
     (peak('sum by (zpool, type) (homelab_zpool_vdev_errors)')[0], "{{zpool}} {{type}}"),
@@ -509,9 +515,10 @@ y += 8
 jobs.append(panel("CPU temperature (jobs shaded while running)",
                   max_p95('max by (host) (node_hwmon_temp_celsius{chip=~"platform_coretemp.*"})', "{{host}}"),
                   "celsius", 0, y, w=12, desc="Shaded: a job that has been running for more than 10s (shorter runs cannot move a temperature)."))
-jobs.append(panel("SSD temperature (jobs shaded while running)",
+jobs.append(panel("Disk temperature (jobs shaded while running)",
                   [(f"max_over_time(({ssd_temp(0)})[$__interval:5s])", "Kingston (datapool) max"),
-                   (f"max_over_time(({ssd_temp(1)})[$__interval:5s])", "BIWIN (boot) max")],
+                   (f"max_over_time(({ssd_temp(1)})[$__interval:5s])", "BIWIN (boot) max"),
+                   (peak(hdd_temp)[0], "Backup HDD max")],
                   "celsius", 12, y, w=12, desc="The Kingston is rated to 70°C. Shaded regions: a job was running."))
 JOBS_ANNOTATIONS = [{"datasource": DS, "enable": True, "name": "Jobs running", "iconColor": "rgba(255, 152, 48, 0.4)",
                      "expr": 'max by (name) (homelab_job_running{name=~"$jobname"} == 1 and '

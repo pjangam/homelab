@@ -1553,7 +1553,7 @@
     {
       "id": 36,
       "type": "timeseries",
-      "title": "SSD temperature (jobs shaded while running)",
+      "title": "Disk temperature (jobs shaded while running)",
       "description": "The Kingston is rated to 70\u00b0C. Shaded regions: a job was running.",
       "datasource": {
         "type": "prometheus",
@@ -1636,6 +1636,15 @@
           "refId": "B",
           "expr": "max_over_time((node_hwmon_temp_celsius{host=\"xero\",chip=\"target1:0:0_1:0:0:0\"})[$__interval:5s])",
           "legendFormat": "BIWIN (boot) max"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "max_over_time(((homelab_hdd_temp_celsius and on (disk) (time() - homelab_hdd_temp_timestamp_seconds < 300)))[$__interval:5s])",
+          "legendFormat": "Backup HDD max"
         }
       ]
     }

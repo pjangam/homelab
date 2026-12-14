@@ -4,7 +4,7 @@ set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir "$T/bin" "$T/fs"; export T PATH="$T/bin:$PATH"
-export HDD_BACKUP_STATE=$T/state HDD_BACKUP_LOCK=$T/lock
+export HDD_BACKUP_STATE=$T/state HDD_BACKUP_LOCK=$T/lock HDD_BACKUP_PROM=$T/temp.prom
 fails=0
 ok() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=1; fi; }
 
@@ -26,7 +26,7 @@ cat >"$T/bin/zpool" <<'Z'
 #!/usr/bin/env bash
 echo "zpool $*" >>"$T/calls"
 case $1 in
-  list) [ -e "$T/imported" ] ;;
+  list) [ -e "$T/imported" ] || exit 1; [[ $* != *-vHP* ]] || printf '\t/dev/fake1\t1\n' ;;
   import) [ ! -e "$T/unplugged" ] && touch "$T/imported" ;;
   export) rm -f "$T/imported" ;;
   status) echo "pool 'backup' is healthy" ;;
@@ -35,12 +35,15 @@ Z
 printf '#!/bin/sh\ncat\n' >"$T/bin/pv"
 printf '#!/bin/sh\n:\n' >"$T/bin/sdparm"
 cp "$T/bin/sdparm" "$T/bin/curl"          # no real alerts from the test
+printf '#!/bin/sh\necho /dev/fake\n' >"$T/bin/lsblk"
+printf '#!/bin/sh\necho "194 Temperature_Celsius 0x0022 112 111 000 Old_age Always - 40"\n' >"$T/bin/smartctl"
 chmod +x "$T"/bin/*
 run() { "$HERE/hdd_backup.sh" "$@" >"$T/out" 2>&1; }
 for d in albums documents phone-uploads immich-upload immich-db; do : >"$T/fs/datapool_$d"; done
 
 run; ok "first run succeeds" "[ $? = 0 ]"
 ok "all five datasets copied" '[ "$(cat "$T"/fs/backup_* | wc -l)" = 5 ]'
+ok "disk temperature exported" 'grep -q "^homelab_hdd_temp_celsius{.*} 40$" "$T/temp.prom"'
 ok "pool exported afterwards" '[ ! -e "$T/imported" ]'
 : >"$T/calls"; run
 ok "nothing changed: disk left alone" '! grep -q "zpool import" "$T/calls"'

@@ -12,6 +12,7 @@ STATE=${HDD_BACKUP_STATE:-/var/lib/hdd-backup}   # <dataset>.sent = last snapsho
 LOCK=${HDD_BACKUP_LOCK:-/run/hdd-backup.lock}
 BYID=${HDD_BACKUP_BYID:-/dev/disk/by-id}
 DATASETS=(albums documents phone-uploads immich-upload immich-db)  # encoded-video: regenerable
+PROM=${HDD_BACKUP_PROM:-$REPO/services/node-exporter/textfile/hdd_temp.prom}
 DB_EVERY=$((6 * 3600 - 600))    # immich-db always changes; every 6 hours is enough
 RATE=100m                       # bytes/s: a full-speed read overheats the Kingston
 SSD_KEEP_DAYS=3                 # snapshots on the SSD only bridge runs; history is on the HDD
@@ -42,6 +43,17 @@ prune_hdd() {
     if (!keep) print $1 }'
 }
 
+# The USB bridge hides the disk from node-exporter's sensors, so the job reads
+# SMART while the disk is awake anyway. The timestamp lets Grafana drop old samples.
+sample_temp() {
+  local t
+  t=$(smartctl -d sat -A "$DISK" | awk '$1==194 {print $10; exit}')
+  [[ $t =~ ^[0-9]+$ ]] || return 0
+  printf '%s\n' '# TYPE homelab_hdd_temp_celsius gauge' "homelab_hdd_temp_celsius{disk=\"backup-hdd\"} $t" \
+    '# TYPE homelab_hdd_temp_timestamp_seconds gauge' \
+    "homelab_hdd_temp_timestamp_seconds{disk=\"backup-hdd\"} $(date +%s)" >"$PROM.tmp" && mv "$PROM.tmp" "$PROM"
+}
+
 open_pool() {
   if zpool list "$POOL" >/dev/null 2>&1; then
     alert "pool $POOL is already imported (by hand?); export it: sudo zpool export $POOL"; return 1
@@ -50,17 +62,22 @@ open_pool() {
     alert "could not import the HDD pool; is the disk plugged in?"; return 1
   fi
   trap close_pool EXIT
+  DISK=$(zpool list -vHP "$POOL" | grep -o '/dev/[^[:space:]]*' | head -1)
+  DISK=$(lsblk -nrpo PKNAME "$DISK" 2>/dev/null | head -1)
+  SAMPLER=
+  if [ -n "$DISK" ]; then
+    (exec 9>&-; while sample_temp; do sleep 30; done) &
+    SAMPLER=$!
+  fi
   zfs load-key "$POOL" || { alert "could not unlock the HDD pool"; return 1; }
 }
 
 close_pool() {
   trap - EXIT
-  local dev
-  dev=$(zpool list -vHP "$POOL" | grep -o '/dev/[^[:space:]]*' | head -1)
-  dev=$(lsblk -nrpo PKNAME "$dev" 2>/dev/null | head -1)
+  if [ -n "$SAMPLER" ]; then kill "$SAMPLER"; wait "$SAMPLER" 2>/dev/null; sample_temp; fi
   zpool export "$POOL" || { alert "could not export the HDD pool"; return 1; }
   # Park the heads now, so a power cut finds the disk stopped.
-  if [ -n "$dev" ]; then sdparm --quiet --command=stop "$dev" || log "could not spin down $dev"; fi
+  if [ -n "$DISK" ]; then sdparm --quiet --command=stop "$DISK" || log "could not spin down $DISK"; fi
 }
 
 pool_healthy() {

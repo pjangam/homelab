@@ -19,7 +19,7 @@ LIVE=$POOL/immich-upload NEW=$POOL/immich-upload-new OLD=$POOL/immich-upload-old
 CHILD=encoded-video
 STATE=${HDD_BACKUP_STATE:-/var/lib/hdd-backup}
 LOCK=${HDD_BACKUP_LOCK:-/run/hdd-backup.lock}
-RATE=${RATE:-60m}        # read + write on one SSD; the HDD backup's 100m was read only
+RATE=${RATE:-25m}        # read + write on one SSD; 60m took it to 70°C in 7 min (2026-12-14)
 REPO=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
 COMPOSE=${COMPOSE:-docker compose --project-directory $REPO}
 PING=${PING:-docker exec immich_server curl -fsS http://localhost:2283/api/server/ping}
