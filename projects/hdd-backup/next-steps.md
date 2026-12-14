@@ -89,7 +89,7 @@ sudo projects/hdd-backup/takeout_zips.sh close     # after stage 6's verify; bac
 ```
 
 - **Running since 2026-12-14 19:37** as the user unit `takeout-import`, log `takeout-import.log` in the repo root. 5 test files checked first (owner, dates, sizes). After a reboot: `takeout_zips.sh open`, then start the import again; it carries on.
-- **Paused in Immich while it uploads:** smart search, face detection, facial recognition, OCR, video conversion, duplicate detection. With them running, the CPU sat at 95-99% and the load guard would have stopped Immich after 10 minutes. This affects Pramod's new photos too. Resume after the upload, a queue or two at a time (`services/immich/ml_backlog.sh` does faces and smart search with rests).
+- **Paused in Immich while it uploads:** smart search, face detection, facial recognition, OCR, video conversion, duplicate detection. With them running, the CPU sat at 95-99% and the load guard would have stopped Immich after 10 minutes. This affects Pramod's new photos too. After the upload, the ML queues (faces, smart search, OCR) run on the 2019 Intel MacBook (`services/immich/README.md`, "ML backlog"; user, 2026-12-14); video conversion, facial recognition and duplicates stay on xero.
 - Expect 23,236 files, 266 GB. It can be stopped and re-run.
 - Video conversion and face detection go on long after the upload; watch temperatures.
 

@@ -6,7 +6,8 @@
 
 #### Open items
 - [ ] **Pramod:** delete the Mac copies of `-2-001`/`-2-002` (both tested ok on xero 2026-11-14)
-- [ ] **Claude, once the upload ends:** check the result with `verify_takeout.py`, then resume the six paused Immich queues (listed in [`next-steps.md`](../projects/hdd-backup/next-steps.md) stage 5)
+- [ ] **Claude, once the upload ends:** check the result with `verify_takeout.py`
+- [ ] **Together, after the upload:** run the paused ML queues on the 2019 Intel MacBook (`remote_ml_mac.sh` there, `remote_ml.sh on` on xero), then resume the rest on xero (list in [`next-steps.md`](../projects/hdd-backup/next-steps.md) stage 5)
 - [ ] **Pramod, after the check:** close the zips with `sudo projects/hdd-backup/takeout_zips.sh close`, so hourly backups go on
 - [ ] **Together:** import with `import_takeout.py`, following "Running a whole-library import" in `services/immich/README.md` (`--dry-run`, then `--limit 5`, then all)
 - [ ] **Claude:** check it with `verify_takeout.py --owner`, re-measure `datapool` for "datapool storage headroom"
