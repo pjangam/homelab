@@ -6,7 +6,7 @@ since 2026-10-18; tailnet only, no Funnel). The compose
 block is the `### photos servers` section of the root `docker-compose.yml`;
 the version is pinned in `.env` as `IMMICH_VERSION`.
 
-- Library: `datapool/immich-upload` (`copies=2`; the June 2026 import was
+- Library: `datapool/immich-upload` (`copies=1` since 2026-12-14, with an hourly copy on the USB HDD, `projects/hdd-backup/`; before that `copies=2`; the June 2026 import was
   rewritten with `services/samba/rewrite_for_copies.sh` on 2026-10-09 so it is
   really stored twice). Database: `datapool/immich-db`.
 - The library is mounted at `/usr/src/app/upload`, not upstream's newer
