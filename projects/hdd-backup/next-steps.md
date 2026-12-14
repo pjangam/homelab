@@ -10,7 +10,7 @@ Background: `tracker/datapool-headroom.md` (space), `tracker/bhakti-takeout-immi
 | 1 | First full backup to the HDD | runs by itself | **done** 2026-12-14, 16 min |
 | 2 | Scrub the HDD | Pramod | **done** 2026-12-14, 0 errors |
 | 3 | Rewrite Immich originals at `copies=1` | Pramod | **done** 2026-12-14, 88G freed |
-| 4 | Move Bhakti's zips to the HDD | Pramod | script ready, not run |
+| 4 | Move Bhakti's zips to the HDD | Pramod | **done** 2026-12-14, 279G freed |
 | 5 | Import Bhakti's photos | Together | |
 | 6 | Verify, back up, clean up | Together | |
 
@@ -66,13 +66,15 @@ sudo projects/hdd-backup/move_takeout.sh delete   # deletes the SSD copy; asks f
 - Hourly backups skip themselves meanwhile.
 - The HDD copy is then the only one on xero. Bhakti keeps Google Photos until stage 6.
 
-- [ ] Log ends in `VERIFIED 35 files`
-- [ ] SSD copy deleted
+- [x] Log ends in `VERIFIED 35 files`
+- [x] SSD copy deleted
 - **Trap for stage 5:** the hourly backup refuses to run, and alerts, while the HDD pool is open for the import. Stop `hdd-backup.timer` for it, and start it again after.
 
 ## 5. Import into Bhakti's account
 
 Before:
+- [ ] **Together:** the SATA extension cable fitted and tested (`tracker/datapool-ssd-external.md`)
+- [ ] **Claude:** write the open/close commands for the zips on the HDD (`backup/takeout-bhakti`, mounts at `/mnt/hdd-takeout`)
 - [x] API key in `.env` as `IMMICH_API_KEY_BHAKTI` (made 2026-11-08; tested 2026-12-14: her account, all permissions)
 - [x] **Pramod:** her name in Immich is fixed (`Bhakti`, checked 2026-12-14)
 - [ ] **Claude:** boot disk has room for ~7G of thumbnails (22G free on 2026-12-13, was 34G in November: find what grew)

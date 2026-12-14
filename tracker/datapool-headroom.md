@@ -5,12 +5,11 @@
 **Effort:** ~2 weekends (HDD pool + syncoid, then the `copies=1` rewrite)
 
 #### Open items
-- [ ] **Together:** work through [`projects/hdd-backup/next-steps.md`](../projects/hdd-backup/next-steps.md) in order (stages 1-3 done 2026-12-14; Bhakti's zips and import left)
+- [ ] **Together:** work through [`projects/hdd-backup/next-steps.md`](../projects/hdd-backup/next-steps.md) in order (stages 1-4 done 2026-12-14; Bhakti's import left)
 - [ ] **Pramod, with the next batch of cleanup commands:** destroy `datapool/recovered-media` (851M; both videos are in Immich, SHA-1 checked 2026-10-26, and in Deep Archive): `sudo zfs destroy -nv datapool/recovered-media`, then without `-nv`
 - [ ] **Pramod:** check the HDD's serial on WD's warranty page
 - [ ] **Together, after the first backup:** practice restore on another machine, and print the recovery steps (without the passphrase) to keep with the disk
 - [ ] **Together:** check the UPS margin against the watchdog's 10 min with the HDD attached, and watch SMART `Power-Off_Retract_Count`
-- [ ] **Pramod, before Bhakti's import:** move her zips to the HDD with `projects/hdd-backup/move_takeout.sh` (next-steps stage 4; frees 279G)
 - [ ] **Claude:** after the import, re-measure (`zpool list datapool`, `zfs list -o name,used,logicalused -r datapool`)
 - [ ] **Together:** then decide between the options below
 
@@ -83,3 +82,4 @@ Measured with `zfs list -r -o name,used,logicalused,copies datapool`; her size f
 - 2026-12-14: rewrite copy at 60 MB/s took the Kingston to 70-72°C (guard clamped it); about 22-31 MB/s held 67°C. HDD SMART, space and last-success metrics in Grafana, with alerts for bad sectors, 80% full and an overdue backup or scrub.
 - 2026-12-14: `datapool` scrubbed clean after the cable disconnect (604G, 32 min, peak 72°C). `switch` run at 16:24: 32,055 files on both sides, 400 random ones byte-identical, user checked photos and videos in Immich. Old dataset kept as `immich-upload-old` until the new one is on the HDD and scrubbed, then `finish`.
 - 2026-12-14: HDD scrub clean at 16:47 (90.3G, 16 min, HDD peaked ~47°C), then `finish`: `immich-upload-old` and `@pre-v3.4.2` gone. **`datapool` 436G allocated, 452G free (49%)**, from 524G this morning (604G with both copies). Immich healthy, 32,055 files.
+- 2026-12-14: Bhakti's 32 zips moved to the HDD (`backup/takeout-bhakti`), every checksum verified by reading them back (SSD peaked 61°C, HDD 52°C), SSD copy deleted: 279G freed.
