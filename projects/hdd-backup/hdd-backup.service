@@ -1,0 +1,13 @@
+[Unit]
+Description=Back up datapool to the USB HDD
+After=zfs.target docker.service
+
+[Service]
+# System unit, not systemd --user like the other jobs: zfs and zpool need root.
+Type=oneshot
+ExecStart=/home/pramod/code/homelab/projects/hdd-backup/hdd_backup.sh
+StandardOutput=append:/home/pramod/code/homelab/hdd-backup.log
+StandardError=inherit
+Nice=10
+# Time to export the pool if the power watchdog shuts xero down mid-run.
+TimeoutStopSec=60

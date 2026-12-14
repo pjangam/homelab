@@ -1,0 +1,9 @@
+[Unit]
+Description=Hourly datapool backup to the USB HDD
+
+[Timer]
+OnCalendar=*-*-* *:40:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

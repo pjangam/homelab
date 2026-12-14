@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Runs hdd_backup.sh against fake zfs/zpool commands; no root, no disk touched.
+set -uo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+mkdir "$T/bin" "$T/fs"; export T PATH="$T/bin:$PATH"
+export HDD_BACKUP_STATE=$T/state HDD_BACKUP_LOCK=$T/lock
+fails=0
+ok() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=1; fi; }
+
+# A dataset is a file of "name<TAB>epoch" lines; $T/written/<ds> holds its "written".
+cat >"$T/bin/zfs" <<'Z'
+#!/usr/bin/env bash
+f() { echo "$T/fs/${1//\//_}"; }
+echo "zfs $*" >>"$T/calls"
+case $1 in
+  list) d=${*: -1}; [ -f "$(f "$d")" ] || exit 1; [[ $* == *snapshot* ]] && sed "s|^|$d@|" "$(f "$d")"; exit 0 ;;
+  get) cat "$T/written_$(basename "${*: -1}")" 2>/dev/null || echo 0 ;;
+  snapshot) shift; for s; do printf '%s\t%s\n' "${s#*@}" "$(date +%s)" >>"$(f "${s%@*}")"; done ;;
+  send) l=${*: -1}; if [[ $* == *-I* ]]; then sed "0,/^${4#@}\t/d" "$(f "${l%@*}")"; else tail -1 "$(f "${l%@*}")"; fi ;;
+  receive) [ ! -e "$T/break" ] || { cat >/dev/null; exit 1; }; cat >>"$(f "${*: -1}")" ;;
+  destroy) sed -i "/^${2#*@}\t/d" "$(f "${2%@*}")" ;;
+esac
+Z
+cat >"$T/bin/zpool" <<'Z'
+#!/usr/bin/env bash
+echo "zpool $*" >>"$T/calls"
+case $1 in
+  list) [ -e "$T/imported" ] ;;
+  import) [ ! -e "$T/unplugged" ] && touch "$T/imported" ;;
+  export) rm -f "$T/imported" ;;
+  status) echo "pool 'backup' is healthy" ;;
+esac
+Z
+printf '#!/bin/sh\ncat\n' >"$T/bin/pv"
+printf '#!/bin/sh\n:\n' >"$T/bin/sdparm"
+cp "$T/bin/sdparm" "$T/bin/curl"          # no real alerts from the test
+chmod +x "$T"/bin/*
+run() { "$HERE/hdd_backup.sh" "$@" >"$T/out" 2>&1; }
+for d in albums documents phone-uploads immich-upload immich-db; do : >"$T/fs/datapool_$d"; done
+
+run; ok "first run succeeds" "[ $? = 0 ]"
+ok "all five datasets copied" '[ "$(cat "$T"/fs/backup_* | wc -l)" = 5 ]'
+ok "pool exported afterwards" '[ ! -e "$T/imported" ]'
+: >"$T/calls"; run
+ok "nothing changed: disk left alone" '! grep -q "zpool import" "$T/calls"'
+sleep 1; echo 5 >"$T/written_albums"; echo 5 >"$T/written_immich-db"; run
+ok "only the changed dataset is sent" '[ "$(wc -l <"$T/fs/backup_albums")" = 2 ] && [ "$(wc -l <"$T/fs/backup_documents")" = 1 ]'
+ok "immich-db waits its 6 hours" '[ "$(wc -l <"$T/fs/backup_immich-db")" = 1 ]'
+sleep 1; touch "$T/unplugged"; run; ok "unplugged disk fails the run" "[ $? != 0 ]"
+ok "and alerts" '[ -e "$T/state/alerted" ]'
+sleep 1; rm "$T/unplugged"; touch "$T/break"; run; ok "failed receive fails the run" "[ $? != 0 ]"
+ok "pool exported after a failure" '[ ! -e "$T/imported" ]'
+rm "$T/break"; echo 0 >"$T/written_albums"; run; ok "next run recovers" "[ $? = 0 ]"
+ok "and catches up on every snapshot" 'cmp -s "$T/fs/datapool_albums" "$T/fs/backup_albums"'
+touch "$T/imported"; echo 5 >"$T/written_albums"; sleep 1; run
+ok "leaves a hand-imported pool alone" "[ $? != 0 ] && [ -e '$T/imported' ]"
+rm "$T/imported"; run scrub; ok "scrub succeeds" "[ $? = 0 ]"
+
+source "$HERE/hdd_backup.sh"
+now=$(date -d '2027-06-15 12:00' +%s)
+for ((h = 24 * 800; h >= 0; h -= 6)); do printf 's%s\t%s\n' "$h" $((now - h * 3600)); done >"$T/all"
+prune_hdd "$now" <"$T/all" >"$T/gone"
+left=$(($(wc -l <"$T/all") - $(wc -l <"$T/gone")))
+ok "prune keeps ~28 recent + ~83 daily + ~21 monthly (got $left)" "[ $left -ge 125 ] && [ $left -le 140 ]"
+ok "prune never drops the newest" '! grep -qx s0 "$T/gone"'
+exit $fails
