@@ -4,7 +4,7 @@ set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir "$T/bin" "$T/fs" "$T/prom"; export T PATH="$T/bin:$PATH"
-export HDD_BACKUP_STATE=$T/state HDD_BACKUP_LOCK=$T/lock HDD_BACKUP_PROM_DIR=$T/prom
+export HDD_BACKUP_RETRY=0 HDD_BACKUP_STATE=$T/state HDD_BACKUP_LOCK=$T/lock HDD_BACKUP_PROM_DIR=$T/prom
 fails=0
 ok() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=1; fi; }
 
@@ -28,7 +28,8 @@ cat >"$T/bin/zpool" <<'Z'
 echo "zpool $*" >>"$T/calls"
 case $1 in
   list) [ -e "$T/imported" ] || exit 1; [[ $* != *-vHP* ]] || printf '\t/dev/fake1\t1\n' ;;
-  import) [ ! -e "$T/unplugged" ] && touch "$T/imported" ;;
+  import) if [ -s "$T/slow" ]; then sed -i 1d "$T/slow"; exit 1; fi
+          [ ! -e "$T/unplugged" ] && touch "$T/imported" ;;
   export) rm -f "$T/imported" ;;
   scrub) if [ "$2" = -s ]; then touch "$T/stopped"; elif [ -e "$T/hot" ]; then sleep 1; fi ;;
   status) echo "pool 'backup' is healthy"
@@ -76,6 +77,7 @@ rm "$T/used" "$T/prom/hdd_scrub.prom"; ok "no temperature alert at 40C" '[ ! -e 
 echo 56 >"$T/hot"; run scrub; ok "56C alerts, scrub goes on" "[ $? = 0 ] && grep -q 'HDD is at 56C' '$T/out' && [ ! -e '$T/stopped' ]"
 rm "$T/prom/hdd_scrub.prom"; echo 61 >"$T/hot"; run scrub; ok "61C stops the scrub, not counted as clean" "[ $? != 0 ] && [ -e '$T/stopped' ] && [ ! -e '$T/prom/hdd_scrub.prom' ]"
 rm "$T/hot" "$T/stopped" "$T/state/alerted-scrub"
+printf 'x\nx\n' >"$T/slow"; run scrub; ok "a disk that needs three tries still works" "[ $? = 0 ]"
 run crashed hdd-backup-scrub; ok "a crash alerts" '[ -e "$T/state/alerted-scrub" ]'
 
 source "$HERE/hdd_backup.sh"

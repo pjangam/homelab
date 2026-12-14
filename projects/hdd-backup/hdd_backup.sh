@@ -98,7 +98,15 @@ open_pool() {
   if zpool list "$POOL" >/dev/null 2>&1; then
     alert "pool $POOL is already imported (by hand?); export it: sudo zpool export $POOL"; return 1
   fi
-  if ! zpool import -N -o cachefile=none -d "$BYID" "$POOL"; then
+  # Several tries: a disk just told to stop needs ~5 s to spin up, and its
+  # partition links vanish for a moment after an export (2026-12-14).
+  local try
+  for try in 1 2 3 4 5 6; do
+    udevadm settle 2>/dev/null
+    zpool import -N -o cachefile=none -d "$BYID" "$POOL" && break
+    [ "$try" = 6 ] || sleep "${HDD_BACKUP_RETRY:-10}"
+  done
+  if ! zpool list "$POOL" >/dev/null 2>&1; then
     alert "could not import the HDD pool; is the disk plugged in?"; return 1
   fi
   trap close_pool EXIT
