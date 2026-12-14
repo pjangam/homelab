@@ -2,12 +2,12 @@
 
 **Generated from `tracker/` by `tools/repo-tools/tracker.py index` - do not edit by hand.** One file per project lives in [`tracker/`](tracker/); how they work is in [`tracker/README.md`](tracker/README.md). The dashboard: `https://xero.<tailnet>/projects`.
 
-## 🟢 Active (25) · ₹20,139-₹26,419 + 6 unbudgeted
+## 🟢 Active (25) · ₹20,239-₹27,319 + 5 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
 | [Bedroom remote and satellite buttons (media, volume, white noise, oju sleep, talk)](tracker/scene-remote.md) | P1 | ₹200-1,500 | ~4 evenings + 2-3 weekends (30-40h) |
-| [Move xero's datapool SSD out of the case](tracker/datapool-ssd-external.md) | P1 | ? | ? |
+| [Move xero's datapool SSD out of the case](tracker/datapool-ssd-external.md) | P1 | ₹100-900 (zip ties or hooks; upper end with a USB fan, estimate) | ~1 evening |
 | [xero's UPS (CRU12V3A) dead - xero off until it is replaced](tracker/xero-ups-replacement.md) | P1 | ₹0 (warranty repair; a new one would be ~₹2-3k if refused) | ~1 evening (reply to Resonate, re-fit, re-measure runtime and raise the watchdog threshold) |
 | [Claude triage agent: watchdogs escalate to a headless Claude that diagnoses and posts the fix in Discord](tracker/claude-auto-remediation.md) | P2 | ₹0 (runs on the Claude subscription; each run spends plan allowance) | ~4 evenings (10-13h) left for phases 1-2; phase 0 done 2026-12-13 |
 | [Discord idea bot: send ideas to idea-dump from the phone](tracker/idea-bot.md) | P2 | ₹0 | ~1 evening (2-3h) |

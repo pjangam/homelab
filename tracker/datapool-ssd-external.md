@@ -1,11 +1,11 @@
 # Move xero's datapool SSD out of the case
 **Status:** Active
 **Priority:** P1
-**Cost:** ?
-**Effort:** ?
+**Cost:** ₹100-900 (zip ties or hooks; upper end with a USB fan, estimate)
+**Effort:** ~1 evening
 
 #### Open items
-- [ ] **Pramod:** wall hooks for the SSD - it is out in open air but resting loose, not mounted
+- [ ] **Pramod, next planned shutdown:** fix the SSD to the board and tie its cable down, with the fan if wanted. It is still loose, and a nudge took `datapool` offline on 2026-12-14. **Never touch the SSD, its cable or a fan near it while xero is on**
 - [ ] **Pramod:** add a dust clean to the routine now that the case stays open (the blower pulls dust straight onto the board; last clean 2026-08-21)
 
 **Outcome so far (2026-11-08):** the SSD is **out of the case in open air** and the heat problem is **mostly** solved (a full scrub still reaches 70°C, 2026-11-11 below) - a 20.7GB read at 282 MB/s peaked at **60°C**, against **85°C** at 284 MB/s with the drive in the cover. 25°C lower at the same load, and 10°C under the 70°C rating. Not closed: the SSD is resting loose rather than mounted (wall hooks pending).
@@ -50,3 +50,4 @@ The stock lead is the short blue flex ribbon at the case edge (`docs/images/xero
 - 2026-11-08: post-move health all clean: SATA link still **6.0 Gbps** both links, **0** ATA errors since boot, pool ONLINE with **READ=0 WRITE=0 CKSUM=0** after the 20.7GB read. The pre-move `UDMA_CRC_Error_Count` baseline was missed, but it is moot: ZFS checksums every block, so 20.7GB read with zero CKSUM errors is a stronger proof of the SATA path than a CRC delta would have been.
 - 2026-11-08: the first test run was **invalid and nearly recorded as a success** - it reported 51°C at 19 MB/s. `dd` counts blocks not bytes and a pipe short-reads, so `count=N bs=1M` stopped after ~285MB; and `tar` over a photo library managed 19 MB/s. Fixed with `iflag=fullblock` and whole-file reads. A thermal result is only meaningful next to the MB/s it was taken at.
 - 2026-11-17: **First real scrub after the move (Wed 2026-11-11 04:00, 305G):** 34°C -> 69°C in ~7 min, guard clamped at 04:08:29 (`zfs_vdev_max_active` 1000 -> 4), then held **69-72°C for 20 min** until the scrub ended at 04:28 and the guard released. Scrub took 28m08s (17m53s unclamped on 2026-11-08), 0 errors. Open air alone is not enough for a full scrub: the 60°C test was a 20GB / ~75s read, too short to heat-soak. `CLAMP=4` stops the climb but does not cool the drive below 70°C. Follow-up is on "datapool SSD temperature guard".
+- 2026-12-14: **SSD dropped off the SATA bus at 14:38** while the user was trying to fit a fan next to it with xero running. The link reset 6.0 -> 3.0 -> 1.5 Gbps in 20 s, then went down; ZFS suspended `datapool`. Not heat (33°C). Fixed by a shutdown and reseating the connector: back at 15:14, link 6.0 Gbps, pool ONLINE with 0 errors, Postgres recovered by itself. SMART counters and a full scrub still to check.
