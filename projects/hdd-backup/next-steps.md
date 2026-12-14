@@ -68,24 +68,24 @@ sudo projects/hdd-backup/move_takeout.sh delete   # deletes the SSD copy; asks f
 
 - [x] Log ends in `VERIFIED 35 files`
 - [x] SSD copy deleted
-- **Trap for stage 5:** the hourly backup refuses to run, and alerts, while the HDD pool is open for the import. Stop `hdd-backup.timer` for it, and start it again after.
+- While the zips are open, `takeout_zips.sh` holds the backup's lock: hourly backups skip themselves instead of failing.
 
 ## 5. Import into Bhakti's account
 
 Before:
-- [ ] **Together:** the SATA extension cable fitted and tested (`tracker/datapool-ssd-external.md`)
-- [ ] **Claude:** write the open/close commands for the zips on the HDD (`backup/takeout-bhakti`, mounts at `/mnt/hdd-takeout`)
-- [x] API key in `.env` as `IMMICH_API_KEY_BHAKTI` (made 2026-11-08; tested 2026-12-14: her account, all permissions)
-- [x] **Pramod:** her name in Immich is fixed (`Bhakti`, checked 2026-12-14)
-- [ ] **Claude:** boot disk has room for ~7G of thumbnails (22G free on 2026-12-13, was 34G in November: find what grew)
-
-Then, in tmux from the repo root (`<zips>` = where stage 4 put them, `<email>` = her Immich login):
+- [x] API key in `.env` as `IMMICH_API_KEY_BHAKTI` (tested 2026-12-14: her account, all permissions)
+- [x] Her name in Immich is fixed
+- [x] Boot disk: 22G free, she needs ~7G for thumbnails (Docker holds 27G of unused images if it gets tight)
+- The SATA extension cable is not needed first (user, 2026-12-14). Nobody touches the SSD while this runs.
 
 ```bash
-python3 -I services/immich/import_takeout.py <zips> --dry-run
-python3 -I services/immich/import_takeout.py <zips> --key-var IMMICH_API_KEY_BHAKTI --as <email> --limit 5
+sudo projects/hdd-backup/takeout_zips.sh open      # mounts the zips read-only, pauses the hourly backups
+D=/datapool/google-takeout/bhakti                  # links to the zips, and the import's own progress files
+python3 -I services/immich/import_takeout.py $D --dry-run
+python3 -I services/immich/import_takeout.py $D --key-var IMMICH_API_KEY_BHAKTI --as Bhakti --limit 5
 # look at those 5 in her account: dates, names, right library
-python3 -I services/immich/import_takeout.py <zips> --key-var IMMICH_API_KEY_BHAKTI --as <email>
+python3 -I services/immich/import_takeout.py $D --key-var IMMICH_API_KEY_BHAKTI --as Bhakti
+sudo projects/hdd-backup/takeout_zips.sh close     # after stage 6's verify; backups go on
 ```
 
 - Expect 23,236 files, 266 GB. It can be stopped and re-run.
@@ -94,7 +94,7 @@ python3 -I services/immich/import_takeout.py <zips> --key-var IMMICH_API_KEY_BHA
 ## 6. Verify, back up, clean up
 
 ```bash
-nice -n 19 ionice -c3 python3 -I services/immich/verify_takeout.py ~/takeout-verify.tsv --dir <zips> --owner <email>
+nice -n 19 ionice -c3 python3 -I services/immich/verify_takeout.py ~/takeout-verify.tsv --dir /datapool/google-takeout/bhakti --owner <her Immich login>
 ```
 
 - [ ] Nothing missing except the 57 files from Google's bin
