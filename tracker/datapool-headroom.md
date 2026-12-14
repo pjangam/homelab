@@ -5,9 +5,9 @@
 **Effort:** ~2 weekends (HDD pool + syncoid, then the `copies=1` rewrite)
 
 #### Open items
+- [ ] **Together:** work through [`projects/hdd-backup/next-steps.md`](../projects/hdd-backup/next-steps.md) in order (backup, scrub, `copies=1`, Bhakti's import)
 - [ ] **Pramod, with the next batch of cleanup commands:** destroy `datapool/recovered-media` (851M; both videos are in Immich, SHA-1 checked 2026-10-26, and in Deep Archive): `sudo zfs destroy -nv datapool/recovered-media`, then without `-nv`
 - [ ] **Pramod:** check the HDD's serial on WD's warranty page
-- [ ] **Pramod:** run `sudo projects/hdd-backup/install.sh` from a real terminal (installs the backup timers, starts the first full copy)
 - [ ] **Claude, after the first copy:** check the log and SSD temperature; then a first scrub (Pramod, sudo)
 - [ ] **Together, after the first backup:** practice restore on another machine, and print the recovery steps (without the passphrase) to keep with the disk
 - [ ] **Together:** check the UPS margin against the watchdog's 10 min with the HDD attached, and watch SMART `Power-Off_Retract_Count`
@@ -79,3 +79,4 @@ Measured with `zfs list -r -o name,used,logicalused,copies datapool`; her size f
 - 2026-12-13: HDD checks passed (`tools/zfs/results/new-hdd-2026-12-13-2306.txt`): SMART PASSED, 4 power-on hours, 0 bad sectors, short and extended self-tests clean, `f3probe` confirms 4 TB, 34-40°C. **But the extended test took under 10 min** (the drive itself advertises 7), and reading 4 TB takes ~10 h, so it was not a surface scan. A read-only pass would not settle it either: the drive supports TRIM, so never-written areas may be answered without touching the platter. Only write + read-back tests it all.
 - 2026-12-13: decided (user): ZFS with a **passphrase** instead of a random key with a copy in Vaultwarden, because Vaultwarden is on xero too. exFAT, NTFS and ext4 + restic considered and passed over. Full surface test (`badblocks`) skipped: the first full backup plus a scrub checks the part in use; do both inside Amazon's return window. `projects/hdd-backup/create_pool.sh` written, not run yet.
 - 2026-12-14: encrypted pool `backup` created (3.51T available, typed passphrase and key file both verified). Backup job, monthly scrub and failure alerts written in `projects/hdd-backup/` as one small script, not sanoid/syncoid: they expect the pool to stay imported. First full copy now happens **before** the `copies=1` rewrite, so a backup exists while originals are being moved; the rewritten dataset then needs one more full send (~82G).
+- 2026-12-14: `install.sh` run by the user; first full copy started 12:01. Bhakti's zips will move to the HDD before her import.

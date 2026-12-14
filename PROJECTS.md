@@ -2,7 +2,7 @@
 
 **Generated from `tracker/` by `tools/repo-tools/tracker.py index` - do not edit by hand.** One file per project lives in [`tracker/`](tracker/); how they work is in [`tracker/README.md`](tracker/README.md). The dashboard: `https://xero.<tailnet>/projects`.
 
-## 🟢 Active (25) · ₹20,139-₹26,419 + 7 unbudgeted
+## 🟢 Active (25) · ₹20,139-₹26,419 + 6 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -14,7 +14,7 @@
 | [Hands-free Claude in the car (Siri -> HA Assist -> Claude)](tracker/car-claude.md) | P2 | ~₹500 API credit to start (pay per use; short spoken questions are cheap) | 1 evening (credit, re-run the setup script, build and test the Shortcut) |
 | [Jobs dashboard in Grafana](tracker/jobs-dashboard.md) | P2 | ₹0 (software only) | ~3 evenings left (scrub/TRIM, phases 2-4) |
 | [Baby-cry alert via ntfy (replace SMS Shortcut)](tracker/baby-cry-alert.md) | P3 | ? | ? |
-| [Bhakti's Google Takeout into Immich](tracker/bhakti-takeout-immich.md) | P3 | ? | ? |
+| [Bhakti's Google Takeout into Immich](tracker/bhakti-takeout-immich.md) | P3 | ₹0 (disk counted in datapool storage headroom) | ~2 evenings |
 | [Claude Code token use: see what uses it, then use less](tracker/claude-token-usage.md) | P3 | ₹0 | ~1 evening (2-3h) |
 | [Clawlight jump-to-console from the iPhone (Termius -> ssh -> tmux attach)](tracker/clawlight-iphone-console.md) | P3 | ? | ? |
 | [Clock light (light the analog wall clock so it reads at night)](tracker/clock-light.md) | P3 | ₹0-600 | ~1-3 evenings (2-8h) |

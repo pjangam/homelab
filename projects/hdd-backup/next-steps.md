@@ -1,0 +1,92 @@
+# Next steps: backup HDD -> single-copy originals -> Bhakti's import
+
+Written 2026-12-14. Do the stages in order; each has a check to pass before the next. Delete this file when all are done.
+Background: `tracker/datapool-headroom.md` (space), `tracker/bhakti-takeout-immich.md` (import).
+
+**Run `sudo` commands from a real terminal, not Claude's `!`.**
+
+| # | Stage | Who | Status |
+|---|---|---|---|
+| 1 | First full backup to the HDD | runs by itself | running since 2026-12-14 12:01 |
+| 2 | Scrub the HDD | Pramod | |
+| 3 | Rewrite Immich originals at `copies=1` | Claude writes the script, Pramod runs it | script not written |
+| 4 | Move Bhakti's zips to the HDD | Claude writes the commands, Pramod runs them | not written |
+| 5 | Import Bhakti's photos | Together | |
+| 6 | Verify, back up, clean up | Together | |
+
+## 1. First full backup
+
+```bash
+tail hdd-backup.log
+```
+
+- [ ] Last line is `done: albums documents phone-uploads immich-upload immich-db`
+- [ ] No `FAIL` line; Claude checks SSD temperature and the kernel log
+
+## 2. Scrub
+
+```bash
+sudo systemctl start --no-block hdd-backup-scrub.service
+tail -f hdd-backup.log
+```
+
+- [ ] Log ends in `scrub clean`
+
+## 3. Originals at `copies=1` (frees ~80G)
+
+Only `datapool/immich-upload`. Albums, documents, phone uploads and the database stay at `copies=2`.
+
+1. Create a new dataset with `copies=1` and copy the ~82G of originals while Immich runs.
+2. Stop Immich, copy what is new, compare, switch over, start Immich.
+3. Open old and new photos and videos in Immich.
+4. Full copy of the new dataset to the HDD (the old HDD copy is kept), then scrub again.
+5. **Cannot be undone:** destroy the old dataset and its snapshots.
+
+- [ ] Immich looks right after the switch
+- [ ] New dataset on the HDD and `scrub clean`, **before** step 5
+- [ ] `zpool list datapool` shows ~80G more free
+
+## 4. Bhakti's zips to the HDD (frees 279G)
+
+1. Copy `/datapool/google-takeout/bhakti/` (32 zips) to its own dataset on the HDD.
+2. Compare checksums, then delete the SSD copy.
+
+- [ ] All 32 checksums match before deleting
+- **Trap:** the hourly backup refuses to run, and alerts, while the HDD pool is imported by hand. Pause it (`sudo systemctl stop hdd-backup.timer`) for the copy and for the import, and start it again after.
+
+## 5. Import into Bhakti's account
+
+Before:
+- [ ] **Pramod + Bhakti:** API key made logged in as her (all permissions), in `.env` as `IMMICH_API_KEY_BHAKTI`
+- [ ] **Pramod:** fix her name `Bkahti` in Administration -> Users
+- [ ] **Claude:** boot disk has room for ~7G of thumbnails (22G free on 2026-12-13, was 34G in November: find what grew)
+
+Then, in tmux from the repo root (`<zips>` = where stage 4 put them, `<email>` = her Immich login):
+
+```bash
+python3 -I services/immich/import_takeout.py <zips> --dry-run
+python3 -I services/immich/import_takeout.py <zips> --key-var IMMICH_API_KEY_BHAKTI --as <email> --limit 5
+# look at those 5 in her account: dates, names, right library
+python3 -I services/immich/import_takeout.py <zips> --key-var IMMICH_API_KEY_BHAKTI --as <email>
+```
+
+- Expect 23,236 files, 266 GB. It can be stopped and re-run.
+- Video conversion and face detection go on long after the upload; watch temperatures.
+
+## 6. Verify, back up, clean up
+
+```bash
+nice -n 19 ionice -c3 python3 -I services/immich/verify_takeout.py ~/takeout-verify.tsv --dir <zips> --owner <email>
+```
+
+- [ ] Nothing missing except the 57 files from Google's bin
+- [ ] `hdd-backup.timer` running again, and a backup `done` since the import
+- [ ] Her photos are in the monthly S3 archive (1st, 04:00)
+- [ ] Re-measure `datapool`
+- [ ] Only then: delete the zips and the `.env` key, and decide on her Google One plan
+
+## Separate, any time
+
+- [ ] Passphrases on paper, away from xero and the disk: HDD pool, `BACKUP_PASSPHRASE`, Vaultwarden master password, Dropbox and AWS logins with 2FA recovery codes
+- [ ] HDD serial on WD's warranty page
+- [ ] Practice restore from the HDD on another machine

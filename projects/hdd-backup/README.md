@@ -1,9 +1,9 @@
 # HDD backup
 
 Local backup of xero's `datapool` (one SSD, no mirror) to a USB hard disk, as an
-encrypted ZFS pool named `backup`. Plan and Log: `tracker/datapool-headroom.md`.
+encrypted ZFS pool named `backup`. Plan and Log: `tracker/datapool-headroom.md`. What is left, in order: [`next-steps.md`](next-steps.md).
 
-**State (2026-12-14):** pool created; backup job written and tested against fake `zfs` commands, waiting for `install.sh` and the first real run.
+**State (2026-12-14):** pool created; timers installed, first full copy running.
 
 | | |
 |---|---|
