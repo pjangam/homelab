@@ -9,7 +9,7 @@ Background: `tracker/datapool-headroom.md` (space), `tracker/bhakti-takeout-immi
 |---|---|---|---|
 | 1 | First full backup to the HDD | runs by itself | **done** 2026-12-14, 16 min |
 | 2 | Scrub the HDD | Pramod | **done** 2026-12-14, 0 errors |
-| 3 | Rewrite Immich originals at `copies=1` | Pramod | scripts written 2026-12-14, test not run yet |
+| 3 | Rewrite Immich originals at `copies=1` | Pramod | switched 2026-12-14 16:24, Immich checked; HDD backup, HDD scrub and `finish` left |
 | 4 | Move Bhakti's zips to the HDD | Claude writes the commands, Pramod runs them | not written |
 | 5 | Import Bhakti's photos | Together | |
 | 6 | Verify, back up, clean up | Together | |
@@ -49,7 +49,7 @@ sudo services/immich/rewrite_single_copy.sh finish # cannot be undone; asks firs
 - **No second full copy to the HDD:** `zfs send` keeps the snapshots' identity, so the backup goes on incrementally.
 - `copy` and `switch` hold the backup's lock; an hourly backup meanwhile skips itself.
 
-- [ ] Immich looks right after the switch
+- [x] Immich looks right after the switch
 - [ ] Hourly backup `done`, and `scrub clean`, before `finish`
 - [ ] `zpool list datapool` shows ~80G more free
 
