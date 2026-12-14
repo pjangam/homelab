@@ -5,6 +5,8 @@
 **Effort:** ~1 evening
 
 #### Open items
+- [ ] **Pramod:** buy the 22-pin SATA extension (parts below); check the length is 20-30cm and that it can be returned
+- [ ] **Together, when the cable is here, before Bhakti's import:** fit it with xero off and unplugged, tie down both joints, then check the link is 6.0 Gbps, scrub, and confirm SMART CRC is still 0 (it was 0 on 2026-12-14). If not, return the cable
 - [ ] **Pramod, next planned shutdown:** fix the SSD to the board and tie its cable down, with the fan if wanted. It is still loose, and a nudge took `datapool` offline on 2026-12-14. **Never touch the SSD, its cable or a fan near it while xero is on**
 - [ ] **Pramod:** add a dust clean to the routine now that the case stays open (the blower pulls dust straight onto the board; last clean 2026-08-21)
 
@@ -37,6 +39,12 @@ The stock lead is the short blue flex ribbon at the case edge (`docs/images/xero
 - A 20GB datapool read, or the next scrub, keeps the Kingston under ~70°C (`node_hwmon_temp_celsius{chip="target0:0:0_0:0:0:0"}` in Prometheus).
 - `docs/hardware.md`'s xero entry notes the SSD's new position.
 
+#### Parts
+```parts
+qty | item | est | note
+1 | 22-pin (7+15) SATA extension, male to female, 20-30cm | 273 | PARUHT on Amazon B0BJ596TTH, 3.9 stars from 17 ratings (2026-12-14); the stock ribbon is too short to mount the SSD with a fan
+```
+
 #### Log
 - 2026-11-08: split out of "xero cooling on the Skadis pegboard" at P1 (user) after the monthly scrub took the SSD to 85°C. Plan moved here unchanged.
 - 2026-11-08: the disk was idle (0 MB/s, 45°C) until the scrub started, so the scrub alone caused it. User asked to move it to ~03:00; `tools/zfs/scrub_time.sh` written (the 01:30-05:30 window reads under 2MB/s).
@@ -51,3 +59,4 @@ The stock lead is the short blue flex ribbon at the case edge (`docs/images/xero
 - 2026-11-08: the first test run was **invalid and nearly recorded as a success** - it reported 51°C at 19 MB/s. `dd` counts blocks not bytes and a pipe short-reads, so `count=N bs=1M` stopped after ~285MB; and `tar` over a photo library managed 19 MB/s. Fixed with `iflag=fullblock` and whole-file reads. A thermal result is only meaningful next to the MB/s it was taken at.
 - 2026-11-17: **First real scrub after the move (Wed 2026-11-11 04:00, 305G):** 34°C -> 69°C in ~7 min, guard clamped at 04:08:29 (`zfs_vdev_max_active` 1000 -> 4), then held **69-72°C for 20 min** until the scrub ended at 04:28 and the guard released. Scrub took 28m08s (17m53s unclamped on 2026-11-08), 0 errors. Open air alone is not enough for a full scrub: the 60°C test was a 20GB / ~75s read, too short to heat-soak. `CLAMP=4` stops the climb but does not cool the drive below 70°C. Follow-up is on "datapool SSD temperature guard".
 - 2026-12-14: **SSD dropped off the SATA bus at 14:38** while the user was trying to fit a fan next to it with xero running. The link reset 6.0 -> 3.0 -> 1.5 Gbps in 20 s, then went down; ZFS suspended `datapool`. Not heat (33°C). Fixed by a shutdown and reseating the connector: back at 15:14, link 6.0 Gbps, pool ONLINE with 0 errors, Postgres recovered by itself. SMART counters and a full scrub still to check.
+- 2026-12-14: no fan fitted; the stock ribbon is too short. SSD now sits on the Skadis side. SMART after the disconnect: CRC, reallocated, uncorrectable and fail counts all 0. Decided to buy a 22-pin extension cable.
