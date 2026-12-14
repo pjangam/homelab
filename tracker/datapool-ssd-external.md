@@ -6,7 +6,7 @@
 
 #### Open items
 - [ ] **Pramod:** buy the 22-pin SATA extension (parts below); check the length is 20-30cm and that it can be returned
-- [ ] **Together, when the cable is here, before Bhakti's import:** fit it with xero off and unplugged, tie down both joints, then check the link is 6.0 Gbps, scrub, and confirm SMART CRC is still 0 (it was 0 on 2026-12-14). If not, return the cable
+- [ ] **Together, as soon as the cable is here (SATA errors came back 2026-12-14 19:38):** fit it with xero off and unplugged, tie down both joints, then check the link is 6.0 Gbps, scrub, and confirm SMART CRC is still 0 (it was 0 on 2026-12-14). If not, return the cable
 - [ ] **Pramod, next planned shutdown:** fix the SSD to the board and tie its cable down, with the fan if wanted. It is still loose, and a nudge took `datapool` offline on 2026-12-14. **Never touch the SSD, its cable or a fan near it while xero is on**
 - [ ] **Pramod:** add a dust clean to the routine now that the case stays open (the blower pulls dust straight onto the board; last clean 2026-08-21)
 
@@ -60,3 +60,4 @@ qty | item | est | note
 - 2026-11-17: **First real scrub after the move (Wed 2026-11-11 04:00, 305G):** 34°C -> 69°C in ~7 min, guard clamped at 04:08:29 (`zfs_vdev_max_active` 1000 -> 4), then held **69-72°C for 20 min** until the scrub ended at 04:28 and the guard released. Scrub took 28m08s (17m53s unclamped on 2026-11-08), 0 errors. Open air alone is not enough for a full scrub: the 60°C test was a 20GB / ~75s read, too short to heat-soak. `CLAMP=4` stops the climb but does not cool the drive below 70°C. Follow-up is on "datapool SSD temperature guard".
 - 2026-12-14: **SSD dropped off the SATA bus at 14:38** while the user was trying to fit a fan next to it with xero running. The link reset 6.0 -> 3.0 -> 1.5 Gbps in 20 s, then went down; ZFS suspended `datapool`. Not heat (33°C). Fixed by a shutdown and reseating the connector: back at 15:14, link 6.0 Gbps, pool ONLINE with 0 errors, Postgres recovered by itself. SMART counters and a full scrub still to check.
 - 2026-12-14: no fan fitted; the stock ribbon is too short. SSD now sits on the Skadis side. SMART after the disconnect: CRC, reallocated, uncorrectable and fail counts all 0. Decided to buy a 22-pin extension cable.
+- 2026-12-14: **SATA errors again, 19:38-19:39**, two minutes into Bhakti's import and with nobody touching it: 4 link resets (`interface fatal error`, `Handshk`), 8 failed writes counted by ZFS, `No known data errors`. Linux dropped the link from 6.0 to 3.0 Gbps and it ran clean from then to at least 22:10. Points at the cable or connector, so reseating did not fix it. After the cable: `zpool clear datapool`, then a scrub; a restart puts the link back at 6.0.
