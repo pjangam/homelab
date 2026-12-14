@@ -1,8 +1,8 @@
 # Machine upgrades (whole-house UPS/inverter, second SSD, better machine)
 **Status:** Backlog
 **Priority:** P3
-**Cost:** ?
-**Effort:** ?
+**Cost:** ₹20,000-70,000 (the machine only, from the table below; UPS/inverter not priced)
+**Effort:** ~2 weekends (rough: move xero over and test)
 
 #### Open items
 - [ ] **Pramod:** when purchases are possible, pick the order
@@ -19,7 +19,7 @@ Instead of today's DC mini UPSes on just the router and xero (one is dead, see "
 - Prices not researched yet.
 
 #### 2. Second SSD - deferred
-Deferred 2026-10-23: the monthly S3 Deep Archive run ("Offsite backup for Immich photo data") now gives an off-box copy, which was the urgent half. A second disk is still the only thing that survives the Kingston dying *without downtime* - see "ZFS mirror" for the parts. A new machine with two M.2 slots and a 2.5" bay changes this: buy the mirror disk with it rather than squeezing a USB enclosure onto xero.
+Deferred 2026-10-23: the monthly S3 Deep Archive run ("Offsite backup for Immich photo data") now gives an off-box copy, which was the urgent half, and since 2026-12-14 a USB HDD holds an hourly local copy (`projects/hdd-backup/`). A second disk is still the only thing that survives the Kingston dying *without downtime* - see "ZFS mirror" for the parts. A new machine with two M.2 slots and a 2.5" bay changes this: buy the mirror disk with it rather than squeezing a USB enclosure onto xero.
 
 #### 3. Better machine
 xero today: Celeron N5105 (4c/4t), one DDR4 SO-DIMM slot (32GB fitted), 1 M.2 + 1 2.5", 1GbE. Load over the week of 2026-10-16 to 10-23: CPU p95 30% (mostly Immich ML on the import backlog, which will end), memory p95 42%, temperature max 90°C. **Capacity is not the problem; heat, one SSD and one RAM slot are.** So a better CPU is mainly for headroom and a possible local LLM, not today's load.

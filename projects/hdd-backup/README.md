@@ -58,15 +58,22 @@ sudo zfs load-key -L prompt backup
 zfs list -r backup                                 # then mount the dataset you need
 ```
 
-## Temperature
+## Metrics and alerts
 
-The job reads the disk's SMART temperature every 30 s while it runs, for Grafana's **Hosts** and **Jobs** disk temperature panels (`homelab_hdd_temp_celsius`). Between runs the disk sleeps, so the line has gaps on purpose.
+Read every 30 s while the job runs (the disk sleeps otherwise), into `services/node-exporter/textfile/hdd_*.prom`. Panels: Grafana **Hosts**; temperature also on **Jobs**.
+
+| Metric | Alert | Sent by |
+|---|---|---|
+| Pending or uncorrectable sectors | above 0 | the job, once a day |
+| Reallocated sectors | when the count rises | the job |
+| Space used | 80% | the job, once a day |
+| Last successful backup / scrub | older than 30 h / 35 days | `projects/healthcheck/healthcheck.sh` |
+| Temperature, load cycles, unsafe power-offs, interface errors | none, graph only | |
 
 ## Traps
 
 - **Export the pool after using it by hand** (`sudo zpool export backup`). The job refuses to run, and alerts, while it is imported.
 - **Never destroy the newest `@bk-` snapshot** on either side: the next incremental starts from it.
-- **No alert if the timer itself stops.** Check `systemctl list-timers 'hdd-backup*'`.
 - **macOS and Windows offer to erase or initialise the disk.** Always refuse.
 - **`zpool list` does not show the pool** between runs: it is kept exported.
 - **No WD software or WD password** on the disk: it would lock it outside ZFS.

@@ -32,15 +32,15 @@
 | [Vaultwarden on its own hostname (vault.<tailnet>)](tracker/vaultwarden-own-hostname.md) | P3 | ₹0 | ~1 evening left (re-point clients, retire the old name) |
 | [Voice assistant (HA Assist): Spotify, room replies, wake word](tracker/voice-assistant.md) | P3 | ₹40-120 (bedroom button) | ~1 evening |
 
-## 🟡 Parked (3) · 3 unbudgeted
+## 🟡 Parked (3) · ₹5,000-₹8,000 + 2 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
 | [Pegboard backlight as the clawlight (leftover WS2812B on Pi GPIO13)](tracker/pegboard-backlight-clawlight.md) | P3 | ? | ? |
 | [xero OS: stay on Ubuntu 24.04 LTS, no 26.04 upgrade yet](tracker/xero-os-version.md) | P3 | ? | ? |
-| [ZFS mirror (real redundancy for datapool)](tracker/zfs-mirror.md) | P3 | ? | ? |
+| [ZFS mirror (real redundancy for datapool)](tracker/zfs-mirror.md) | P3 | ₹5,000-8,000 (second SSD) | ~1 evening |
 
-## 💡 Backlog ideas (39) · 22 unbudgeted
+## 💡 Backlog ideas (39) · 21 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -61,7 +61,7 @@
 | [Homelab health LED (Pi GPIO) - the whole healthcheck as one light](tracker/health-led.md) | P3 | ? | ? |
 | [In-wall smart switch (Tinxy replacement, phase 2)](tracker/smart-switch-in-wall.md) | P3 | ₹0-1,700 (reflash an installed Tinxy ₹0, test unit ~₹1,200; DIY 4-switch board ~₹1,600-1,700) | ~1 evening (reflash test) to ~2 weekends (DIY box) |
 | [Local Qwen (Ollama) delegation experiment](tracker/local-qwen-delegation.md) | P3 | ? | ? |
-| [Machine upgrades (whole-house UPS/inverter, second SSD, better machine)](tracker/machine-upgrades.md) | P3 | ? | ? |
+| [Machine upgrades (whole-house UPS/inverter, second SSD, better machine)](tracker/machine-upgrades.md) | P3 | ₹20,000-70,000 (the machine only, from the table below; UPS/inverter not priced) | ~2 weekends (rough: move xero over and test) |
 | [Minecraft server on xero (family world, local and over Tailscale)](tracker/minecraft-server.md) | P3 | ₹0 | ~2 evenings (4-6h) |
 | [Miraie AC self-healing](tracker/miraie-ac-self-healing.md) | P3 | ? | ? |
 | [Mosquito net over the bed, quick to open and close](tracker/mosquito-net.md) | P3 | ₹900-3,000 | ~2 weekends (8-14h) |

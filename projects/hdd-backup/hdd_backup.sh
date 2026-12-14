@@ -12,7 +12,7 @@ STATE=${HDD_BACKUP_STATE:-/var/lib/hdd-backup}   # <dataset>.sent = last snapsho
 LOCK=${HDD_BACKUP_LOCK:-/run/hdd-backup.lock}
 BYID=${HDD_BACKUP_BYID:-/dev/disk/by-id}
 DATASETS=(albums documents phone-uploads immich-upload immich-db)  # encoded-video: regenerable
-PROM=${HDD_BACKUP_PROM:-$REPO/services/node-exporter/textfile/hdd_temp.prom}
+PROM_DIR=${HDD_BACKUP_PROM_DIR:-$REPO/services/node-exporter/textfile}
 DB_EVERY=$((6 * 3600 - 600))    # immich-db always changes; every 6 hours is enough
 RATE=100m                       # bytes/s: a full-speed read overheats the Kingston
 SSD_KEEP_DAYS=3                 # snapshots on the SSD only bridge runs; history is on the HDD
@@ -43,15 +43,42 @@ prune_hdd() {
     if (!keep) print $1 }'
 }
 
+# Metrics for Grafana and healthcheck.sh, through node-exporter's textfile folder.
+write_prom() { cat >"$PROM_DIR/$1.tmp" && chmod 644 "$PROM_DIR/$1.tmp" && mv "$PROM_DIR/$1.tmp" "$PROM_DIR/$1"; }
+
 # The USB bridge hides the disk from node-exporter's sensors, so the job reads
-# SMART while the disk is awake anyway. The timestamp lets Grafana drop old samples.
-sample_temp() {
-  local t
-  t=$(smartctl -d sat -A "$DISK" | awk '$1==194 {print $10; exit}')
-  [[ $t =~ ^[0-9]+$ ]] || return 0
-  printf '%s\n' '# TYPE homelab_hdd_temp_celsius gauge' "homelab_hdd_temp_celsius{disk=\"backup-hdd\"} $t" \
-    '# TYPE homelab_hdd_temp_timestamp_seconds gauge' \
-    "homelab_hdd_temp_timestamp_seconds{disk=\"backup-hdd\"} $(date +%s)" >"$PROM.tmp" && mv "$PROM.tmp" "$PROM"
+# SMART while the disk is awake anyway. The timestamp lets Grafana drop old temperatures.
+sample_smart() {
+  local out
+  out=$(smartctl -d sat -A "$DISK" | awk '
+    BEGIN { split("5 reallocated 9 power_on_hours 192 unsafe_poweroffs 193 load_cycles 197 pending 198 uncorrectable 199 interface_crc_errors", a, " ")
+            for (i=1; i in a; i+=2) name[a[i]]=a[i+1] }
+    $1==194 && $10 ~ /^[0-9]+$/ { print "homelab_hdd_temp_celsius{disk=\"backup-hdd\"} " $10; ok=1 }
+    ($1 in name) && $10 ~ /^[0-9]+$/ { print "homelab_hdd_smart_raw{disk=\"backup-hdd\",attr=\"" name[$1] "\"} " $10 }
+    END { exit !ok }') || return 0
+  printf '%s\nhomelab_hdd_temp_timestamp_seconds{disk="backup-hdd"} %s\n' "$out" "$(date +%s)" | write_prom hdd_smart.prom
+}
+
+smart_value() { sed -n "s/.*attr=\"$1\"} //p" "$PROM_DIR/hdd_smart.prom" 2>/dev/null; }
+
+# Early warnings while the backup itself still works. Own stamp, so a good run
+# does not reset it and repeat the alert every hour.
+check_disk() {
+  local MODE=disk n old used avail pct
+  for n in pending uncorrectable; do
+    if [ "$(smart_value $n)" -gt 0 ] 2>/dev/null; then alert "HDD has $(smart_value $n) $n sectors: it may be failing"; fi
+  done
+  n=$(smart_value reallocated); old=$(cat "$STATE/reallocated" 2>/dev/null || echo 0)
+  if [ "${n:-0}" -gt "$old" ]; then alert "HDD reallocated sectors went from $old to $n: it may be failing"; echo "$n" >"$STATE/reallocated"; fi
+  read -r used avail < <(zfs list -Hp -o used,avail "$POOL" 2>/dev/null) || return 0
+  [ "$((used + avail))" -gt 0 ] 2>/dev/null || return 0
+  pct=$((100 * used / (used + avail)))
+  printf 'homelab_hdd_used_bytes %s\nhomelab_hdd_avail_bytes %s\n' "$used" "$avail" | write_prom hdd_space.prom
+  if [ "$pct" -ge 80 ]; then alert "HDD is ${pct}% full"; fi
+}
+
+succeeded() { # healthcheck.sh alerts when these get old, which covers a dead timer
+  echo "homelab_hdd_last_success_timestamp_seconds{run=\"$1\"} $(date +%s)" | write_prom "hdd_$1.prom"
 }
 
 open_pool() {
@@ -66,7 +93,7 @@ open_pool() {
   DISK=$(lsblk -nrpo PKNAME "$DISK" 2>/dev/null | head -1)
   SAMPLER=
   if [ -n "$DISK" ]; then
-    (exec 9>&-; while sample_temp; do sleep 30; done) &
+    (exec 9>&-; while sample_smart; do sleep 30; done) &
     SAMPLER=$!
   fi
   zfs load-key "$POOL" || { alert "could not unlock the HDD pool"; return 1; }
@@ -74,7 +101,8 @@ open_pool() {
 
 close_pool() {
   trap - EXIT
-  if [ -n "$SAMPLER" ]; then kill "$SAMPLER"; wait "$SAMPLER" 2>/dev/null; sample_temp; fi
+  if [ -n "$SAMPLER" ]; then kill "$SAMPLER"; wait "$SAMPLER" 2>/dev/null; sample_smart; fi
+  check_disk
   zpool export "$POOL" || { alert "could not export the HDD pool"; return 1; }
   # Park the heads now, so a power cut finds the disk stopped.
   if [ -n "$DISK" ]; then sdparm --quiet --command=stop "$DISK" || log "could not spin down $DISK"; fi
@@ -130,7 +158,7 @@ backup() {
   for ds in "${DATASETS[@]}"; do
     [ "$(snaps "$SRC/$ds" | tail -1 | cut -f1)" = "$(cat "$STATE/$ds.sent" 2>/dev/null)" ] || todo+=("$ds")
   done
-  if [ ${#todo[@]} = 0 ]; then log "nothing changed"; return 0; fi
+  if [ ${#todo[@]} = 0 ]; then succeeded backup; log "nothing changed"; return 0; fi
 
   open_pool || return 1
   for ds in "${todo[@]}"; do send_one "$ds" || failed+=("$ds"); done
@@ -138,6 +166,7 @@ backup() {
   if [ ${#failed[@]} -gt 0 ]; then alert "not backed up: ${failed[*]}"; return 1; fi
   close_pool || return 1
   rm -f "$STATE/alerted-backup"
+  succeeded backup
   log "done: ${todo[*]}"
 }
 
@@ -151,6 +180,7 @@ scrub() {
   # What was on the HDD when it was verified; rewrite_single_copy.sh finish reads it.
   cp "$STATE/immich-upload.sent" "$STATE/scrubbed"
   rm -f "$STATE/alerted-scrub"
+  succeeded scrub
   log "scrub clean"
 }
 

@@ -140,6 +140,18 @@ else
   problems+=("🗄️ backup.log missing"$'\n'"  $BACKUP_LOG - backup freshness unknown")
 fi
 
+# USB HDD backup of datapool (projects/hdd-backup). It alerts on its own failures;
+# this catches a timer that stopped, or a scrub that never came round.
+check_hdd_run() {
+  local last age_hours
+  last=$(grep -oP '\} \K[0-9]+' "$SCRIPT_DIR/services/node-exporter/textfile/hdd_$1.prom" 2>/dev/null)
+  age_hours=$(( ($(date +%s) - ${last:-0}) / 3600 ))
+  [ "$age_hours" -lt "$2" ] && return
+  problems+=("🗄️ HDD $1 overdue (>$2h)"$'\n'"  last success $([ -n "$last" ] && date -d "@$last" '+%F %H:%M' || echo unknown). systemctl list-timers 'hdd-backup*'; hdd-backup.log")
+}
+check_hdd_run backup 30
+check_hdd_run scrub 840   # monthly, 4 days of slack
+
 # TLS cert expiry - see projects/certs-backup/check_certs.sh for why this is an independent
 # check rather than something renew_certs.sh reports on itself.
 while IFS= read -r cert_problem; do

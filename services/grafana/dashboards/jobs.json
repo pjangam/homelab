@@ -14,7 +14,7 @@
   },
   "panels": [
     {
-      "id": 27,
+      "id": 32,
       "type": "table",
       "title": "Jobs",
       "datasource": {
@@ -450,7 +450,7 @@
       ]
     },
     {
-      "id": 28,
+      "id": 33,
       "type": "table",
       "title": "CPU per job (60 days)",
       "datasource": {
@@ -770,7 +770,7 @@
       ]
     },
     {
-      "id": 29,
+      "id": 34,
       "type": "table",
       "title": "RAM and heat per job (60 days)",
       "datasource": {
@@ -1062,7 +1062,7 @@
       ]
     },
     {
-      "id": 30,
+      "id": 35,
       "type": "timeseries",
       "title": "Duration of each run",
       "description": "Steps to each run's duration when it finishes. Runs shorter than the gap between points can be missed when zoomed out; the table's p95/max cannot.",
@@ -1142,7 +1142,7 @@
       ]
     },
     {
-      "id": 31,
+      "id": 36,
       "type": "timeseries",
       "title": "Failures in a row",
       "description": "0 while the job succeeds; climbs by one per failed run.",
@@ -1222,7 +1222,7 @@
       ]
     },
     {
-      "id": 32,
+      "id": 37,
       "type": "timeseries",
       "title": "CPU seconds of each run",
       "description": "Steps to each run's value when it finishes, so a trend (a backup growing, a change making a job heavier) shows here and not in the 60-day table. Zoomed out, runs shorter than the gap between points can be missed; the table's max cannot.",
@@ -1302,7 +1302,7 @@
       ]
     },
     {
-      "id": 33,
+      "id": 38,
       "type": "timeseries",
       "title": "Peak RAM of each run",
       "description": "The processes' own memory (anon), no page cache. Recorded since 2026-11-26. Steps to each run's value when it finishes, so a trend (a backup growing, a change making a job heavier) shows here and not in the 60-day table. Zoomed out, runs shorter than the gap between points can be missed; the table's max cannot.",
@@ -1382,7 +1382,7 @@
       ]
     },
     {
-      "id": 34,
+      "id": 39,
       "type": "timeseries",
       "title": "Busiest second of each run (1 core = 100%)",
       "description": "Runs of 1s or more only (shorter ones read noise). Over 100 = more than one core. Steps to each run's value when it finishes, so a trend (a backup growing, a change making a job heavier) shows here and not in the 60-day table. Zoomed out, runs shorter than the gap between points can be missed; the table's max cannot.",
@@ -1462,7 +1462,7 @@
       ]
     },
     {
-      "id": 35,
+      "id": 40,
       "type": "timeseries",
       "title": "CPU temperature (jobs shaded while running)",
       "description": "Shaded: a job that has been running for more than 10s (shorter runs cannot move a temperature).",
@@ -1551,7 +1551,7 @@
       ]
     },
     {
-      "id": 36,
+      "id": 41,
       "type": "timeseries",
       "title": "Disk temperature (jobs shaded while running)",
       "description": "The Kingston is rated to 70\u00b0C. Shaded regions: a job was running.",

@@ -3,8 +3,8 @@
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-mkdir "$T/bin" "$T/fs"; export T PATH="$T/bin:$PATH"
-export HDD_BACKUP_STATE=$T/state HDD_BACKUP_LOCK=$T/lock HDD_BACKUP_PROM=$T/temp.prom
+mkdir "$T/bin" "$T/fs" "$T/prom"; export T PATH="$T/bin:$PATH"
+export HDD_BACKUP_STATE=$T/state HDD_BACKUP_LOCK=$T/lock HDD_BACKUP_PROM_DIR=$T/prom
 fails=0
 ok() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=1; fi; }
 
@@ -14,7 +14,8 @@ cat >"$T/bin/zfs" <<'Z'
 f() { echo "$T/fs/${1//\//_}"; }
 echo "zfs $*" >>"$T/calls"
 case $1 in
-  list) d=${*: -1}; [ -f "$(f "$d")" ] || exit 1; [[ $* == *snapshot* ]] && sed "s|^|$d@|" "$(f "$d")"; exit 0 ;;
+  list) if [[ $* == *used,avail* ]]; then printf "%s\t100\n" "$(cat "$T/used" 2>/dev/null || echo 10)"; exit 0; fi
+        d=${*: -1}; [ -f "$(f "$d")" ] || exit 1; [[ $* == *snapshot* ]] && sed "s|^|$d@|" "$(f "$d")"; exit 0 ;;
   get) cat "$T/written_$(basename "${*: -1}")" 2>/dev/null || echo 0 ;;
   snapshot) shift; for s; do printf '%s\t%s\n' "${s#*@}" "$(date +%s)" >>"$(f "${s%@*}")"; done ;;
   send) l=${*: -1}; if [[ $* == *-I* ]]; then sed "0,/^${4#@}\t/d" "$(f "${l%@*}")"; else tail -1 "$(f "${l%@*}")"; fi ;;
@@ -36,14 +37,19 @@ printf '#!/bin/sh\ncat\n' >"$T/bin/pv"
 printf '#!/bin/sh\n:\n' >"$T/bin/sdparm"
 cp "$T/bin/sdparm" "$T/bin/curl"          # no real alerts from the test
 printf '#!/bin/sh\necho /dev/fake\n' >"$T/bin/lsblk"
-printf '#!/bin/sh\necho "194 Temperature_Celsius 0x0022 112 111 000 Old_age Always - 40"\n' >"$T/bin/smartctl"
+cat >"$T/bin/smartctl" <<'Z'
+#!/bin/sh
+echo "  5 Reallocated_Sector_Ct 0x0033 200 200 140 Pre-fail Always - 0"
+echo "194 Temperature_Celsius 0x0022 112 111 000 Old_age Always - 40"
+echo "197 Current_Pending_Sector 0x0032 200 200 000 Old_age Always - $(cat "$T/pending" 2>/dev/null || echo 0)"
+Z
 chmod +x "$T"/bin/*
 run() { "$HERE/hdd_backup.sh" "$@" >"$T/out" 2>&1; }
 for d in albums documents phone-uploads immich-upload immich-db; do : >"$T/fs/datapool_$d"; done
 
 run; ok "first run succeeds" "[ $? = 0 ]"
 ok "all five datasets copied" '[ "$(cat "$T"/fs/backup_* | wc -l)" = 5 ]'
-ok "disk temperature exported" 'grep -q "^homelab_hdd_temp_celsius{.*} 40$" "$T/temp.prom"'
+ok "disk temperature exported" 'grep -q "^homelab_hdd_temp_celsius{.*} 40$" "$T/prom/hdd_smart.prom"'
 ok "pool exported afterwards" '[ ! -e "$T/imported" ]'
 : >"$T/calls"; run
 ok "nothing changed: disk left alone" '! grep -q "zpool import" "$T/calls"'
@@ -60,6 +66,10 @@ touch "$T/imported"; echo 5 >"$T/written_albums"; sleep 1; run
 ok "leaves a hand-imported pool alone" "[ $? != 0 ] && [ -e '$T/imported' ]"
 rm "$T/imported"; run scrub; ok "scrub succeeds" "[ $? = 0 ]"
 ok "and records what it verified" 'cmp -s "$T/state/scrubbed" "$T/state/immich-upload.sent"'
+ok "no disk alert while healthy" '[ ! -e "$T/state/alerted-disk" ]'
+ok "success times exported" 'grep -q "} [0-9]" "$T/prom/hdd_backup.prom" && grep -q "} [0-9]" "$T/prom/hdd_scrub.prom"'
+echo 3 >"$T/pending"; run scrub; ok "pending sectors alert" '[ -e "$T/state/alerted-disk" ] && grep -q "3 pending" "$T/out"'
+rm "$T/pending" "$T/state/alerted-disk"; echo 900 >"$T/used"; run scrub; ok "nearly full alerts" 'grep -q "90% full" "$T/out"'
 run crashed hdd-backup-scrub; ok "a crash alerts" '[ -e "$T/state/alerted-scrub" ]'
 
 source "$HERE/hdd_backup.sh"

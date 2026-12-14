@@ -152,7 +152,7 @@ archive **04:00 on the 1st**.
   This is why leaving the router alone is better for a short outage.
 - **DNS1 is xero.** With xero down, every lookup stalls on DNS1 before
   falling to the Pi on DNS2. It works, but it feels broken.
-- **`datapool` has no mirror.** Clean shutdowns only.
+- **`datapool` has no mirror.** Clean shutdowns only. The USB HDD is an hourly backup, not a mirror; leave it plugged in, and check `systemctl is-active hdd-backup hdd-backup-scrub` says `inactive` twice before pulling it.
 - **The UPS situation**: xero's own mini UPS died 2026-10-08 and the router
   and ONT have none until it is back, so a mains cut takes everything
   anyway - see "xero's UPS (CRU12V3A) dead" in `PROJECTS.md`.

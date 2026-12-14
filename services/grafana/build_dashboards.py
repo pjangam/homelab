@@ -179,7 +179,21 @@ hosts.append(panel("Disk temperatures (xero)", [
     desc="drivetemp hwmon, loaded since 2026-10-21 (projects/xero-stats/enable_drivetemp.sh). "
          "The Kingston A400 is rated to 70°C; SMART says it has reached 84°C. Chips are named by SATA "
          "port, so moving a cable swaps the two. The backup HDD (USB) shows only while a backup or scrub "
-         "runs and for 5 minutes after: it sleeps the rest of the time (projects/hdd-backup)."))
+         "runs and for 5 minutes after (projects/hdd-backup); between runs the line only joins those points."))
+y += 8
+HDD = "Backup HDD, from projects/hdd-backup. Updated when a backup or scrub runs. "
+attr = lambda names: f'homelab_hdd_smart_raw{{attr=~"{names}"}}'
+hosts.append(stat("Backup HDD: time since last success", 'time() - homelab_hdd_last_success_timestamp_seconds', "{{run}}", "dtdurations", 0, y, w=8,
+                  desc="healthcheck alerts past 30 h (backup) or 35 days (scrub)."))
+hosts.append(stat("Backup HDD: bad sectors", attr("pending|reallocated|uncorrectable"), "{{attr}}", "short", 8, y, w=10,
+                  desc=HDD + "All should be 0. Any pending or uncorrectable, or a rise in reallocated, sends an alert."))
+hosts.append(stat("Backup HDD: space used", '100 * homelab_hdd_used_bytes / (homelab_hdd_used_bytes + homelab_hdd_avail_bytes)', "used", "percent", 18, y, w=6,
+                  desc=HDD + "Alerts at 80%."))
+y += 4
+hosts.append(panel("Backup HDD: head parks (load cycles)", [(attr("load_cycles"), "load cycles")], "short", 0, y,
+                   desc=HDD + "A steep rise means something keeps waking the disk."))
+hosts.append(panel("Backup HDD: unsafe power-offs and interface errors", [(attr("unsafe_poweroffs|interface_crc_errors"), "{{attr}}")], "short", 12, y,
+                   desc=HDD + "Unsafe power-offs: power lost while spinning."))
 y += 8
 hosts.append(panel("ZFS errors (xero, max)", [
     (peak('sum by (zpool, type) (homelab_zpool_vdev_errors)')[0], "{{zpool}} {{type}}"),

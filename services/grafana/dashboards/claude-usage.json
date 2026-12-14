@@ -14,7 +14,7 @@
   },
   "panels": [
     {
-      "id": 38,
+      "id": 43,
       "type": "stat",
       "title": "Tokens used",
       "description": "All kinds, in the selected range. Most are cheap re-reads of the conversation so far.",
@@ -63,7 +63,7 @@
       ]
     },
     {
-      "id": 39,
+      "id": 44,
       "type": "stat",
       "title": "Worth at API prices",
       "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. ",
@@ -112,7 +112,7 @@
       ]
     },
     {
-      "id": 40,
+      "id": 45,
       "type": "stat",
       "title": "Homelab share",
       "description": "Homelab's part of the API-price value. Only as complete as the machines that report: xero only until the Macs are added.",
@@ -161,7 +161,7 @@
       ]
     },
     {
-      "id": 41,
+      "id": 46,
       "type": "stat",
       "title": "Sessions",
       "description": "Sessions that used any tokens, the bots' runs included.",
@@ -210,7 +210,7 @@
       ]
     },
     {
-      "id": 42,
+      "id": 47,
       "type": "bargauge",
       "title": "Homelab vs work",
       "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. work = repositories not owned by pjangam on GitHub; other = your other repositories, and anything run outside a repository.",
@@ -267,7 +267,7 @@
       }
     },
     {
-      "id": 43,
+      "id": 48,
       "type": "bargauge",
       "title": "By what used it",
       "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. my sessions = started by you; ideas-bot, incidents (Claude triage) and commit-hook run by themselves.",
@@ -324,7 +324,7 @@
       }
     },
     {
-      "id": 37,
+      "id": 42,
       "type": "bargauge",
       "title": "Work, by client / task",
       "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. From the folder Claude was started in: ~/code/techspian/<client>/<task>.",
@@ -381,7 +381,7 @@
       }
     },
     {
-      "id": 44,
+      "id": 49,
       "type": "bargauge",
       "title": "By repository",
       "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. ",
@@ -438,7 +438,7 @@
       }
     },
     {
-      "id": 45,
+      "id": 50,
       "type": "bargauge",
       "title": "By model",
       "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. ",
@@ -495,7 +495,7 @@
       }
     },
     {
-      "id": 46,
+      "id": 51,
       "type": "bargauge",
       "title": "Tokens by kind",
       "description": "cacheRead = re-reading the conversation so far (cheapest), cacheCreation = storing it, input = new text, output = what Claude wrote (dearest).",
@@ -552,7 +552,7 @@
       }
     },
     {
-      "id": 47,
+      "id": 52,
       "type": "timeseries",
       "title": "Worth at API prices, over time",
       "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. Each bar is the total for its period, an hour at least; it appears once the period has ended.",
@@ -633,7 +633,7 @@
       ]
     },
     {
-      "id": 48,
+      "id": 53,
       "type": "timeseries",
       "title": "Tokens, over time",
       "description": "Each bar is the total for its period, an hour at least; it appears once the period has ended.",
@@ -714,7 +714,7 @@
       ]
     },
     {
-      "id": 49,
+      "id": 54,
       "type": "bargauge",
       "title": "Top sessions",
       "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. The 10 biggest in the range. Long sessions cost the most: each request re-reads them.",
@@ -771,7 +771,7 @@
       }
     },
     {
-      "id": 50,
+      "id": 55,
       "type": "bargauge",
       "title": "By machine",
       "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. ",
@@ -828,7 +828,7 @@
       }
     },
     {
-      "id": 51,
+      "id": 56,
       "type": "bargauge",
       "title": "Main session vs helpers",
       "description": "Tokens priced at API list rates. Not a bill: the subscription is flat. subagent = helper agents a session starts; auxiliary = titles and summaries.",

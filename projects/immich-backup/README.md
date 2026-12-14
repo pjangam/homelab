@@ -1,8 +1,8 @@
 # Immich backup
 
 Off-site copy of Immich's originals in S3 Glacier Deep Archive, read only if
-the Kingston SSD and the local backup are both lost. Plan, costs and the
-local (SD card) half: the "Offsite backup for Immich photo data" entry in
+the Kingston SSD and the local backup (USB HDD, `projects/hdd-backup/`) are
+both lost. Plan and costs: the "Offsite backup for Immich photo data" entry in
 `PROJECTS.md`. How it works and how to restore: the header of
 `archive_to_glacier.sh`.
 

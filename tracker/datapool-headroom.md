@@ -81,3 +81,4 @@ Measured with `zfs list -r -o name,used,logicalused,copies datapool`; her size f
 - 2026-12-14: `install.sh` run by the user; first full copy started 12:01. Bhakti's zips will move to the HDD before her import.
 - 2026-12-14: first full copy done 12:01-12:17 (90.3G on the HDD, Kingston peaked at 57°C at the 100 MB/s cap); scrub 16 min, 0 errors. Next: the `copies=1` rewrite.
 - 2026-12-14: `services/immich/rewrite_single_copy.sh` written for the `copies=1` rewrite, with `zfs send`/`receive` instead of the planned rsync: snapshots keep their GUIDs, so the HDD backup continues incrementally and no second full copy is needed. Its test has not run yet (needs sudo). Backup units got `OnFailure=` alerts and a 6 h limit.
+- 2026-12-14: rewrite copy at 60 MB/s took the Kingston to 70-72°C (guard clamped it); about 22-31 MB/s held 67°C. HDD SMART, space and last-success metrics in Grafana, with alerts for bad sectors, 80% full and an overdue backup or scrub.
