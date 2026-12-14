@@ -26,8 +26,9 @@ echo bk-20200101-first >"$T/state/immich-upload.sent"
 
 run copy; ok "copy" "[ $? = 0 ]"
 echo new >"$U/library/b.jpg"; rm "$U/encoded-video/v.mp4"; echo v2 >"$U/encoded-video/v2.mp4"
-printf '#!/bin/sh\n[ "$1" = mount ] && case "$2" in */immich-upload-old) exit 1;; esac\nexec %s "$@"\n' "$(command -v zfs)" >"$T/zfs"; chmod +x "$T/zfs"
+printf '#!/bin/sh\ncase "$1 $2" in "rename "*/immich-upload-old/encoded-video) exit 1;; esac\nexec %s "$@"\n' "$(command -v zfs)" >"$T/zfs"; chmod +x "$T/zfs"
 want=1 PATH=$T:$PATH run switch >/dev/null
+ok "a switch can be made to break midway" 'grep -q "^FAILED, putting" "$T/out"'
 ok "a switch that breaks midway undoes itself" '[ "$(zfs get -H -o value copies $P/immich-upload)" = 2 ] && [ -f "$U/encoded-video/v2.mp4" ] && ! zfs list $P/immich-upload-old >/dev/null 2>&1'
 sleep 1
 run switch; ok "switch" "[ $? = 0 ]"
