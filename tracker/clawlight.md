@@ -2,6 +2,8 @@
 **Status:** Done
 
 #### Open items
+- [ ] **Pramod:** try the new floating card in a real browser (resizing, clicking a session)
+- [ ] **Together, once the floating card is settled:** build the Mac menu bar app ([below](#next-idea-mac-menu-bar-app))
 - [ ] **Pramod:** say whether xero should report usage limits too; it has no status line, so the numbers only move while a Mac session is open
 
 **Why:** a desk light that shows at-a-glance status for coding agent sessions (Claude Code, Opencode, Codex CLI, GitHub Copilot CLI) via color-coded signal - green for active work, red when input is needed - so a running session doesn't need active alt-tabbing to check on.
@@ -33,6 +35,16 @@ Borrowed from `clawlight-cli`'s jump-to-terminal. Clicking a session on the page
 
 #### Known limitation
 Not planned to be fixed: stale sessions from force-closed terminals (no graceful `SessionEnd`) only clear after a 30min timeout or a manual `systemctl --user restart clawlight-server.service` - user explicitly chose to leave the timeout as-is rather than shorten it.
+
+#### Next idea: Mac menu bar app
+Asked for 2026-12-15, not started: a menu bar icon like Flycut's; clicking it opens the small card, instead of a window that is always on top.
+
+- **Feasible, for free.** No App Store and no paid Apple developer account: an app built on the Mac it runs on carries no download quarantine, so Gatekeeper should not block it.
+- **Shape:** a small Swift app. The icon takes the light's colour; a click opens a popover with a web view of the card.
+- **Reuse:** the card from `clawlight/web/index.html` on a card-only address, so a design change needs no rebuild. The server stays as it is.
+- **Extras it makes possible:** clicking a session jumps to its console, start at login, a percentage next to the icon.
+- **To settle:** which Macs (`mbp19` is Intel, so build there or build for both), and what the icon shows when xero is unreachable (it must not keep an old colour).
+- **Effort:** ~1 evening for a first version. **Cost:** ₹0.
 
 #### Possible future scope, not started: hardware version
 ESP32-C6, diffused RGB LED (3-lens beacon), USB-C powered, <0.5W. Open-source - firmware, CLI daemon, and hardware design all public on GitHub; sold pre-flashed but self-buildable/flashable too. Would replace "open a browser tab" with an always-visible physical light, same status source (could reuse `clawlight/server.py`'s API rather than needing its own daemon). Not proactive - revisit if the software version's browser-tab requirement becomes a real annoyance.
