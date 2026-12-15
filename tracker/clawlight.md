@@ -5,6 +5,7 @@
 - [ ] **Together, at the 2019 MacBook:** pull, restart its focus agent and check the Claude processes it reports; until then its quiet sessions still drop after 30 minutes
 - [ ] **Pramod:** try the new floating card in a real browser (resizing, clicking a session)
 - [ ] **Pramod:** after 5+ idle hours, look whether the Session row is still on the page; `/usage` may print no reset time then, which would hide it
+- [ ] **Pramod, at home on the monitor:** ⌘-drag the menu bar dot to the far right, past Hidden Bar's `|` (beside the notch there is no room for it, and the app cannot place itself)
 - [ ] **Pramod:** use the [menu bar app](../clawlight/menubar/README.md) for a few days: click a session, try "Open at Login", and at home allow the local network prompt
 
 **Why:** a desk light that shows at-a-glance status for coding agent sessions (Claude Code, Opencode, Codex CLI, GitHub Copilot CLI) via color-coded signal - green for active work, red when input is needed - so a running session doesn't need active alt-tabbing to check on.
