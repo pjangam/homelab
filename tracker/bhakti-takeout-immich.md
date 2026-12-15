@@ -6,10 +6,8 @@
 
 #### Open items
 - [ ] **Pramod:** delete the Mac copies of `-2-001`/`-2-002` (both tested ok on xero 2026-11-14)
-- [ ] **Claude, once the upload ends:** check the result with `verify_takeout.py`
-- [ ] **Claude, once the upload ends:** lift the CPU cap put on for fan noise: `docker update --cpus 4 immich_server`
 - [ ] **Together, after the upload:** run the paused ML queues on the 2019 Intel MacBook (`remote_ml_mac.sh` there, `remote_ml.sh on` on xero), then resume the rest on xero (list in [`next-steps.md`](../projects/hdd-backup/next-steps.md) stage 5)
-- [ ] **Pramod, after the check:** close the zips with `sudo projects/hdd-backup/takeout_zips.sh close`, so hourly backups go on
+- [ ] **Pramod, now (check passed):** close the zips with `sudo projects/hdd-backup/takeout_zips.sh close`, so hourly backups go on
 - [ ] **Together:** import with `import_takeout.py`, following "Running a whole-library import" in `services/immich/README.md` (`--dry-run`, then `--limit 5`, then all)
 - [ ] **Claude:** check it with `verify_takeout.py --owner`, re-measure `datapool` for "datapool storage headroom"
 - [ ] **Pramod:** only then decide on Google One
@@ -28,3 +26,4 @@
 - 2026-12-14: her API key (made 2026-11-08) tested: works, all permissions. Her zips are being moved to the backup HDD.
 - 2026-12-14: zips now only on the backup HDD (`backup/takeout-bhakti`), verified; originals are at `copies=1`, so storage is sorted. Google Photos stays until the import is verified.
 - 2026-12-14: full import started 19:37 from the HDD, 23,236 files (266 GB), 12 MB/s, pausing at SSD 60°C. Not waiting for the SATA cable (user). Immich's AI and video queues paused until it ends, to keep clear of the load guard.
+- 2026-12-15: import finished 14:07: 22,828 created, 403 already there, 0 failed, all 11 albums. `verify_takeout.py` against her library: 22,839 of 22,896 unique files present; the 57 missing are all in Google's bin (left out on purpose), 0 damaged. CPU cap lifted.
