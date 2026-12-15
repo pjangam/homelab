@@ -70,6 +70,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKNavigatio
     var polling = false
     var generation = 0           // bumped to disown a poll that began before sleep or a network change
     var lastLogged = ""
+    var lastPath = ""
 
     let colours: [String: NSColor] = [  // same as COLORS in web/index.html
         "waiting": NSColor(srgbRed: 0.937, green: 0.267, blue: 0.267, alpha: 1),
@@ -98,22 +99,32 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKNavigatio
         RunLoop.main.add(timer, forMode: .common)
 
         // The right address depends on the network, and sleep makes everything old.
-        pathMonitor.pathUpdateHandler = { [weak self] _ in self?.startOver("network changed") }
+        // macOS reports a path again and again without it changing, so compare.
+        pathMonitor.pathUpdateHandler = { [weak self] path in
+            let now = "\(path.status) \(path.availableInterfaces.map(\.name)) \(path.gateways)"
+            guard let self, now != self.lastPath else { return }
+            self.lastPath = now
+            self.startOver("network changed", forget: false)
+        }
         pathMonitor.start(queue: .main)
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-                self?.startOver("woke up")
+                self?.startOver("woke up", forget: true)
             }
         log("started")
     }
 
-    func startOver(_ why: String) {
+    /// `forget` drops the colour at once; otherwise it stays until a poll fails.
+    func startOver(_ why: String, forget: Bool) {
         log(why)
         generation += 1
         polling = false
         server = ""
-        status = nil
-        render()
+        if forget {
+            status = nil
+            render()
+            tellCard("goOffline()")
+        }
         poll()
     }
 
@@ -139,6 +150,9 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKNavigatio
     func finish(_ mine: Int, _ base: String, _ result: Status?) {
         guard mine == generation else { return }
         polling = false
+        // Keep the card in step with the dot: it cannot tell by itself right away.
+        if result == nil, status != nil { tellCard("goOffline()") }
+        if result != nil, status == nil { tellCard("fetchStatus()") }
         status = result
         server = result == nil ? "" : base  // after a failure, work the address out again
         render()
@@ -198,7 +212,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKNavigatio
             popover.performClose(nil)
         } else if let button = item.button {
             showCard()
-            webView.evaluateJavaScript("fetchStatus()") { _, _ in }  // it may have been asleep
+            tellCard("fetchStatus()")  // it may have been asleep
             NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         }
@@ -215,6 +229,14 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKNavigatio
         guard let url = URL(string: server + "/clawlight/?card"), url != loadedURL else { return }
         loadedURL = url
         webView.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8))
+    }
+
+    /// Calls a function of the page, if the page is what is loaded.
+    func tellCard(_ call: String) {
+        guard loadedURL != nil, !webView.isLoading else { return }
+        webView.evaluateJavaScript("void \(call)") { _, error in
+            if let error { log("card \(call): \(error.localizedDescription)") }
+        }
     }
 
     func showMessage(_ message: String) {
@@ -246,6 +268,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKNavigatio
             entry.state = on ? .on : .off
         }
         add("Open Full Page", #selector(openPage))
+        add("Reload Card", #selector(reloadCard))
         add("Show Session Percentage", #selector(togglePercent), on: UserDefaults.standard.bool(forKey: "showPercent"))
         add("Open at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
@@ -263,6 +286,11 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKNavigatio
                 if let url = URL(string: base + "/clawlight/") { NSWorkspace.shared.open(url) }
             }
         }
+    }
+
+    @objc func reloadCard() {
+        loadedURL = nil
+        showCard()
     }
 
     @objc func togglePercent() {

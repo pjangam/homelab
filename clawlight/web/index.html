@@ -42,6 +42,8 @@
     flex-direction: column;
     gap: 4px;
     align-items: center;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
   /* A reachable session is a button: clicking it jumps the terminal on that
      host to the pane. Styled as a row rather than a button so the light stays
@@ -53,6 +55,9 @@
     border: 1px solid transparent;
     border-radius: 6px;
     padding: 3px 10px;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
   }
   button.session { cursor: pointer; }
   button.session:hover { color: #eee; border-color: #444; background: #16161a; }
@@ -161,6 +166,9 @@ function resetTime(ts, weekday) {
   if (at.toDateString() === new Date().toDateString()) return time;
   return `${at.toLocaleDateString('en-US', { weekday })} ${time}`;
 }
+
+// Short form for the card; a time with no "reset" in front is one still to come.
+const cardReset = (row) => (row.expired ? 'reset ' : '') + resetTime(row.resetsAt, 'short');
 
 // One row per limit, for the page and the floating window alike.
 function usageRows() {
@@ -382,7 +390,7 @@ function buildCard() {
     rows.forEach((row) => {
       const cell = make('div', '');
       cell.append(make('span', '', row.title), make('b', '', row.pct),
-        make('span', '', resetTime(row.resetsAt, 'short')));
+        make('span', '', cardReset(row)));
       limits.append(cell);
     });
     card.append(limits);
@@ -460,7 +468,7 @@ function drawCanvas() {
       const x = 12 + i * 96;
       text(row.title, x, H - 46, 10.5, '#999');
       text(row.pct, x, H - 30, 15, '#fff', 'left', 'bold');
-      text(resetTime(row.resetsAt, 'short'), x, H - 13, 10, '#999');
+      text(cardReset(row), x, H - 13, 10, '#999');
     });
   }
 
@@ -501,17 +509,29 @@ function drawCanvas() {
   if (videoTrack) videoTrack.requestFrame();
 }
 
+// Redraws only on news, so a row is never replaced under the pointer for nothing.
+let lastPayload = '';
+function receive(payload) {
+  if (payload === lastPayload && !offline) return;
+  lastPayload = payload;
+  applyState(JSON.parse(payload));
+}
+
 function goOffline() {
   offline = true;
-  labelEl.textContent = 'unreachable';
+  lightEl.style.backgroundColor = cardLook().css;
+  lightEl.style.color = cardLook().css;
+  labelEl.textContent = cardLook().label;
+  sublabelEl.textContent = emptyText();
   renderUsage();
   drawCanvas();
 }
 
 async function fetchStatus() {
   try {
-    const res = await fetch('/clawlight/api/status', { cache: 'no-store' });
-    applyState(await res.json());
+    const res = await fetch('/clawlight/api/status', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error(res.status);
+    receive(await res.text());
   } catch (e) {
     goOffline();
   }
@@ -519,7 +539,7 @@ async function fetchStatus() {
 
 function connectEvents() {
   const source = new EventSource('/clawlight/api/events');
-  source.onmessage = (ev) => applyState(JSON.parse(ev.data));
+  source.onmessage = (ev) => receive(ev.data);
   source.onerror = () => {
     source.close();
     goOffline(); // the reconnect sends a full snapshot, which clears it
@@ -600,6 +620,9 @@ if (new URLSearchParams(window.location.search).has('card')) {
 
 fetchStatus();
 connectEvents();
+// The event stream can die without an error (sleep, a dropped network) and would
+// then leave the last colour up, so ask as well.
+setInterval(fetchStatus, 10000);
 </script>
 </body>
 </html>

@@ -3,6 +3,7 @@
 
 #### Open items
 - [ ] **Pramod:** try the new floating card in a real browser (resizing, clicking a session)
+- [ ] **Pramod:** after 5+ idle hours, look whether the Session row is still on the page; `/usage` may print no reset time then, which would hide it
 - [ ] **Pramod:** use the [menu bar app](../clawlight/menubar/README.md) for a few days: click a session, try "Open at Login", and at home allow the local network prompt
 
 **Why:** a desk light that shows at-a-glance status for coding agent sessions (Claude Code, Opencode, Codex CLI, GitHub Copilot CLI) via color-coded signal - green for active work, red when input is needed - so a running session doesn't need active alt-tabbing to check on.
@@ -56,3 +57,4 @@ ESP32-C6, diffused RGB LED (3-lens beacon), USB-C powered, <0.5W. Open-source - 
 - 2026-12-15: the floating window changed from a narrow colour bar to a card (colour, sessions, limits), picked by the user from three mock-ups. On desktop Chromium it is a real document, so it resizes freely, wraps text and its sessions can be clicked; Safari and iOS still float a picture of the same card.
 - 2026-12-15: xero now asks for the limits itself (`claude -p /usage` every 5 min, 0 tokens) and the Mac's reporter is gone (user: xero is always on, the MacBook is a laptop that can be off or go back to the employer).
 - 2026-12-15: Mac menu bar app built (`clawlight/menubar/`): a coloured dot, the card in a popover, built locally by a script with no Xcode or developer account.
+- 2026-12-15: review of the usage limits and the menu bar app; all seven findings fixed (a dead server no longer leaves the old colour on the page or card, the dot no longer blinks on network events). Decided: the limits shown are always those of the account xero is logged in to.

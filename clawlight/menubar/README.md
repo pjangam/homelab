@@ -22,7 +22,7 @@ clawlight/menubar/build.sh --uninstall  # app, login item, settings and log
 - **Build it on each Mac.** It is built for that Mac's own processor.
 - **Re-run after** changing `main.swift` or `../server-url.sh`, or re-running the
   hook setup. The card is a web page from xero (`/clawlight/?card`), so a change
-  to its look needs no rebuild.
+  to its look needs no rebuild, only "Reload Card" in the right-click menu.
 
 ## The dot
 
@@ -31,7 +31,7 @@ clawlight/menubar/build.sh --uninstall  # app, login item, settings and log
 | red, green, amber, grey | needs input, active, running shells, idle |
 | **hollow grey ring** | not known: xero is not answering, or the Mac just woke up |
 
-Right-click for the full page, the session percentage next to the dot, opening
+Right-click for the full page, reloading the card, the session percentage next to the dot, opening
 at login, and quitting.
 
 ## Worth knowing

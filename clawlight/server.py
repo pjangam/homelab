@@ -272,9 +272,10 @@ def parse_usage(text: str, now: float) -> dict[str, dict]:
 def fetch_usage() -> str:
     claude = shutil.which("claude") or str(Path.home() / ".local/bin/claude")
     # Hooks off, or this run would report itself to the light as a session.
+    # Telemetry off, or each poll adds an empty session to the usage metrics.
     return subprocess.run(
         [claude, "-p", "/usage", "--no-session-persistence", "--strict-mcp-config",
-         "--settings", '{"disableAllHooks": true}'],
+         "--settings", '{"disableAllHooks": true, "env": {"CLAUDE_CODE_ENABLE_TELEMETRY": "0"}}'],
         stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60, cwd=Path.home(), check=True,
     ).stdout
 
