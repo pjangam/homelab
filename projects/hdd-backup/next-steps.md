@@ -100,7 +100,7 @@ nice -n 19 ionice -c3 python3 -I services/immich/verify_takeout.py ~/takeout-ver
 ```
 
 - [x] Nothing missing except the 57 files from Google's bin (2026-12-15)
-- [ ] `hdd-backup.timer` running again, and a backup `done` since the import
+- [x] `hdd-backup.timer` running again, and a backup `done` since the import (2026-12-15 16:30)
 - [ ] Her photos are in the monthly S3 archive (1st, 04:00)
 - [ ] Re-measure `datapool`
 - [ ] Only then: delete the zips and the `.env` key, and decide on her Google One plan
