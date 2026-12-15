@@ -109,6 +109,14 @@ check("silent for 30 min it is your turn, without a push", (light(), pushes), ({
 reset(); event("old", "waiting"); clock[0] += 5; event("new", "active"); quiet(20, ["1"]); event("new", "active"); quiet(12, ["1"])
 check("only the newest session of a process is kept", light(), {"new": "active"})
 
+# --- the car's one line ---------------------------------------------------------
+reset()
+for name, cwd, state in (("debug", "/home/p/code/homelab", "waiting"), ("postbooking", "/x/postbooking", "waiting"),
+                         ("cleanup", "/x/cleanup", "waiting"), ("busy", "/x/busy", "active")):
+    srv.report(name, "mac", state, cwd, SOCK, "%1", name, "1")
+check("the car names work sessions before homelab ones", srv.summary(srv.snapshot())["text"],
+      f"{srv.SUMMARY_PREFIX['waiting']}: cleanup:cleanup, postbooking:postbooking, homelab:debug")
+
 # --- restarts -------------------------------------------------------------------
 srv.STATE_FILE = Path(tempfile.mkdtemp()) / "deep" / "sessions.json"
 reset(); event("a", "input_needed"); event("b", "shells", pid="2"); before = srv.snapshot(); srv.save_sessions()

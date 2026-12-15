@@ -8,3 +8,4 @@
 #### Log
 - 2026-10-23: sensor shipped and verified in HA. Considered and not pursued: a Scriptable widget like the clock's clawlight column (needs iOS 26 for CarPlay widgets, and widgets refresh only every 5-15 min anyway).
 - 2026-10-26: seen working in the car; closed with the one-session limitation documented.
+- 2026-12-15: homelab sessions are named last in the line, so work ones are what the tile shows (user).

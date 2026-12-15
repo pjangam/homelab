@@ -734,16 +734,21 @@ def session_name(s: dict) -> str:
     return f"{s['label']}:{s['session']}" if s["session"] else s["label"]
 
 
+def summary_order(s: dict) -> tuple[bool, str]:
+    """By name, homelab ones last: the car shows only the start, and work matters there."""
+    return s["label"] == "homelab", session_name(s)
+
+
 def summary(snap: dict) -> dict:
     agg = snap["state"]
     sessions = [
         {"name": session_name(s), "host": s["host"], "state": s["state"]}
-        for s in snap["sessions"]
+        for s in sorted(snap["sessions"], key=summary_order)
     ]
     if agg in SUMMARY_PREFIX:
         # Only the sessions in the aggregate's own state are named: when one
         # needs you, that is the one to see, not the ones working fine.
-        names = sorted(s["name"] for s in sessions if s["state"] == agg)
+        names = [s["name"] for s in sessions if s["state"] == agg]
         text = f"{SUMMARY_PREFIX[agg]}: {', '.join(names)}"
     else:
         text = "Idle" if sessions else "No sessions"

@@ -538,7 +538,8 @@ shown there. Instead `server.py` publishes a human-readable summary to
 creates **`sensor.clawlight_claude`** ("Claude") by itself. Its state is one
 short line - `Needs you: homelab:rebalance`, `Working: ...`, `Shells running:
 ...`, `Idle` or `No sessions` - naming only the sessions in the aggregate's
-state, with the same `dir:tmux-session` names as the clock. The full session
+state, with the same `dir:tmux-session` names as the clock, homelab ones last so
+that work is what fits on the tile. The full session
 list is in its `sessions` attribute. It goes unavailable with the server, via
 the same `clawlight/availability` last-will the LED uses. `clawlight/state` is
 unchanged, so the LED is not affected.
