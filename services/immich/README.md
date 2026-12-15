@@ -78,12 +78,23 @@ fallback, concurrency 6), `status` to check, and `off` plus
 
 First run, 2026-10-30: ~270 assets/min face detection and ~620/min smart search
 on the Mac, against ~21/min on xero's 2 cores; the Kingston's 70°C pause was
-the only limit. Two lessons:
+the only limit. Lessons:
 - **Check the Mac's link first.** Through the TP-Link extender it did ~250KB/s
   even on the LAN, which caps remote ML near one asset a second whatever the
   CPU. On the router directly (its 2.4GHz SSID; the 5GHz one gives xero no LAN
   access to the Mac) it did ~7.3MB/s. Use the Mac's tailnet address: its LAN IP
   is DHCP with a randomised MAC and changes on reassociation.
+- **Fastest setting found (2026-12-15): `CPUS=10` on the Mac with 8 parallel jobs**
+  (`CPUS=10 remote_ml_mac.sh vX.Y.Z`, `REMOTE_CONCURRENCY=8 remote_ml.sh on`).
+  More jobs do not help once the container's CPU cap is reached. Quit the Mac's
+  browsers first: faces went from 155 to 279/min when Vivaldi was closed.
+
+  | Mac CPU cap | Parallel jobs | Faces/min |
+  |---|---|---|
+  | 6 | 6 | 212-245 |
+  | 6 | 10-14 | 195-241 |
+  | 10 | 12 | 332 |
+  | 10 | **8** | **429** |
 - **If ghcr pulls truncate** ("failed to read expected number of bytes:
   unexpected EOF"), side-load the image from xero, which already has it:
   `docker save -o <tmp>/ml.tar ghcr.io/immich-app/immich-machine-learning:vX.Y.Z`
