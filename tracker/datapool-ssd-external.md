@@ -5,8 +5,7 @@
 **Effort:** ~1 evening
 
 #### Open items
-- [ ] **Pramod:** buy the 22-pin SATA extension (parts below); check the length is 20-30cm and that it can be returned
-- [ ] **Together, as soon as the cable is here (SATA errors came back 2026-12-14 19:38):** fit it with xero off and unplugged, tie down both joints, then check the link is 6.0 Gbps, scrub (`sudo tools/zfs/scrub_once.sh schedule 02:00`; a restart drops the one set for 2026-12-16 02:00), and confirm SMART CRC is still 0 (it was 0 on 2026-12-14). If not, return the cable
+- [ ] **Pramod:** set a clean scrub over the new cable: `sudo tools/zfs/scrub_once.sh schedule 02:00`, then read SMART again: `CRC_Error_Count` (218) must still be 4. If it rises, reseat or return the cable
 - [ ] **Pramod, next planned shutdown:** fix the SSD to the board and tie its cable down, with the fan if wanted. It is still loose, and a nudge took `datapool` offline on 2026-12-14. **Never touch the SSD, its cable or a fan near it while xero is on**
 - [ ] **Pramod:** add a dust clean to the routine now that the case stays open (the blower pulls dust straight onto the board; last clean 2026-08-21)
 
@@ -62,3 +61,4 @@ qty | item | est | note
 - 2026-12-14: no fan fitted; the stock ribbon is too short. SSD now sits on the Skadis side. SMART after the disconnect: CRC, reallocated, uncorrectable and fail counts all 0. Decided to buy a 22-pin extension cable.
 - 2026-12-14: **SATA errors again, 19:38-19:39**, two minutes into Bhakti's import and with nobody touching it: 4 link resets (`interface fatal error`, `Handshk`), 8 failed writes counted by ZFS, `No known data errors`. Linux dropped the link from 6.0 to 3.0 Gbps and it ran clean from then to at least 22:10. Points at the cable or connector, so reseating did not fix it. After the cable: `zpool clear datapool`, then a scrub; a restart puts the link back at 6.0.
 - 2026-12-15: no SATA errors since the burst at 2026-12-14 19:38-19:39 (8 failed writes, link down to 3.0 Gbps). `tools/zfs/scrub_once.sh` written (user): a scrub at 02:00 that clears the counts only if clean. The user schedules it with sudo.
+- 2026-12-15: **SATA extension fitted**, xero back 20:49. Link 6.0 Gbps, 6GB written and read back over it with matching checksums and 0 link errors (SSD 63°C). `CRC_Error_Count` is **4**, the new baseline: it was 0 on 2026-12-14 afternoon, and the link reset 4 times at 19:38 that evening on the old connection.
