@@ -29,8 +29,8 @@
 #                           the app icon - iTerm2 is "iTerm". Verify with
 #                           `osascript -e 'tell application "X" to activate'`.
 #
-# It also tells the server, about twice a minute, which tmux panes here have
-# Claude running, so a quiet session stays on the light and a closed one leaves.
+# It also tells the server, about twice a minute, which Claude processes are
+# running here, so a quiet session stays on the light and a closed one leaves.
 #
 # Needs `curl`, `jq` and `tmux`. Sessions started outside tmux are reported as
 # unreachable by the server and never reach this script.
@@ -251,27 +251,18 @@ raise_ssh_tab() {
   select_terminal_tab "$tty"
 }
 
-# Which panes have Claude running. Looks at every process on the pane's terminal
-# rather than tmux's pane_current_command, which names whatever is in front (an
-# editor Claude opened, say). Says nothing when tmux gives no answer: "don't
-# know" must not read as "all closed".
-PANES_EVERY_SECONDS=30
-report_panes() {
-  local rows payload
-  rows="$(tmux list-panes -a -F '#{pane_tty} #{pane_id} #{socket_path} #{pid}' 2>/dev/null)"
-  [ -n "$rows" ] || return 0
-  payload="$({ ps -A -o tty=,args= 2>/dev/null; echo "--panes--"; printf '%s\n' "$rows"; } | awk '
-      $1 == "--panes--" { panes = 1; next }
-      !panes {
-        name = $2; sub(/.*\//, "", name)
+# The Claude processes running here, by pid. Says nothing when ps gives no
+# answer: "don't know" must not read as "all closed".
+ALIVE_EVERY_SECONDS=30
+report_alive() {
+  local payload
+  payload="$(ps -A -o pid=,args= 2>/dev/null | awk '
+      { name = $2; sub(/.*\//, "", name)
         if (name == "node") { name = $3; sub(/.*\//, "", name) }
-        if (name == "claude") running["/dev/" $1] = 1
-        next
-      }
-      { socket = $3; pid = $4; if ($1 in running) print $2 }
-      END { print socket; print pid }' \
-    | jq -Rnc --arg host "$host" '[inputs] | {host: $host, tmux_socket: .[-2], tmux_pid: .[-1], panes: .[:-2]}')"
-  [ -n "$payload" ] && curl -fsS -m 5 -X POST "$server_url/clawlight/api/panes" \
+        if (name == "claude") print $1 }
+      END { if (NR) print "ok" }' \
+    | jq -Rnc --arg host "$host" '[inputs] | select(.[-1] == "ok") | {host: $host, pids: .[:-1]}')"
+  [ -n "$payload" ] && curl -fsS -m 5 -X POST "$server_url/clawlight/api/alive" \
     -H 'Content-Type: application/json' -d "$payload" >/dev/null 2>&1
 }
 
@@ -297,9 +288,9 @@ while :; do
   while IFS= read -r line; do
     # The server's keepalive every 10 s is the clock. In the background, so a
     # slow report never delays a jump.
-    if [ $((SECONDS - ${panes_at:--99})) -ge "$PANES_EVERY_SECONDS" ]; then
-      panes_at=$SECONDS
-      report_panes &
+    if [ $((SECONDS - ${alive_at:--99})) -ge "$ALIVE_EVERY_SECONDS" ]; then
+      alive_at=$SECONDS
+      report_alive &
     fi
     case "$line" in
       data:*) ;;

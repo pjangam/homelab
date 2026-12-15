@@ -15,7 +15,9 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -32,12 +34,12 @@ STATE_FILE = Path.home() / ".local/state/clawlight/sessions.json"
 PREFIX = "/clawlight"
 WEB_DIR = Path(__file__).parent / "web"
 # Not heard from in this long = off the light. "Heard from" is a hook event, or the
-# host's focus agent finding Claude still running in the session's tmux pane.
+# host's focus agent finding the session's Claude process still running.
 STALE_AFTER_SECONDS = 30 * 60
 # A stale session that had a pane is only set aside, for this long, because a
 # laptop asleep looks just like a closed terminal. It returns if its agent does.
-DORMANT_SECONDS = 24 * 3600
-# Claude has to be missing from the pane this many reports in a row (~30 s apart).
+DORMANT_SECONDS = 14 * 24 * 3600
+# The process has to be missing from this many reports in a row (~30 s apart).
 MISSES_BEFORE_GONE = 2
 # `input_needed` is `waiting` as far as the light is concerned; what sets it
 # apart is that it comes only from the hooks that mean Claude is actually
@@ -233,12 +235,6 @@ sessions: dict[str, dict] = {}
 # Stale sessions that may come back - see DORMANT_SECONDS. Same entries.
 dormant: dict[str, dict] = {}
 
-# Sessions that were asking for input as of the last report, so notifications
-# are EDGE-triggered on a session newly asking rather than fired on every hook
-# event while it sits at a prompt. Per-session rather than one aggregate flag,
-# so a second console asking while the first is still unanswered still alerts.
-# Guarded by `lock` along with `sessions`.
-last_needing: set[str] = set()
 last_notify_ts = 0.0
 
 
@@ -332,32 +328,22 @@ def heard_from(entry: dict) -> float:
     return max(entry["ts"], entry.get("seen", 0.0))
 
 
-def same_socket(a: str, b: str) -> bool:
-    # macOS: /tmp is a link to /private/tmp, and tmux reports either.
-    return a.removeprefix("/private") == b.removeprefix("/private")
+def report_alive(host: str, pids: set[str]):
+    """A focus agent's list of the Claude processes running on its host.
 
-
-def report_panes(host: str, tmux_socket: str, tmux_pid: str, panes: set[str]):
-    """A focus agent's list of the panes on its host that have Claude running.
-
-    Keeps the sessions in those panes on the light however quiet they are, and
-    takes the others off.
+    Keeps their sessions on the light however quiet they are, and takes off the
+    ones whose process is gone. Only for sessions in tmux: elsewhere (an editor's
+    terminal) a forgotten Claude can run for days, so those just go stale.
     """
     now = time.time()
     with lock:
         prune_locked()
-        newest: dict[str, str] = {}  # pane -> the session that last did something there
+        newest: dict[str, str] = {}  # pid -> its latest session (/clear starts another)
         for sid, entry in [*dormant.items(), *sessions.items()]:
-            if entry["host"] != host or not same_socket(entry["tmux_socket"], tmux_socket):
+            pid = entry.get("claude_pid")
+            if entry["host"] != host or not pid or not entry["tmux_pane"]:
                 continue
-            if entry.get("tmux_pid", tmux_pid) != tmux_pid:
-                # That tmux server is gone, and the new one counts its panes from
-                # %0 again: the same pane id is now somebody else's.
-                sessions.pop(sid, None)
-                dormant.pop(sid, None)
-                continue
-            pane = entry["tmux_pane"]
-            if pane not in panes:
+            if pid not in pids:
                 if "seen" not in entry:
                     continue  # never recognised there, so its absence says nothing
                 entry["misses"] = entry.get("misses", 0) + 1
@@ -366,38 +352,37 @@ def report_panes(host: str, tmux_socket: str, tmux_pid: str, panes: set[str]):
                     dormant.pop(sid, None)
                 continue
             entry["misses"] = 0
-            other = newest.get(pane)
+            other = newest.get(pid)
             if other is None or entry["ts"] >= (sessions.get(other) or dormant[other])["ts"]:
-                newest[pane] = sid
+                newest[pid] = sid
 
-        # Only the newest: an earlier session in the same pane that never said
-        # goodbye is left to go stale.
         for sid in newest.values():
             if sid in dormant:
                 sessions[sid] = dormant.pop(sid)
-                if sessions[sid]["needs_input"]:
-                    last_needing.add(sid)  # already pushed for, before it went quiet
             entry = sessions[sid]
             entry["seen"] = now
             # Working sessions fire hooks all the time. One silent this long was
             # interrupted (Esc fires none) or lost its "done" on the way here, so
-            # it is your turn. Not needs_input, so it never sends a push.
+            # it is your turn.
             if now - entry["ts"] > STALE_AFTER_SECONDS:
                 entry["background"] = 0
                 if entry["foreground"] == "active":
                     entry["foreground"] = "waiting"
+        maybe_notify_locked()
 
 
 def load_sessions():
     """Read back what save_sessions() wrote. A bad file means starting empty."""
-    global last_needing
     try:
         saved = json.loads(STATE_FILE.read_text())
         with lock:
             sessions.update(saved["sessions"])
             dormant.update(saved["dormant"])
             prune_locked()
-            last_needing = set(needing_input_locked())  # already pushed for
+            for entry in [*sessions.values(), *dormant.values()]:
+                if entry.get("push") == "due":
+                    del entry["push"]  # its timer died with the old server
+            maybe_notify_locked()
     except FileNotFoundError:
         pass
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
@@ -407,9 +392,15 @@ def load_sessions():
 
 
 last_saved = ""
+save_lock = threading.Lock()  # the loop and the shutdown both save
 
 
 def save_sessions():
+    with save_lock:
+        save_sessions_locked()
+
+
+def save_sessions_locked():
     global last_saved
     with lock:
         text = json.dumps({"sessions": sessions, "dormant": dormant})
@@ -464,12 +455,20 @@ def schedule(delay: float, fn):
 
 
 def maybe_notify_locked():
-    """Arm a delayed push for any session that just started asking. Holds `lock`."""
-    global last_needing
+    """Arm a delayed push for any session that just started asking. Holds `lock`.
 
+    Edge-triggered through the entry's `push`: absent = not asking, "due" = delay
+    running, "sent" = dealt with. On the entry, so that being set aside or saved
+    does not forget it and push twice.
+    """
     needing = needing_input_locked()
-    new = set(needing) - last_needing
-    last_needing = set(needing)
+    new = set()
+    for sid, entry in sessions.items():
+        if sid not in needing:
+            entry.pop("push", None)
+        elif "push" not in entry:
+            entry["push"] = "due"
+            new.add(sid)
 
     if not NTFY_TOKEN or not new:
         return
@@ -483,7 +482,10 @@ def confirm_and_push(session_ids: set[str]):
     with lock:
         prune_locked()
         needing = needing_input_locked()
-        labels = [needing[sid] for sid in session_ids if sid in needing]
+        asking = [sid for sid in session_ids if sid in needing]
+        for sid in asking:
+            sessions[sid]["push"] = "sent"  # also when the cooldown swallows it
+        labels = [needing[sid] for sid in asking]
         if not labels:
             return  # answered, or the light went green again - stay quiet
         now = time.time()
@@ -510,7 +512,7 @@ def valid_tmux(tmux_socket: str, tmux_pane: str) -> bool:
 
 def report(session_id: str, host: str, state: str, cwd: str = "",
            tmux_socket: str = "", tmux_pane: str = "", tmux_session: str = "",
-           tmux_pid: str = ""):
+           claude_pid: str = ""):
     with lock:
         prune_locked()
         if state == "end":
@@ -537,8 +539,8 @@ def report(session_id: str, host: str, state: str, cwd: str = "",
         if valid_tmux(tmux_socket, tmux_pane):
             entry["tmux_socket"] = tmux_socket
             entry["tmux_pane"] = tmux_pane
-            if tmux_pid.isdigit():
-                entry["tmux_pid"] = tmux_pid
+        if claude_pid.isdecimal():
+            entry["claude_pid"] = claude_pid
         # Display only, so it just needs to be short and printable.
         tmux_session = "".join(c for c in tmux_session if c.isprintable())[:40].strip()
         if tmux_session:
@@ -815,8 +817,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == f"{PREFIX}/api/phone-claim":
             self._handle_phone_claim()
             return
-        if path == f"{PREFIX}/api/panes":
-            self._handle_panes()
+        if path == f"{PREFIX}/api/alive":
+            self._handle_alive()
             return
         if path != f"{PREFIX}/api/report":
             self.send_error(404)
@@ -841,25 +843,23 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         report(session_id, host, state, cwd, tmux_socket, tmux_pane, tmux_session,
-               str(data.get("tmux_pid", "")))
+               str(data.get("claude_pid", "")))
         self._send_json({"ok": True})
 
-    def _handle_panes(self):
+    def _handle_alive(self):
         """Posted by each host's focus agent about twice a minute."""
         length = int(self.headers.get("Content-Length", 0))
         try:
             data = json.loads(self.rfile.read(length) or b"{}")
             host = str(data["host"])
-            tmux_socket = str(data["tmux_socket"])
-            tmux_pid = str(data["tmux_pid"])
-            panes = {str(p) for p in data["panes"]}
+            pids = data["pids"]
         except (KeyError, ValueError, TypeError):
             self.send_error(400)
             return
-        if not tmux_socket.startswith("/") or not all(PANE_RE.match(p) for p in panes):
+        if not isinstance(pids, list) or not all(isinstance(p, str) and p.isdecimal() for p in pids):
             self.send_error(400)
             return
-        report_panes(host, tmux_socket, tmux_pid, panes)
+        report_alive(host, set(pids))
         self._send_json({"ok": True})
 
     def _handle_focus(self):
@@ -1012,6 +1012,11 @@ class Handler(BaseHTTPRequestHandler):
                     pending_focus.pop(host, None)
 
 
+def stop(_signum, _frame):
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)  # uv passes systemd's on as well
+    sys.exit(0)
+
+
 if __name__ == "__main__":
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     load_sessions()
@@ -1019,4 +1024,8 @@ if __name__ == "__main__":
     threading.Thread(target=publish_state_loop, daemon=True).start()
     threading.Thread(target=poll_usage_loop, daemon=True).start()
     print(f"clawlight server on {HOST}:{PORT}{PREFIX}")
-    server.serve_forever()
+    signal.signal(signal.SIGTERM, stop)
+    try:
+        server.serve_forever()
+    finally:
+        save_sessions()

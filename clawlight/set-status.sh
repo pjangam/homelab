@@ -80,7 +80,6 @@ host="${CLAWLIGHT_HOST_NAME:-$(hostname)}"
 # on line 1 of the report - so a session started in a plain terminal reported
 # nothing at all, silently, rather than merely being non-focusable as intended.
 tmux_socket="${TMUX:-}"
-tmux_pid="${tmux_socket#*,}"; tmux_pid="${tmux_pid%%,*}"  # tells a restarted tmux, whose pane ids start over
 tmux_socket="${tmux_socket%%,*}"
 tmux_pane="${TMUX_PANE:-}"
 # The tmux session's name, for display only (e.g. `homelab:clock` on the Pi's
@@ -92,19 +91,15 @@ if [ -n "$tmux_pane" ]; then
     '#{?session_group,#{session_group},#{session_name}}' 2>/dev/null)"
 fi
 
-# How many of this session's background shells (Bash run_in_background, Monitor)
-# are still alive. No hook fires when one starts or ends, so this asks the
-# process table instead: every shell Claude Code runs a command in is a direct
-# child of the claude process, and its command line sources a file from
-# ~/.claude/shell-snapshots/. By the time `Stop` fires no foreground command can
-# still be running, so any such child left over is a background one.
+# The claude process this hook belongs to. The server matches it against the
+# running ones focus-agent.sh reports, to tell a quiet session from a closed one.
 #
 # The hook reaches us as claude -> sh -c -> this script, but `sh -c` may exec
 # straight into the script instead (bash does, dash doesn't), so walk up to the
 # nearest claude ancestor rather than counting levels. Stopping at the nearest
 # one matters: a claude started from another session's Bash tool is itself
 # inside a snapshot shell, which the outer claude would count.
-background_shells() {
+find_claude_pid() {
   local pid="$PPID" comm cmd i
   for i in 1 2 3 4; do
     [ -n "$pid" ] && [ "$pid" -gt 1 ] 2>/dev/null || break
@@ -116,13 +111,24 @@ background_shells() {
     cmd="$(ps -o args= -p "$pid" 2>/dev/null)"; cmd="${cmd%% *}"
     case "${comm##*/} ${cmd##*/}" in
       claude\ * | *\ claude | node\ *)
-        ps -A -o ppid=,args= 2>/dev/null |
-          awk -v p="$pid" '$1 == p && /shell-snapshots\/snapshot-/' | wc -l | tr -d ' '
+        echo "$pid"
         return ;;
     esac
     pid="$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')"
   done
-  echo 0
+}
+claude_pid="$(find_claude_pid)"
+
+# How many of this session's background shells (Bash run_in_background, Monitor)
+# are still alive. No hook fires when one starts or ends, so this asks the
+# process table instead: every shell Claude Code runs a command in is a direct
+# child of the claude process, and its command line sources a file from
+# ~/.claude/shell-snapshots/. By the time `Stop` fires no foreground command can
+# still be running, so any such child left over is a background one.
+background_shells() {
+  [ -n "$claude_pid" ] || { echo 0; return; }
+  ps -A -o ppid=,args= 2>/dev/null |
+    awk -v p="$claude_pid" '$1 == p && /shell-snapshots\/snapshot-/' | wc -l | tr -d ' '
 }
 
 # A turn that ends with its own shells still running is not waiting on you:
@@ -160,9 +166,9 @@ esac
 
 payload="$(jq -n --arg session_id "$session_id" --arg host "$host" --arg state "$state" --arg cwd "$cwd" \
   --arg tmux_socket "$tmux_socket" --arg tmux_pane "$tmux_pane" --arg tmux_session "$tmux_session" \
-  --arg tmux_pid "$tmux_pid" \
+  --arg claude_pid "$claude_pid" \
   '{session_id: $session_id, host: $host, state: $state, cwd: $cwd,
-    tmux_socket: $tmux_socket, tmux_pane: $tmux_pane, tmux_session: $tmux_session, tmux_pid: $tmux_pid}' 2>/dev/null)"
+    tmux_socket: $tmux_socket, tmux_pane: $tmux_pane, tmux_session: $tmux_session, claude_pid: $claude_pid}' 2>/dev/null)"
 
 [ -n "$payload" ] && curl -fsS -m 3 -X POST "$server_url/clawlight/api/report" \
   -H 'Content-Type: application/json' \

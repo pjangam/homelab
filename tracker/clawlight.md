@@ -2,7 +2,7 @@
 **Status:** Done
 
 #### Open items
-- [ ] **Together, at the 2019 MacBook:** pull, restart its focus agent and check the panes it reports; until then its quiet sessions still drop after 30 minutes
+- [ ] **Together, at the 2019 MacBook:** pull, restart its focus agent and check the Claude processes it reports; until then its quiet sessions still drop after 30 minutes
 - [ ] **Pramod:** try the new floating card in a real browser (resizing, clicking a session)
 - [ ] **Pramod:** after 5+ idle hours, look whether the Session row is still on the page; `/usage` may print no reset time then, which would hide it
 - [ ] **Pramod:** use the [menu bar app](../clawlight/menubar/README.md) for a few days: click a session, try "Open at Login", and at home allow the local network prompt
@@ -60,3 +60,4 @@ ESP32-C6, diffused RGB LED (3-lens beacon), USB-C powered, <0.5W. Open-source - 
 - 2026-12-15: Mac menu bar app built (`clawlight/menubar/`): a coloured dot, the card in a popover, built locally by a script with no Xcode or developer account.
 - 2026-12-15: review of the usage limits and the menu bar app; all seven findings fixed (a dead server no longer leaves the old colour on the page or card, the dot no longer blinks on network events). Decided: the limits shown are always those of the account xero is logged in to.
 - 2026-12-15: quiet sessions no longer drop off the light (user noticed it on a long-waiting one): each machine reports which tmux panes have Claude running, and the server saves its session list across restarts. Replaces the September decision to leave the 30-minute timeout alone.
+- 2026-12-15: second review, of the session lifetime change; all six findings fixed. Sessions are now matched by the pid of their Claude process instead of tmux pane, a sleeping laptop is remembered for 14 days, and a prompt is pushed exactly once across sleep and restarts.

@@ -52,7 +52,6 @@ def reset():
     fired.clear()
     pending.clear()
     srv.sessions.clear()
-    srv.last_needing = set()
     srv.last_notify_ts = 0.0
 
 
