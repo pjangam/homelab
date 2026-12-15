@@ -14,7 +14,8 @@ How many tokens Claude Code used, and on what: homelab or other repos, your own 
 | `vcs_owner_name` | the repo's GitHub owner. Anything not `pjangam` counts as **work** | Claude Code |
 | `client`, `task` | from the folder: `~/code/techspian/<client>/<task>`. Also counts as **work** | `work-labels.zsh`, on the Macs |
 | `purpose` | `ideas-bot`, `incidents`, `commit-hook`; missing = a session you started | `OTEL_RESOURCE_ATTRIBUTES` in `projects/idea-bot/bot.py`, `projects/claude-auto-remediation/run_triage.sh`, `tools/repo-tools/fix_open_items.sh` |
-| `host_name` | which machine | Claude Code |
+| `machine` | a Mac's own name | `work-labels.zsh` |
+| `host_name` | the hostname; on a Mac it follows the network, so the dashboard prefers `machine` | Claude Code |
 | `query_source` | `main`, `subagent`, `auxiliary` (titles, summaries) | Claude Code |
 | `type` | `input`, `output`, `cacheRead`, `cacheCreation` | Claude Code |
 | `model`, `session_id` | as named | Claude Code |

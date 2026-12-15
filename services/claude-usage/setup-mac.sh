@@ -74,6 +74,8 @@ PY
   fi
   curl -fsS -m 10 -o "$labels" "$base/work-labels.zsh"
   grep -qF 'work-labels.zsh' "$rc" 2>/dev/null || printf '\n%s\n' "$line" >> "$rc"
+  echo "Labels in a new terminal tab:"
+  (cd "$HOME" && zsh -ic 'print -r -- "  ${OTEL_RESOURCE_ATTRIBUTES:-NONE - ~/.zshrc did not load ~/.claude/work-labels.zsh}"' </dev/null 2>/dev/null | tail -1) || true
   echo "Done. Open a new terminal tab and start a new Claude session there; open ones don't report."
 }
 main "$@"

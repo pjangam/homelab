@@ -560,6 +560,8 @@ def used(metric, window, by=""):
     e = f'label_replace({e}, "area", "work", "client", ".+")'
     e = f'label_replace({e}, "repo", "$1", "vcs_repository_name", "(.+)")'
     e = f'label_replace({e}, "repo", "(no repo)", "vcs_repository_name", "")'
+    # A Mac's own name if it sent one (work-labels.zsh), else the hostname
+    e = f'label_replace(label_join({e}, "m", ";", "machine", "host_name"), "machine", "$1", "m", ";?([^;]+).*")'
     e = f'label_replace({e}, "session", "$1", "session_id", "(.{{8}}).*")'
     return f"sum by ({by}) ({e})" if by else f"sum({e})"
 
@@ -639,7 +641,7 @@ claude_usage = [
                  "Each bar is the total for its period, an hour at least; it appears once the period has ended."),
     claude_bars("Top sessions", "what, repo, session", 0, 36, w=16, h=9,
                 desc=NOT_A_BILL + "The 10 biggest in the range. Long sessions cost the most: each request re-reads them."),
-    claude_bars("By machine", "host_name", 16, 36, h=4),
+    claude_bars("By machine", "machine", 16, 36, h=4),
     claude_bars("Main session vs helpers", "query_source", 16, 40, h=5,
                 desc=NOT_A_BILL + "subagent = helper agents a session starts; auxiliary = titles and summaries."),
 ]
