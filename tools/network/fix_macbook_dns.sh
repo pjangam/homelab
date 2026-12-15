@@ -39,6 +39,12 @@
 #     the nudge, but it now runs after step 1 has been verified, not instead.
 set -u
 
+# Status before the fix. Name fails but IP works = DNS is the problem, carry on.
+# Both fail = the internet itself is down, and this script will not help.
+ping -c3 google.com   # works = DNS works
+
+ping -c3 1.1.1.1      # works = the internet is up
+
 # The Wi-Fi service's UUID. Its Setup: key is where the bad pair lands, and
 # `networksetup` cannot see that key - so read it with scutil, here and after.
 # UserDefinedName lives on the service key itself, not on its /Interface child.
