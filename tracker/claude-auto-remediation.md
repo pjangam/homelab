@@ -7,7 +7,6 @@
 #### Open items
 - [ ] **Pramod:** confirm claude.ai Settings -> Usage has extra usage off (phase 0 is armed, so runs draw on the plan)
 - [ ] **Pramod:** review the phase 1 plan below before it is built
-- [ ] **Pramod:** turn on two-factor login for Discord, before replies can apply fixes (phase 2)
 - [ ] **Together, after the review:** pick the fixed list of fixes (used by phases 1 and 2)
 - [ ] **Together, after a few weeks armed:** judge phase 0's real diagnoses (`~/.local/state/claude-triage/runs.log`); go on to phase 1 only if they are right
 
@@ -154,3 +153,4 @@ Nothing to buy: runs on xero with the existing Claude login, ntfy and HA token.
   - No Claude run when xero is logged out of Spotify: that alert already gives the fix.
   - Phase 2 becomes "reply in Discord" instead of ntfy buttons. Not built: first see how phase 0 does.
 - 2026-12-13: phase 0 armed by the user. From here its real diagnoses are being judged.
+- 2026-12-15: Discord two-factor login is on (user: authenticator app already enabled), so that condition for phase 2 is met.
