@@ -12,7 +12,7 @@ floating on top of everything else via the browser's native Picture-in-Picture.
 - `server.py` runs on `xero` (port 8126, reverse-proxied by Caddy under
   `/clawlight`). It holds an in-memory registry of active sessions and serves
   the status page + a JSON/SSE API. The session list is saved to
-  `~/.local/state/clawlight/sessions-<port>.json`, so a restart keeps it.
+  `~/.local/state/clawlight/sessions.json`, so a restart keeps it.
 - `set-status.sh` is called by Claude Code hooks on every relevant event. It
   reads the session ID (and cwd, for labeling) from the hook's stdin JSON and
   POSTs the new state to the server. Failures are swallowed so a network

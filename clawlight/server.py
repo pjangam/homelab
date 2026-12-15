@@ -28,8 +28,7 @@ from zoneinfo import ZoneInfo
 
 HOST = "0.0.0.0"
 PORT = 8126
-# Named by port, so a test server on another one leaves the live list alone.
-STATE_FILE = Path.home() / f".local/state/clawlight/sessions-{PORT}.json"
+STATE_FILE = Path.home() / ".local/state/clawlight/sessions.json"
 PREFIX = "/clawlight"
 WEB_DIR = Path(__file__).parent / "web"
 # Not heard from in this long = off the light. "Heard from" is a hook event, or the
