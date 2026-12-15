@@ -99,7 +99,7 @@ sudo projects/hdd-backup/takeout_zips.sh close     # after stage 6's verify; bac
 nice -n 19 ionice -c3 python3 -I services/immich/verify_takeout.py ~/takeout-verify.tsv --dir /datapool/google-takeout/bhakti --owner <her Immich login>
 ```
 
-- [ ] Nothing missing except the 57 files from Google's bin
+- [x] Nothing missing except the 57 files from Google's bin (2026-12-15)
 - [ ] `hdd-backup.timer` running again, and a backup `done` since the import
 - [ ] Her photos are in the monthly S3 archive (1st, 04:00)
 - [ ] Re-measure `datapool`

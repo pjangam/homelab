@@ -7,10 +7,8 @@
 #### Open items
 - [ ] **Pramod:** delete the Mac copies of `-2-001`/`-2-002` (both tested ok on xero 2026-11-14)
 - [ ] **Together, after the upload:** run the paused ML queues on the 2019 Intel MacBook (`remote_ml_mac.sh` there, `remote_ml.sh on` on xero), then resume the rest on xero (list in [`next-steps.md`](../projects/hdd-backup/next-steps.md) stage 5)
-- [ ] **Pramod, now (check passed):** close the zips with `sudo projects/hdd-backup/takeout_zips.sh close`, so hourly backups go on
-- [ ] **Together:** import with `import_takeout.py`, following "Running a whole-library import" in `services/immich/README.md` (`--dry-run`, then `--limit 5`, then all)
-- [ ] **Claude:** check it with `verify_takeout.py --owner`, re-measure `datapool` for "datapool storage headroom"
-- [ ] **Pramod:** only then decide on Google One
+- [ ] **Claude:** confirm her photos reached the HDD (backup after 2026-12-15 15:40) and the S3 archive (1st of the month, 04:00)
+- [ ] **Pramod:** only after both, delete her Google Photos copy / decide on Google One; then delete the zips on the HDD and `IMMICH_API_KEY_BHAKTI` (Immich and `.env`)
 
 **Why:** Bhakti's photos live in Google Photos on her account, on the Rs 150/month Google One plan. Moving them into Immich (and so into the Deep Archive copy) is the precondition for dropping that plan; see the cost note under "Offsite backup for Immich photo data".
 **State:** export ready 2026-11-08: 279.36 GB in 32 parts. All 32 parts on xero 2026-11-14 (277G in `/datapool/google-takeout/bhakti/`), all pass `unzip -t`; importing once storage is sorted. Importer built and tested (below). Her Immich user exists (`Bhakti`, name corrected by 2026-12-14), holding 1 asset. The archive dedupes photos shared between the two libraries by SHA-1.
@@ -27,3 +25,4 @@
 - 2026-12-14: zips now only on the backup HDD (`backup/takeout-bhakti`), verified; originals are at `copies=1`, so storage is sorted. Google Photos stays until the import is verified.
 - 2026-12-14: full import started 19:37 from the HDD, 23,236 files (266 GB), 12 MB/s, pausing at SSD 60°C. Not waiting for the SATA cable (user). Immich's AI and video queues paused until it ends, to keep clear of the load guard.
 - 2026-12-15: import finished 14:07: 22,828 created, 403 already there, 0 failed, all 11 albums. `verify_takeout.py` against her library: 22,839 of 22,896 unique files present; the 57 missing are all in Google's bin (left out on purpose), 0 damaged. CPU cap lifted.
+- 2026-12-15: zips closed 15:00; hourly HDD backups running again.
