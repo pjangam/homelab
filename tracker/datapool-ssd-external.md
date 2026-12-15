@@ -6,7 +6,7 @@
 
 #### Open items
 - [ ] **Pramod:** buy the 22-pin SATA extension (parts below); check the length is 20-30cm and that it can be returned
-- [ ] **Together, as soon as the cable is here (SATA errors came back 2026-12-14 19:38):** fit it with xero off and unplugged, tie down both joints, then check the link is 6.0 Gbps, scrub, and confirm SMART CRC is still 0 (it was 0 on 2026-12-14). If not, return the cable
+- [ ] **Together, as soon as the cable is here (SATA errors came back 2026-12-14 19:38):** fit it with xero off and unplugged, tie down both joints, then check the link is 6.0 Gbps, scrub (`sudo tools/zfs/scrub_once.sh schedule 02:00`; a restart drops the one set for 2026-12-16 02:00), and confirm SMART CRC is still 0 (it was 0 on 2026-12-14). If not, return the cable
 - [ ] **Pramod, next planned shutdown:** fix the SSD to the board and tie its cable down, with the fan if wanted. It is still loose, and a nudge took `datapool` offline on 2026-12-14. **Never touch the SSD, its cable or a fan near it while xero is on**
 - [ ] **Pramod:** add a dust clean to the routine now that the case stays open (the blower pulls dust straight onto the board; last clean 2026-08-21)
 

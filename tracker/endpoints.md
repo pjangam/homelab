@@ -5,7 +5,7 @@
 **Outcome:** **shipped 2026-09-19 at `https://xero.<tailnet>/endpoints/`. 23 endpoints, 5 groups.** Option (A) from the original entry - a static page served by Caddy - and it stayed there: no new container, no RAM. Listing a service in `endpoints.toml` is now part of the definition of done in `CLAUDE.md`.
 - Deployed after the write-up: the Caddyfile change, the compose mount and the first `render_endpoints.py` run landed on xero (`git pull`, render, `docker compose up -d caddy`); Caddy serves the rendered page (checked 2026-10-14).
 - Left open (**Pramod**): pick how `xero.home` should work away from home: A, advertise 192.168.1.123/32 over Tailscale, or B, point the name at the tailnet address only. Until then use `https://xero.{tailnet}/...`
-- Left open (**Pramod**): Tailscale admin console -> Machines -> Disable key expiry for the service nodes `ha`, `ntfy`, `vault` and `albums` (first runs out 2027-02-22).
+- Left open (**Together, later**): decide how to protect the tailnet if a key leaks, and whether the service nodes `ha`, `ntfy`, `vault`, `albums` keep key expiry (still on; first runs out 2027-02-22, alert 14 days before). Options: device approval, a new-device alert in the health check, access rules limiting the service nodes, GitHub push protection.
 - Left open: nothing enforces that the list matches reality; when a port moves, `endpoints.toml` is part of that work the way `docs/hardware.md` is.
 - Left open: `tools/diagrams/render.sh` uses `realpath -m`, which is GNU-only, so it cannot run on a Mac (see Notes).
 
@@ -42,3 +42,4 @@ A links page that nobody updates is worse than no page, so closing any project t
 - 2026-11-29: **LAN shortcut** `http://192.168.1.123` (user): Caddy `:80` site serving only this page over plain http, so any device on the home WiFi opens it without Tailscale or the tailnet name. Port 80 had nothing on it before. Every other path there 404s; the tailnet site is unchanged (checked /endpoints, /projects, /grafana). Readable by WiFi guests - addresses only, no credentials.
 - 2026-09-19: need noted; page built and verified (`caddy adapt`, screenshots, check script negative-tested); web links changed to open in a new tab after using it; the endpoints rule added to `CLAUDE.md` at the user's ask.
 - 2026-12-15: key expiry disabled for xero (user), confirmed in `tailscale status`. The Pi and `photos` were already off.
+- 2026-12-15: user keeps expiry on the service nodes for now; the right setup is to be analysed later. No Tailscale keys found in git history or in the Claude transcripts on xero.
