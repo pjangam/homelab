@@ -63,7 +63,8 @@ def broken():
     raise subprocess.CalledProcessError(1, "claude")
 
 
-for desc, fetch in [("claude failing", broken), ("unreadable output", lambda: "Please run /login")]:
+for desc, fetch in [("claude failing", broken), ("unreadable output", lambda: "Please run /login"),
+                    ("claude repeating old numbers", lambda: NEW.replace("14%", "9%") + "Showing last-known usage")]:
     srv.fetch_usage = fetch
     srv.poll_usage()
     check(f"{desc} keeps the last numbers", srv.snapshot()["usage"], WANT)

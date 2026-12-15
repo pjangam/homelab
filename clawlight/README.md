@@ -184,6 +184,11 @@ Hooks are read when a session starts, so changes generally take effect on the
 Both accounts on the MacBook share the same hook config (since only one is
 logged in at a time), so no extra setup is needed per account.
 
+## Mac menu bar app
+
+[`menubar/`](menubar/README.md): the light as a dot in the menu bar, with the
+card one click away. It shows this page's card-only view, `/clawlight/?card`.
+
 ## Usage limits on the page
 
 Under the session list, and at the bottom of the floating card, the page shows how much of the Claude plan is used:

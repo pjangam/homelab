@@ -79,6 +79,9 @@
   /* The PiP source video must stay in the layout (not display:none) or
      Chromium silently refuses to actually create the floating window even
      though requestPictureInPicture() resolves - so hide it visually instead. */
+  /* ?card: nothing but the card, for the Mac menu bar app (clawlight/menubar). */
+  body.card-only { display: block; height: 100vh; padding: 0; }
+  body.card-only > :not(.card-box) { display: none !important; } /* beats the #id rules */
   #pip-video {
     position: fixed;
     width: 1px;
@@ -122,11 +125,13 @@ const video = document.getElementById('pip-video');
 
 let currentState = 'idle';
 let currentSessions = [];
+let offline = false; // the server stopped answering, so nothing known is current
 let videoTrack = null; // set once the capture stream exists; drawCanvas() pushes frames through it
 
 function applyState(data) {
   const state = COLORS[data.state] ? data.state : 'idle';
   currentState = state;
+  offline = false;
   currentSessions = data.sessions || [];
   const { css, label } = COLORS[state];
   lightEl.style.backgroundColor = css;
@@ -159,6 +164,7 @@ function resetTime(ts, weekday) {
 
 // One row per limit, for the page and the floating window alike.
 function usageRows() {
+  if (offline) return [];
   return [['five_hour', 'Session'], ['seven_day', 'Week'], ['seven_day_fable', 'Fable']]
     .filter(([key]) => currentUsage[key])
     .map(([key, title]) => {
@@ -310,7 +316,7 @@ const URGENCY = ['waiting', 'active', 'shells', 'idle'];
 // What the card lists, most urgent first. Without the host, to leave room for
 // the name; and `homelab`, not `homelab:homelab`, when both halves are the same.
 function cardSessions() {
-  return currentSessions
+  return (offline ? [] : currentSessions)
     .map((s) => ({
       ...s,
       name: s.session === s.label ? s.label : sessionName(s),
@@ -318,6 +324,9 @@ function cardSessions() {
     }))
     .sort((a, b) => URGENCY.indexOf(a.state) - URGENCY.indexOf(b.state));
 }
+
+const cardLook = () => (offline ? { css: COLORS.idle.css, label: 'unreachable' } : COLORS[currentState]);
+const emptyText = () => (offline ? 'the clawlight server is not answering' : 'no active sessions');
 
 // Text is sized from the card's own width (cqw), between a readable floor and a
 // ceiling, so a small window gets small text that wraps.
@@ -351,10 +360,11 @@ function buildCard() {
     return node;
   };
   const card = make('div', 'card');
-  const head = make('div', 'card-head', COLORS[currentState].label);
-  head.style.backgroundColor = COLORS[currentState].css;
+  const head = make('div', 'card-head', cardLook().label);
+  head.style.backgroundColor = cardLook().css;
   const list = make('div', 'card-list');
-  cardSessions().forEach((s) => {
+  const items = cardSessions();
+  items.forEach((s) => {
     const row = make(s.reachable ? 'button' : 'div', 'card-row');
     const dot = make('i', 'card-dot');
     dot.style.backgroundColor = s.look.css;
@@ -364,7 +374,7 @@ function buildCard() {
     if (s.reachable) row.addEventListener('click', () => jumpTo(s.id, row));
     list.append(row);
   });
-  if (!currentSessions.length) list.append(make('div', 'card-row card-state', 'no active sessions'));
+  if (!items.length) list.append(make('div', 'card-row card-state', emptyText()));
   card.append(head, list);
   const rows = usageRows();
   if (rows.length) {
@@ -438,9 +448,9 @@ function drawCanvas() {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#0b0b0d';
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = COLORS[currentState].css;
+  ctx.fillStyle = cardLook().css;
   ctx.fillRect(0, 0, W, 38);
-  text(COLORS[currentState].label.toUpperCase(), 12, 20, 16, '#0b0b0d', 'left', 'bold');
+  text(cardLook().label.toUpperCase(), 12, 20, 16, '#0b0b0d', 'left', 'bold');
 
   const limits = usageRows();
   if (limits.length) {
@@ -486,9 +496,16 @@ function drawCanvas() {
     y += lines.length * size * 1.25 + 4;
   });
   if (hidden) text(`+${hidden} more`, 28, y + (size * 1.25) / 2, size * 0.85, '#999');
-  if (!items.length) text('no active sessions', 12, top + 8, 12, '#999');
+  if (!items.length) text(emptyText(), 12, top + 8, 12, '#999');
 
   if (videoTrack) videoTrack.requestFrame();
+}
+
+function goOffline() {
+  offline = true;
+  labelEl.textContent = 'unreachable';
+  renderUsage();
+  drawCanvas();
 }
 
 async function fetchStatus() {
@@ -496,7 +513,7 @@ async function fetchStatus() {
     const res = await fetch('/clawlight/api/status', { cache: 'no-store' });
     applyState(await res.json());
   } catch (e) {
-    labelEl.textContent = 'unreachable';
+    goOffline();
   }
 }
 
@@ -505,11 +522,20 @@ function connectEvents() {
   source.onmessage = (ev) => applyState(JSON.parse(ev.data));
   source.onerror = () => {
     source.close();
+    goOffline(); // the reconnect sends a full snapshot, which clears it
     setTimeout(connectEvents, 3000);
   };
 }
 
-if ('documentPictureInPicture' in window) {
+if (new URLSearchParams(window.location.search).has('card')) {
+  const style = document.createElement('style');
+  style.textContent = CARD_CSS;
+  document.head.append(style);
+  document.body.className = 'card-only';
+  cardBox = document.createElement('div');
+  cardBox.className = 'card-box';
+  document.body.append(cardBox);
+} else if ('documentPictureInPicture' in window) {
   floatBtn.addEventListener('click', () => {
     if (cardBox) {
       window.documentPictureInPicture.window.close();

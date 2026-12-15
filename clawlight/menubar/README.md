@@ -1,0 +1,46 @@
+# Clawlight in the Mac menu bar
+
+A dot in the menu bar in the light's colour. Click it for the status card
+(sessions and usage limits); click a session to jump to its console.
+
+| | |
+|---|---|
+| **Runs on** | any Mac with the clawlight hooks set up (`../README.md`); macOS 13 or later |
+| **Started by** | you, or "Open at Login" in its right-click menu |
+| **Installed at** | `~/Applications/Clawlight.app` (a build, not in git) |
+| **Log** | `~/Library/Logs/Clawlight.log`, changes only |
+
+## Install, update, remove
+
+```sh
+clawlight/menubar/build.sh              # build, install, start
+clawlight/menubar/build.sh --uninstall  # app, login item, settings and log
+```
+
+- **Needs** Apple's Command Line Tools and `jq`. No Xcode, no developer account:
+  an app built on the Mac itself is not a download, so Gatekeeper does not ask.
+- **Build it on each Mac.** It is built for that Mac's own processor.
+- **Re-run after** changing `main.swift` or `../server-url.sh`, or re-running the
+  hook setup. The card is a web page from xero (`/clawlight/?card`), so a change
+  to its look needs no rebuild.
+
+## The dot
+
+| Dot | Meaning |
+|---|---|
+| red, green, amber, grey | needs input, active, running shells, idle |
+| **hollow grey ring** | not known: xero is not answering, or the Mac just woke up |
+
+Right-click for the full page, the session percentage next to the dot, opening
+at login, and quitting.
+
+## Worth knowing
+
+- **The app polls the dot itself** (every 3 s). The card is a web view, and macOS
+  slows those down while the popover is closed, so its colour could go stale.
+- **The address** (LAN at home, tailnet elsewhere) is picked by `server-url.sh`,
+  as for the hooks, and again after any failure, network change or wake-up.
+- **"Find devices on your local network"** may be asked the first time it uses
+  the LAN address. Allow it, or the dot stays hollow at home.
+- **Testing:** `open ~/Applications/Clawlight.app --args -server http://127.0.0.1:18130`
+  points it at another server for that run.

@@ -284,6 +284,8 @@ def poll_usage():
     global usage, usage_ts
     try:
         text = fetch_usage()
+        if "last-known" in text:  # its own cache, up to an hour old: not a fresh answer
+            raise ValueError("claude only had last-known usage")
         windows = parse_usage(text, time.time())
         if not windows:
             raise ValueError(f"no limits in: {text[:200]!r}")
