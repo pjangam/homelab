@@ -109,13 +109,24 @@ check("silent for 30 min it is your turn, without a push", (light(), pushes), ({
 reset(); event("old", "waiting"); clock[0] += 5; event("new", "active"); quiet(20, ["1"]); event("new", "active"); quiet(12, ["1"])
 check("only the newest session of a process is kept", light(), {"new": "active"})
 
-# --- the car's one line ---------------------------------------------------------
+# --- the car's lines -----------------------------------------------------------
+def lines():
+    return [srv.summary(srv.snapshot(), group)["text"] for group in srv.HA_SENSORS]
+
+
+def named(name, cwd, state):
+    srv.report(cwd + name, "mac", state, cwd, SOCK, "%1", name, "1")
+
+
 reset()
-for name, cwd, state in (("debug", "/home/p/code/homelab", "waiting"), ("postbooking", "/x/postbooking", "waiting"),
-                         ("cleanup", "/x/cleanup", "waiting"), ("busy", "/x/busy", "active")):
-    srv.report(name, "mac", state, cwd, SOCK, "%1", name, "1")
-check("the car names work sessions before homelab ones", srv.summary(srv.snapshot())["text"],
-      f"{srv.SUMMARY_PREFIX['waiting']}: cleanup:cleanup, postbooking:postbooking, homelab:debug")
+check("nothing running", lines(), ["No sessions"] * 3)
+named("hardware", "/home/p/code/homelab", "waiting"); named("homelab", "/x/homelab", "active")
+named("postbooking", "/x/postbooking", "active"); named("cruisebound", "/x/java-api", "shells")
+check("a waiting homelab session does not hide the work", lines(),
+      ["Needs you: homelab:hardware", "Working: postbooking", "Needs you: hardware"])
+named("postbooking", "/x/postbooking", "waiting"); named("0", "/x/api", "waiting")
+check("together, work comes first; an unnamed tmux session shows its directory", lines(),
+      ["Needs you: api:0, postbooking, homelab:hardware", "Needs you: api:0, postbooking", "Needs you: hardware"])
 
 # --- restarts -------------------------------------------------------------------
 srv.STATE_FILE = Path(tempfile.mkdtemp()) / "deep" / "sessions.json"

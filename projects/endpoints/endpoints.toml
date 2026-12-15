@@ -284,7 +284,7 @@ blurb = "One broker, and the thing most of the house actually runs on. Not click
 
     [[group.endpoint.topic]]
     name = "clawlight/summary"
-    desc = "Retained JSON: one-line summary plus the session list. Backs HA's sensor.clawlight_claude (MQTT discovery), which is how clawlight reaches CarPlay."
+    desc = "Retained JSON: one-line summary plus the session list. Backs HA's Claude sensor (MQTT discovery), which is how clawlight reaches CarPlay. The same for work and homelab sessions apart on clawlight/summary/work and clawlight/summary/homelab."
 
     [[group.endpoint.topic]]
     name = "clawlight/availability"

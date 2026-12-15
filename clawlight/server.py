@@ -106,19 +106,32 @@ MQTT_AVAILABILITY_TOPIC = os.environ.get("MQTT_AVAILABILITY_TOPIC", "clawlight/a
 # richer, human-readable version goes on its own retained topic and the LED's
 # contract stays untouched. Discovery makes HA create the entity by itself.
 MQTT_SUMMARY_TOPIC = os.environ.get("MQTT_SUMMARY_TOPIC", "clawlight/summary")
-HA_DISCOVERY_TOPIC = "homeassistant/sensor/clawlight/config"
-HA_DISCOVERY = {
-    # No entity name of its own: HA then shows just the device's name, so
-    # the CarPlay tile reads "Claude" rather than "Claude Claude".
-    "name": None,
-    "unique_id": "clawlight_summary",
-    "icon": "mdi:robot-outline",
-    "state_topic": MQTT_SUMMARY_TOPIC,
-    "value_template": "{{ value_json.text }}",
-    "json_attributes_topic": MQTT_SUMMARY_TOPIC,
-    "availability_topic": MQTT_AVAILABILITY_TOPIC,
-    "device": {"identifiers": ["clawlight"], "name": "Claude", "manufacturer": "homelab"},
-}
+# Three sensors: every session, and work and homelab apart, because a tile names
+# only the most urgent sessions and a waiting homelab one would hide the work.
+HA_SENSORS = {"": "Claude", "work": "Claude work", "homelab": "Claude homelab"}
+
+
+def summary_topic(group: str) -> str:
+    return f"{MQTT_SUMMARY_TOPIC}/{group}" if group else MQTT_SUMMARY_TOPIC
+
+
+def ha_discovery(group: str) -> tuple[str, dict]:
+    """Topic and payload that make HA create one of HA_SENSORS."""
+    suffix = f"_{group}" if group else ""
+    return f"homeassistant/sensor/clawlight{suffix}/config", {
+        # No entity name of its own: HA then shows just the device's name, so
+        # the CarPlay tile reads "Claude" rather than "Claude Claude".
+        "name": None,
+        "unique_id": f"clawlight_summary{suffix}",
+        "icon": "mdi:robot-outline",
+        "state_topic": summary_topic(group),
+        "value_template": "{{ value_json.text }}",
+        "json_attributes_topic": summary_topic(group),
+        "availability_topic": MQTT_AVAILABILITY_TOPIC,
+        "device": {"identifiers": [f"clawlight{suffix}"], "name": HA_SENSORS[group], "manufacturer": "homelab"},
+    }
+
+
 # What the sensor's state says per aggregate. Short on purpose: a CarPlay tile
 # has room for a few words, and HA caps a state at 255 characters.
 SUMMARY_PREFIX = {"waiting": "Needs you", "active": "Working", "shells": "Shells running"}
@@ -128,7 +141,7 @@ mqtt_client = None
 # its retained store gets repopulated rather than staying blank until the next
 # state change, which during a quiet stretch could be hours away.
 last_published: str | None = None
-last_summary: str | None = None
+last_summaries: dict[str, str] = {}
 
 
 # --- jump-to-console (focus) -----------------------------------------------
@@ -578,6 +591,12 @@ def label_for(entry: dict, session_id: str) -> str:
     return session_id[:8]
 
 
+def most_urgent(states: list[str]) -> str:
+    # `shells` sits below `active` because it asks less of you: both mean "not
+    # you", but active is Claude thinking right now.
+    return next((s for s in ("waiting", "active", "shells") if s in states), "idle")
+
+
 def snapshot() -> dict:
     with lock:
         prune_locked()
@@ -586,19 +605,8 @@ def snapshot() -> dict:
 
     states = [effective_state(s) for _, s in items]
 
-    # Most urgent first. `shells` sits below `active` because it asks less of
-    # you: both mean "not you", but active is Claude thinking right now.
-    if "waiting" in states:
-        agg = "waiting"
-    elif "active" in states:
-        agg = "active"
-    elif "shells" in states:
-        agg = "shells"
-    else:
-        agg = "idle"
-
     return {
-        "state": agg,
+        "state": most_urgent(states),
         "usage": limits,
         "sessions": [
             {
@@ -713,11 +721,14 @@ def start_mqtt():
     import paho.mqtt.client as mqtt
 
     def on_connect(client, userdata, flags, reason_code, properties):
-        global last_published, last_summary
+        global last_published
         print(f"mqtt connected: {reason_code}")
-        client.publish(HA_DISCOVERY_TOPIC, json.dumps(HA_DISCOVERY), retain=True)
+        for group in HA_SENSORS:
+            topic, config = ha_discovery(group)
+            client.publish(topic, json.dumps(config), retain=True)
         client.publish(MQTT_AVAILABILITY_TOPIC, "online", retain=True)
-        last_published = last_summary = None  # force a republish of the current state
+        last_published = None  # force a republish of the current state
+        last_summaries.clear()
 
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="clawlight-server")
     client.username_pw_set(MQTT_USERNAME, MQTT_PASSWORD)
@@ -728,23 +739,23 @@ def start_mqtt():
     mqtt_client = client
 
 
-def session_name(s: dict) -> str:
-    # Same naming as the Pi's clock screen: directory, plus the tmux session
-    # when there is one, so the car and the wall read alike.
-    return f"{s['label']}:{s['session']}" if s["session"] else s["label"]
+def session_name(s: dict, group: str = "") -> str:
+    """`directory:tmux-session`, or as little of it as still says which one."""
+    label, session = s["label"], s["session"]
+    if not session or session == label:
+        return label
+    if group and not session.isdigit():  # tmux numbers the ones you did not name
+        return session
+    return f"{label}:{session}"
 
 
-def summary_order(s: dict) -> tuple[bool, str]:
-    """By name, homelab ones last: the car shows only the start, and work matters there."""
-    return s["label"] == "homelab", session_name(s)
-
-
-def summary(snap: dict) -> dict:
-    agg = snap["state"]
-    sessions = [
-        {"name": session_name(s), "host": s["host"], "state": s["state"]}
-        for s in sorted(snap["sessions"], key=summary_order)
-    ]
+def summary(snap: dict, group: str = "") -> dict:
+    """The car's line, for one of HA_SENSORS. Work is whatever is not homelab."""
+    chosen = [s for s in snap["sessions"] if not group or (s["label"] == "homelab") == (group == "homelab")]
+    # By name, homelab ones last: the car shows only the start of the line.
+    chosen.sort(key=lambda s: (s["label"] == "homelab", session_name(s, group)))
+    agg = most_urgent([s["state"] for s in chosen])
+    sessions = [{"name": session_name(s, group), "host": s["host"], "state": s["state"]} for s in chosen]
     if agg in SUMMARY_PREFIX:
         # Only the sessions in the aggregate's own state are named: when one
         # needs you, that is the one to see, not the ones working fine.
@@ -763,7 +774,7 @@ def publish_state_loop():
     disappears when prune_locked() ages it out. Polling catches both causes
     through one code path, and keeps MQTT work off the request threads.
     """
-    global last_published, last_summary
+    global last_published
     while True:
         try:
             snap = snapshot()
@@ -771,10 +782,11 @@ def publish_state_loop():
             if state != last_published and mqtt_client is not None:
                 mqtt_client.publish(MQTT_STATE_TOPIC, state, retain=True)
                 last_published = state
-            summary_json = json.dumps(summary(snap))
-            if summary_json != last_summary and mqtt_client is not None:
-                mqtt_client.publish(MQTT_SUMMARY_TOPIC, summary_json, retain=True)
-                last_summary = summary_json
+            for group in HA_SENSORS:
+                text = json.dumps(summary(snap, group))
+                if text != last_summaries.get(group) and mqtt_client is not None:
+                    mqtt_client.publish(summary_topic(group), text, retain=True)
+                    last_summaries[group] = text
         except OSError as exc:
             print(f"mqtt publish failed: {exc}")  # transient; the loop retries
         try:

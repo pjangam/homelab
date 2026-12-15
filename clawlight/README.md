@@ -533,25 +533,23 @@ windows (desktop) or floats over other apps (iOS Safari).
 ### In the car (CarPlay, via Home Assistant)
 
 CarPlay has no browser, so neither this page nor the Pi's clock screen can be
-shown there. Instead `server.py` publishes a human-readable summary to
-`clawlight/summary` (retained JSON) and announces it over MQTT discovery, so HA
-creates **`sensor.clawlight_claude`** ("Claude") by itself. Its state is one
-short line - `Needs you: homelab:rebalance`, `Working: ...`, `Shells running:
-...`, `Idle` or `No sessions` - naming only the sessions in the aggregate's
-state, with the same `dir:tmux-session` names as the clock, homelab ones last so
-that work is what fits on the tile. The full session
-list is in its `sessions` attribute. It goes unavailable with the server, via
-the same `clawlight/availability` last-will the LED uses. `clawlight/state` is
-unchanged, so the LED is not affected.
+shown there. Instead `server.py` publishes one-line summaries as retained JSON and
+announces them over MQTT discovery, so HA creates the sensors by itself:
 
-**Limitation (seen in the car, 2026-10-26): CarPlay shows one session.** The HA
-app's CarPlay tile shows only the sensor's short line, not its attributes, so
-with several sessions only one is readable there. The sensor still names all
-of them and HA shows the full `sessions` list; it is the car's tile that is
-limited.
+| Sensor in HA | Topic | Sessions | Example |
+|---|---|---|---|
+| **Claude** | `clawlight/summary` | all, homelab ones last | `Needs you: postbooking, homelab:hardware` |
+| **Claude work** | `clawlight/summary/work` | any directory but `homelab` | `Working: postbooking` |
+| **Claude homelab** | `clawlight/summary/homelab` | the `homelab` directory | `Needs you: hardware` |
 
-To show it: HA app -> Settings -> Companion App -> CarPlay, turn CarPlay on,
-and add the sensor to the Quick Access list.
+- **Work and homelab are apart** because a line names only the sessions in its most
+  urgent state: a waiting homelab session would hide the work.
+- **The car's tile shows only the start of the line.** The full list is in the
+  `sessions` attribute, which HA shows and CarPlay does not.
+- **They go unavailable with the server**, via the same `clawlight/availability`
+  last-will the LED uses. `clawlight/state` is separate, for the LED.
+- **To show one:** HA app -> Settings -> Companion App -> CarPlay, turn CarPlay on,
+  and add the sensor to the Quick Access list.
 
 ## Known limitations
 
