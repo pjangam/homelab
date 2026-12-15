@@ -232,7 +232,7 @@ last_notify_ts = 0.0
 # How much of the 5-hour, 7-day and 7-day Fable limits is used, reported by report-usage.sh
 # from the Claude Code status line (hooks don't carry it). Limits belong to an
 # account, not a session or a host, so this is keyed by a hash of the account.
-# account -> {"host": str, "windows": {name: {used_percentage, resets_at, at}}}
+# account -> {"host": str, "windows": {name: {used_percentage, resets_at, at, first}}}
 USAGE_WINDOWS = {"five_hour": 5 * 3600, "seven_day": 7 * 86400, "seven_day_fable": 7 * 86400}
 # Two reports this close in reset time are describing the same window.
 SAME_WINDOW_SECONDS = 120
@@ -247,9 +247,10 @@ def merge_usage(account: str, host: str, at: float, first: bool, windows: dict):
     Idle sessions keep re-reporting old numbers, so this can't be last-write-wins:
     a later window always replaces an earlier one, and within a window the newest
     observation wins. `first` means the session can't say how old its numbers are,
-    so those may only raise the figure. Otherwise it may go down too, which is
-    what a limit being reset early looks like. A window missing from a report is
-    left alone.
+    so its `at` counts for nothing: it may only raise the figure, and is itself
+    beaten by any higher one. Otherwise the figure may go down too, which is what
+    a limit being reset early looks like. A window missing from a report is left
+    alone.
     """
     now = time.time()
     at = min(at, now)
@@ -262,11 +263,13 @@ def merge_usage(account: str, host: str, at: float, first: bool, windows: dict):
                 if later < -SAME_WINDOW_SECONDS:
                     continue
                 if later <= SAME_WINDOW_SECONDS:
-                    if new["used_percentage"] == old["used_percentage"] or at < old["at"]:
+                    if new["used_percentage"] == old["used_percentage"]:
                         continue
-                    if first and new["used_percentage"] < old["used_percentage"]:
+                    higher = new["used_percentage"] > old["used_percentage"]
+                    newer = not first and at >= old["at"]
+                    if not newer and not (higher and (first or old["first"])):
                         continue
-            entry["windows"][name] = {**new, "at": at}
+            entry["windows"][name] = {**new, "at": at, "first": first}
             entry["host"] = host
 
 

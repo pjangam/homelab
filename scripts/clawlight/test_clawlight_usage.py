@@ -63,6 +63,13 @@ merge(1, now - 5, first=True, resets=RESET + 18000)
 check("a later window always replaces", used(), 1)
 merge(50, now - 5, name="seven_day")
 check("a report without a window leaves that window alone", (used(), used("seven_day")), (1, 50))
+for other_first in (True, False):
+    srv.usage.pop("idle", None)
+    merge(8, now, first=True, account="idle")
+    merge(11, now - 100, first=other_first, account="idle")
+    check(f"an idle session's first report (8) loses to an earlier-seen 11 (first={other_first})",
+          used(account="idle"), 11)
+srv.usage.pop("idle")
 merge(7, now - 1, account="b")
 check("accounts are kept apart, most recent first",
       [e["windows"]["five_hour"]["used_percentage"] for e in srv.snapshot()["usage"]], [7, 1])
