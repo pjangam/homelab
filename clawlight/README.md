@@ -57,16 +57,19 @@ floating on top of everything else via the browser's native Picture-in-Picture.
   sessions as `label:session`. `claude-tmux-name.zsh`, sourced from `~/.zshrc`, also
   starts every Claude Code session inside tmux with `claude -n <tmux session>`,
   so `/resume` shows the same name. The page
-  shows `host/label: state` per session, and the PiP bar renders the
-  identifiers of whichever session(s) are driving the current color as small
-  rotated text, so you can tell *which* console needs you, not just that one
+  shows `host/label: state` per session, and the
+  floating card lists every session with its own colour, so you can tell *which* console needs you, not just that one
   does.
-- `web/index.html` shows the light and a "Float" button. Float draws the
-  current color onto a canvas, turns it into a stream
-  (`canvas.captureStream()`), and requests native video Picture-in-Picture on
-  it - this works the same way on desktop Safari/Chrome and iOS Safari, where
-  PiP genuinely floats over other apps/the home screen (unlike a normal
-  browser tab).
+- `web/index.html` shows the light and a "Float" button. Float opens a small
+  always-on-top **card**: the colour with its state, every session (most urgent
+  first), and the usage limits. The same card is floated in one of two ways:
+
+  | Browser | How | Resizing | Clicking a session |
+  |---|---|---|---|
+  | Chrome, Edge and other Chromium on desktop | a real document (`documentPictureInPicture`, `buildCard`) | free; text shrinks and wraps, a long list scrolls | jumps to its console |
+  | Safari, iOS | a canvas streamed into a video (`captureStream()`, `drawCanvas`) | scales the whole picture | not possible, it is a video frame |
+
+  A change to the card's look has to be made in both functions.
 
 ## Setup on xero (the server)
 
@@ -147,8 +150,7 @@ Hooks are read when a session starts, so changes generally take effect on the
    by hand).
 
 3. Pick a host label that says which machine it is. The light shows
-   `host/label` per session and the PiP bar renders it as small rotated text,
-   so short and distinct beats descriptive: `xero`, `mac` (the M2), `mbp19`
+   `host/label` per session, so short and distinct beats descriptive: `xero`, `mac` (the M2), `mbp19`
    (the 2019 Intel 16", onboarded 2026-09-19). `--host` defaults to
    `hostname`, which on a Mac is a DHCP-style
    `Pramods-MacBook-Pro.local` - worth overriding.
@@ -184,7 +186,7 @@ logged in at a time), so no extra setup is needed per account.
 
 ## Usage limits on the page
 
-Under the session list the page shows how much of the Claude plan is used:
+Under the session list, and at the bottom of the floating card, the page shows how much of the Claude plan is used:
 
 ```
 Session  11%  resets 6 PM
@@ -341,7 +343,8 @@ A few consequences worth knowing:
   Needs `lsof` on the far machine, and only announces from Linux (it reads
   `/proc/<pid>/environ`); a macOS client is local and already handled
   directly.
-- **You can't click the PiP window** - it's a video frame, not a page. Jumping
+- **In Safari and iOS you can't click the PiP window** - it's a video frame, not
+  a page (Chromium floats a real one, where you can). There, jumping
   happens from the actual page, which is also where an ntfy notification's
   click-through lands you, so "phone buzzes → tap → jump" is one path.
 

@@ -98,7 +98,7 @@
     Picture-in-Picture isn't supported in this browser - the light still updates on this page.
   </div>
 
-  <canvas id="canvas" width="80" height="220" hidden></canvas>
+  <canvas id="canvas" width="600" height="400" hidden></canvas>
   <video id="pip-video" muted playsinline></video>
 
 <script>
@@ -150,26 +150,34 @@ function applyState(data) {
 // most recently updated account first; only that one is shown.
 let currentUsage = [];
 
-function resetTime(ts) {
+function resetTime(ts, weekday) {
   const at = new Date(ts * 1000);
   const time = at.toLocaleTimeString('en-US', at.getMinutes()
     ? { hour: 'numeric', minute: '2-digit' } : { hour: 'numeric' });
   if (at.toDateString() === new Date().toDateString()) return time;
-  return `${at.toLocaleDateString('en-US', { weekday: 'long' })} ${time}`;
+  return `${at.toLocaleDateString('en-US', { weekday })} ${time}`;
+}
+
+// One row per limit, for the page and the floating window alike.
+function usageRows() {
+  const windows = currentUsage.length ? currentUsage[0].windows : {};
+  return [['five_hour', 'Session'], ['seven_day', 'Week'], ['seven_day_fable', 'Fable']]
+    .filter(([key]) => windows[key])
+    .map(([key, title]) => {
+      const w = windows[key];
+      // Past its reset the old percentage is void, and nothing newer has come in.
+      const expired = w.resets_at * 1000 <= Date.now();
+      return { title, expired, resetsAt: w.resets_at, pct: expired ? '–' : `${Math.round(w.used_percentage)}%` };
+    });
 }
 
 function renderUsage() {
   const box = document.getElementById('usage');
-  const windows = currentUsage.length ? currentUsage[0].windows : {};
+  const rows = usageRows();
   box.replaceChildren();
-  [['five_hour', 'Session'], ['seven_day', 'Week'], ['seven_day_fable', 'Fable']].forEach(([key, title]) => {
-    const w = windows[key];
-    if (!w) return;
-    // Past its reset the old percentage is void, and nothing newer has come in.
-    const expired = w.resets_at * 1000 <= Date.now();
-    [['', title],
-      ['pct', expired ? '–' : `${Math.round(w.used_percentage)}%`],
-      ['reset', `${expired ? 'reset' : 'resets'} ${resetTime(w.resets_at)}`],
+  rows.forEach((row) => {
+    [['', row.title], ['pct', row.pct],
+      ['reset', `${row.expired ? 'reset' : 'resets'} ${resetTime(row.resetsAt, 'long')}`],
     ].forEach(([cls, text]) => {
       const cell = document.createElement('span');
       cell.className = cls;
@@ -177,9 +185,10 @@ function renderUsage() {
       box.append(cell);
     });
   });
-  box.hidden = !box.children.length;
+  box.hidden = !rows.length;
 }
-setInterval(renderUsage, 30000); // a window can expire with no new report
+// A window can expire with no new report.
+setInterval(() => { renderUsage(); drawCanvas(); }, 30000);
 
 function noteSpan(text) {
   // Leading separator so the row still reads correctly when copied as plain
@@ -293,56 +302,193 @@ async function jumpTo(sessionId, row) {
   }
 }
 
-function drawCanvas() {
-  // Thin vertical bar - solid color fill, like the LED it's standing in for.
-  const { css } = COLORS[currentState];
-  ctx.fillStyle = css;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+// --- the floating card --------------------------------------------------------
+// One design, two ways to float it. Chromium can float a real document, which
+// resizes freely, wraps text and can be clicked. Safari and iOS can only float a
+// video, so drawCanvas() draws the same card into one; there the browser scales
+// the whole picture when the window is resized.
+const URGENCY = ['waiting', 'active', 'shells', 'idle'];
 
-  // Identify which console(s) are driving this color (e.g. which one needs
-  // input when red) - too narrow at 80px for horizontal text, so rotate it
-  // to run the long way down the bar.
-  const relevant = currentSessions.filter((s) => s.state === currentState);
-  if (relevant.length) {
-    ctx.save();
-    ctx.translate(canvas.width / 2, canvas.height / 2);
-    ctx.rotate(-Math.PI / 2);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+// What the card lists, most urgent first. Without the host, to leave room for
+// the name; and `homelab`, not `homelab:homelab`, when both halves are the same.
+function cardSessions() {
+  return currentSessions
+    .map((s) => ({
+      ...s,
+      name: s.session === s.label ? s.label : sessionName(s),
+      look: COLORS[s.state] || COLORS.idle,
+    }))
+    .sort((a, b) => URGENCY.indexOf(a.state) - URGENCY.indexOf(b.state));
+}
 
-    // No host: the bar is narrow, and the cwd:session pair already says which
-    // console it is. The full page still shows host/ per session.
-    const lines = relevant.slice(0, 4).map(sessionName);
-    const maxLen = canvas.height - 12; // available run length after rotation
+// Text is sized from the card's own width (cqw), between a readable floor and a
+// ceiling, so a small window gets small text that wraps.
+const CARD_CSS = `
+  .card-box { container-type: inline-size; height: 100%; }
+  .card { height: 100%; display: flex; flex-direction: column; background: #0b0b0d; color: #eee;
+    font: clamp(9px, 4.2cqw, 18px)/1.3 -apple-system, system-ui, sans-serif; }
+  .card * { box-sizing: border-box; min-width: 0; overflow-wrap: anywhere; }
+  .card-head { padding: 0.5em 0.8em; color: #0b0b0d; font-size: 1.25em; font-weight: 700; text-transform: uppercase; }
+  .card-list { flex: 1; overflow-y: auto; padding: 0.5em 0.4em; }
+  .card-row { display: flex; align-items: baseline; gap: 0.6em; width: 100%; margin: 0; padding: 0.2em 0.4em;
+    border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; text-align: left; }
+  button.card-row { cursor: pointer; }
+  button.card-row:hover { background: #1f1f25; }
+  .card-row.flash { background: #14532d; }
+  .card-row.failed { background: #7f1d1d; }
+  .card-dot { flex: none; width: 0.6em; height: 0.6em; border-radius: 50%; }
+  .card-name { flex: 1; }
+  .card-state { flex: none; max-width: 45%; color: #999; font-size: 0.85em; text-align: right; }
+  .card-limits { display: flex; flex-wrap: wrap; gap: 0.3em 1em; margin: 0 0.8em; padding: 0.5em 0; border-top: 1px solid #2a2a2e; }
+  .card-limits > div { flex: 1 0 auto; }
+  .card-limits span { display: block; color: #999; font-size: 0.82em; }
+  .card-limits b { font-size: 1.2em; }
+`;
 
-    // Shrink the font (not canvas's maxWidth squish, which distorts text)
-    // until the longest line actually fits, down to a readable floor -
-    // below that, truncate with an ellipsis instead of going illegible.
-    let fontSize = 11;
-    const fits = (size) => {
-      ctx.font = `bold ${size}px sans-serif`;
-      return Math.max(...lines.map((l) => ctx.measureText(l).width));
-    };
-    while (fontSize > 7 && fits(fontSize) > maxLen) fontSize--;
-    ctx.font = `bold ${fontSize}px sans-serif`;
-
-    const displayLines = lines.map((line) => {
-      if (ctx.measureText(line).width <= maxLen) return line;
-      let truncated = line;
-      while (ctx.measureText(truncated + '…').width > maxLen && truncated.length > 1) {
-        truncated = truncated.slice(0, -1);
-      }
-      return truncated + '…';
+function buildCard() {
+  const make = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const card = make('div', 'card');
+  const head = make('div', 'card-head', COLORS[currentState].label);
+  head.style.backgroundColor = COLORS[currentState].css;
+  const list = make('div', 'card-list');
+  cardSessions().forEach((s) => {
+    const row = make(s.reachable ? 'button' : 'div', 'card-row');
+    const dot = make('i', 'card-dot');
+    dot.style.backgroundColor = s.look.css;
+    const state = make('span', 'card-state', s.look.label);
+    row.append(dot, make('span', 'card-name', s.name), state);
+    row.title = s.reachable ? `jump to this console on ${s.host}` : `on ${s.host}, not reachable`;
+    if (s.reachable) row.addEventListener('click', () => jumpTo(s.id, row));
+    list.append(row);
+  });
+  if (!currentSessions.length) list.append(make('div', 'card-row card-state', 'no active sessions'));
+  card.append(head, list);
+  const rows = usageRows();
+  if (rows.length) {
+    const limits = make('div', 'card-limits');
+    rows.forEach((row) => {
+      const cell = make('div', '');
+      cell.append(make('span', '', row.title), make('b', '', row.pct),
+        make('span', '', resetTime(row.resetsAt, 'short')));
+      limits.append(cell);
     });
-
-    const lineHeight = fontSize + 3;
-    const startOffset = -((displayLines.length - 1) * lineHeight) / 2;
-    displayLines.forEach((line, i) => {
-      ctx.fillText(line, 0, startOffset + i * lineHeight);
-    });
-    ctx.restore();
+    card.append(limits);
   }
+  return card;
+}
+
+let cardBox = null; // the open floating document's container, if any
+
+function drawCard() {
+  if (!cardBox) return;
+  const scrolled = cardBox.querySelector('.card-list')?.scrollTop || 0;
+  cardBox.replaceChildren(buildCard());
+  cardBox.querySelector('.card-list').scrollTop = scrolled;
+}
+
+async function floatDocument() {
+  const win = await window.documentPictureInPicture.requestWindow({ width: 300, height: 200 });
+  const style = win.document.createElement('style');
+  style.textContent = `html, body { margin: 0; height: 100%; background: #0b0b0d; } ${CARD_CSS}`;
+  win.document.head.append(style);
+  cardBox = win.document.createElement('div');
+  cardBox.className = 'card-box';
+  win.document.body.append(cardBox);
+  drawCard();
+  floatBtn.textContent = 'Stop floating';
+  win.addEventListener('pagehide', () => {
+    cardBox = null;
+    floatBtn.textContent = 'Float';
+  });
+}
+
+// Break text into lines that fit, preferably after a separator.
+function wrapText(text, width) {
+  const lines = [];
+  let rest = text;
+  while (rest) {
+    let n = rest.length;
+    while (n > 1 && ctx.measureText(rest.slice(0, n)).width > width) n--;
+    if (n < rest.length) {
+      const soft = Math.max(...[' ', ':', '-', '_', '/', '.'].map((c) => rest.lastIndexOf(c, n - 1))) + 1;
+      if (soft > n / 2) n = soft;
+    }
+    lines.push(rest.slice(0, n));
+    rest = rest.slice(n);
+  }
+  return lines;
+}
+
+function drawCanvas() {
+  drawCard();
+
+  const W = canvas.width / 2; // drawn at 2x so the text stays sharp
+  const H = canvas.height / 2;
+  const FONT = '-apple-system, system-ui, sans-serif';
+  const text = (str, x, y, size, color, align = 'left', weight = '') => {
+    ctx.font = `${weight} ${size}px ${FONT}`;
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.fillText(str, x, y);
+  };
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#0b0b0d';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = COLORS[currentState].css;
+  ctx.fillRect(0, 0, W, 38);
+  text(COLORS[currentState].label.toUpperCase(), 12, 20, 16, '#0b0b0d', 'left', 'bold');
+
+  const limits = usageRows();
+  if (limits.length) {
+    ctx.fillStyle = '#2a2a2e';
+    ctx.fillRect(12, H - 58, W - 24, 1);
+    limits.forEach((row, i) => {
+      const x = 12 + i * 96;
+      text(row.title, x, H - 46, 10.5, '#999');
+      text(row.pct, x, H - 30, 15, '#fff', 'left', 'bold');
+      text(resetTime(row.resetsAt, 'short'), x, H - 13, 10, '#999');
+    });
+  }
+
+  // Names wrap; the text shrinks until every session fits, and only below the
+  // smallest readable size are the least urgent ones counted instead of listed.
+  const top = 46;
+  const room = H - (limits.length ? 62 : 6) - top;
+  const items = cardSessions();
+  const layout = (size) => items.map((s) => {
+    ctx.font = `${size * 0.85}px ${FONT}`;
+    const stateWidth = ctx.measureText(s.look.label).width;
+    ctx.font = `${size}px ${FONT}`;
+    return { s, lines: wrapText(s.name, W - 28 - 12 - stateWidth - 10) };
+  });
+  const height = (rows, size) => rows.reduce((sum, r) => sum + r.lines.length * size * 1.25 + 4, 0);
+  let size = 13;
+  let rows = layout(size);
+  while (size > 8 && height(rows, size) > room) rows = layout(--size);
+  let hidden = 0;
+  while (rows.length > 1 && height(rows, size) + (hidden ? size * 1.25 : 0) > room) {
+    rows.pop();
+    hidden++;
+  }
+  let y = top;
+  rows.forEach(({ s, lines }) => {
+    const mid = y + (size * 1.25) / 2;
+    ctx.fillStyle = s.look.css;
+    ctx.beginPath();
+    ctx.arc(17, mid, size * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    text(s.look.label, W - 12, mid, size * 0.85, '#999', 'right');
+    lines.forEach((line, i) => text(line, 28, mid + i * size * 1.25, size, '#eee'));
+    y += lines.length * size * 1.25 + 4;
+  });
+  if (hidden) text(`+${hidden} more`, 28, y + (size * 1.25) / 2, size * 0.85, '#999');
+  if (!items.length) text('no active sessions', 12, top + 8, 12, '#999');
 
   if (videoTrack) videoTrack.requestFrame();
 }
@@ -365,7 +511,18 @@ function connectEvents() {
   };
 }
 
-if (!('pictureInPictureEnabled' in document)) {
+if ('documentPictureInPicture' in window) {
+  floatBtn.addEventListener('click', () => {
+    if (cardBox) {
+      window.documentPictureInPicture.window.close();
+      return;
+    }
+    floatDocument().catch((e) => {
+      unsupportedEl.textContent = 'Could not float the card: ' + e.message;
+      unsupportedEl.hidden = false;
+    });
+  });
+} else if (!('pictureInPictureEnabled' in document)) {
   floatBtn.hidden = true;
   unsupportedEl.hidden = false;
 } else {
