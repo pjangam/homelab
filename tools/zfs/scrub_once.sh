@@ -51,9 +51,10 @@ case "${1:-}" in
     at=$(date -d "$2" +%s); [ "$at" -gt "$(date +%s)" ] || at=$(date -d "tomorrow $2" +%s)
     systemctl stop scrub-once.timer 2>/dev/null
     # root runs its own copy, so a later edit in the repo cannot change it
+    # (through bash: /run is mounted noexec)
     install -m 700 -o root -g root "$(readlink -f "$0")" /run/scrub-once.sh
     systemd-run --quiet --collect --unit scrub-once --on-calendar="$(date -d "@$at" '+%F %T')" \
-      --timer-property=AccuracySec=1s --setenv=REPO="$REPO" /run/scrub-once.sh run &&
+      --timer-property=AccuracySec=1s --setenv=REPO="$REPO" /bin/bash /run/scrub-once.sh run &&
       echo "Scheduled for $(date -d "@$at" '+%a %F %H:%M'). Cancel: sudo $0 cancel"
     ;;
   cancel) [ "$(id -u)" -eq 0 ] || { echo "needs sudo"; exit 1; }; systemctl stop scrub-once.timer && echo "Cancelled." ;;
