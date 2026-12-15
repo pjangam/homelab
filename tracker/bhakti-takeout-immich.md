@@ -6,7 +6,7 @@
 
 #### Open items
 - [ ] **Pramod:** delete the Mac copies of `-2-001`/`-2-002` (both tested ok on xero 2026-11-14)
-- [ ] **Claude, when the Mac has done the ML** (running since 2026-12-15 21:33: faces, smart search, OCR; stops 01:50 for the scrub, then run it again): `remote_ml.sh off`, then resume video conversion, facial recognition and duplicates on xero
+- [ ] **Claude, when the Mac has done the ML** (running since 2026-12-15 21:33: faces, smart search, OCR; OCR left running overnight): `remote_ml.sh off`, then resume video conversion, facial recognition and duplicates on xero
 - [ ] **Pramod, after that:** `services/immich/remote_ml_mac.sh stop` on the Mac
 - [ ] **Claude, on 2027-01-01/02:** confirm her photos reached the S3 archive (monthly, 1st, 04:00)
 - [ ] **Pramod:** only after both, delete her Google Photos copy / decide on Google One; then delete the zips on the HDD and `IMMICH_API_KEY_BHAKTI` (Immich and `.env`)
