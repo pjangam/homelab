@@ -13,7 +13,7 @@ and the Mac focus agent are in the top-level
 | `tune_led.sh` | pick an LED setting by eye - stops the service, steps through candidate values, prints each as a ready-made line to paste back into `clawlight-led.py`, restarts |
 | `show_led_states.sh` | what each state looks like |
 | `watch_clawlight_pushes.sh`, `verify_clawlight_notify.sh` | is the ntfy push path working? |
-| `test_clawlight_*.py` / `*.sh` | the suite: focus, notify, phone jump, shells, server URL, ignore rules, LED |
+| `test_clawlight_*.py` / `*.sh` | the suite: focus, notify, phone jump, shells (Linux only: macOS kills its fake `claude`), usage limits, server URL, ignore rules, LED |
 
 The unit itself is `systemd/wol-sender/clawlight-led.service`. Installed units
 are copies, not symlinks - a repo edit changes nothing until it is re-deployed.

@@ -9,7 +9,7 @@
   :root { color-scheme: dark; }
   html, body {
     margin: 0;
-    height: 100%;
+    min-height: 100vh;
     background: #0b0b0d;
     font-family: -apple-system, system-ui, sans-serif;
     color: #eee;
@@ -20,6 +20,8 @@
     align-items: center;
     justify-content: center;
     gap: 24px;
+    box-sizing: border-box;
+    padding: 24px 0;
   }
   #light {
     width: min(70vw, 320px);
@@ -58,6 +60,11 @@
   .session .note { font-size: 0.75rem; opacity: 0.75; margin-left: 6px; }
   .session.flash { border-color: #22c55e; color: #eee; }
   .session.failed { border-color: #ef4444; color: #eee; }
+  /* Usage limits: name, percent used, reset time. */
+  #usage { display: grid; grid-template-columns: auto auto auto; gap: 6px 16px; font-size: 0.9rem; }
+  #usage[hidden] { display: none; }
+  #usage .pct { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #usage .reset { color: #999; }
   button {
     font-size: 1rem;
     padding: 10px 20px;
@@ -85,6 +92,7 @@
   <div id="light"></div>
   <div id="label">connecting…</div>
   <div id="sublabel"></div>
+  <div id="usage" hidden></div>
   <button id="float-btn">Float</button>
   <div id="unsupported" hidden>
     Picture-in-Picture isn't supported in this browser - the light still updates on this page.
@@ -132,8 +140,46 @@ function applyState(data) {
     sublabelEl.textContent = 'no active sessions';
   }
 
+  currentUsage = data.usage || [];
+  renderUsage();
+
   drawCanvas();
 }
+
+// Usage limits, as reported by Claude Code's status line. The server lists the
+// most recently updated account first; only that one is shown.
+let currentUsage = [];
+
+function resetTime(ts) {
+  const at = new Date(ts * 1000);
+  const time = at.toLocaleTimeString('en-US', at.getMinutes()
+    ? { hour: 'numeric', minute: '2-digit' } : { hour: 'numeric' });
+  if (at.toDateString() === new Date().toDateString()) return time;
+  return `${at.toLocaleDateString('en-US', { weekday: 'long' })} ${time}`;
+}
+
+function renderUsage() {
+  const box = document.getElementById('usage');
+  const windows = currentUsage.length ? currentUsage[0].windows : {};
+  box.replaceChildren();
+  [['five_hour', 'Session'], ['seven_day', 'Week'], ['seven_day_fable', 'Fable']].forEach(([key, title]) => {
+    const w = windows[key];
+    if (!w) return;
+    // Past its reset the old percentage is void, and nothing newer has come in.
+    const expired = w.resets_at * 1000 <= Date.now();
+    [['', title],
+      ['pct', expired ? '–' : `${Math.round(w.used_percentage)}%`],
+      ['reset', `${expired ? 'reset' : 'resets'} ${resetTime(w.resets_at)}`],
+    ].forEach(([cls, text]) => {
+      const cell = document.createElement('span');
+      cell.className = cls;
+      cell.textContent = text;
+      box.append(cell);
+    });
+  });
+  box.hidden = !box.children.length;
+}
+setInterval(renderUsage, 30000); // a window can expire with no new report
 
 function noteSpan(text) {
   // Leading separator so the row still reads correctly when copied as plain

@@ -182,6 +182,44 @@ Hooks are read when a session starts, so changes generally take effect on the
 Both accounts on the MacBook share the same hook config (since only one is
 logged in at a time), so no extra setup is needed per account.
 
+## Usage limits on the page
+
+Under the session list the page shows how much of the Claude plan is used:
+
+```
+Session  11%  resets 6 PM
+Week     52%  resets Thursday 2:30 PM
+Fable     0%  resets Thursday 2:30 PM
+```
+
+| Row | Source | How fresh |
+|---|---|---|
+| Session (5 h), Week (7 d) | `rate_limits` in the JSON Claude Code gives the **status line** (hooks don't get it) | each time the numbers change |
+| Fable (7 d) | text of `claude -p "/usage"`, which calls no model (0 tokens) | at most every 15 min, while a session is open |
+
+**Setup, per machine:** in the status line script (`statusLine` in
+`~/.claude/settings.json`), right after it reads stdin into `$input`:
+
+```sh
+printf '%s' "$input" | <clone>/clawlight/report-usage.sh >/dev/null 2>&1 &
+```
+
+It finds the server from the `set-status.sh` hooks, so wire those first. Set up
+on `mac` (2026-12-15). One machine is enough for the numbers to be the whole
+account's, but they only move while a session is open there.
+
+- **Limits belong to the account**, so reports are keyed by a short hash of the
+  account id (the id itself is not sent). With two logins in play, the page
+  shows the one that changed last.
+- **Newest observation wins, not last report.** An idle session keeps repeating
+  old numbers, so each report says when that session first saw them.
+- **`–` with "reset"** means the window has reset and nothing has reported since.
+- **After a server restart** the panel is empty until the next report (session
+  and week within 5 min of use, Fable within 15).
+- **Fable row missing?** `/usage` is text for people; its wording may have
+  changed. The pattern is in `fable_window` in `report-usage.sh`.
+- Cache: `~/.cache/clawlight/`. Tests: `scripts/clawlight/test_clawlight_usage.py`.
+
 ## Physical LED (wol-sender Pi)
 
 A red/green bi-colour LED on the Pi's GPIO shows the same aggregate state as the web page,

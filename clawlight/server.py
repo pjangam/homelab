@@ -228,6 +228,79 @@ last_needing: set[str] = set()
 last_notify_ts = 0.0
 
 
+# --- usage limits ------------------------------------------------------------
+# How much of the 5-hour, 7-day and 7-day Fable limits is used, reported by report-usage.sh
+# from the Claude Code status line (hooks don't carry it). Limits belong to an
+# account, not a session or a host, so this is keyed by a hash of the account.
+# account -> {"host": str, "windows": {name: {used_percentage, resets_at, at}}}
+USAGE_WINDOWS = {"five_hour": 5 * 3600, "seven_day": 7 * 86400, "seven_day_fable": 7 * 86400}
+# Two reports this close in reset time are describing the same window.
+SAME_WINDOW_SECONDS = 120
+# Forget an account this long after its last window reset (e.g. logged out).
+USAGE_KEEP_SECONDS = 86400
+usage: dict[str, dict] = {}
+
+
+def merge_usage(account: str, host: str, at: float, first: bool, windows: dict):
+    """Fold one session's view of the limits into the account's.
+
+    Idle sessions keep re-reporting old numbers, so this can't be last-write-wins:
+    a later window always replaces an earlier one, and within a window the newest
+    observation wins. `first` means the session can't say how old its numbers are,
+    so those may only raise the figure. Otherwise it may go down too, which is
+    what a limit being reset early looks like. A window missing from a report is
+    left alone.
+    """
+    now = time.time()
+    at = min(at, now)
+    with lock:
+        entry = usage.setdefault(account, {"host": host, "windows": {}})
+        for name, new in windows.items():
+            old = entry["windows"].get(name)
+            if old is not None:
+                later = new["resets_at"] - old["resets_at"]
+                if later < -SAME_WINDOW_SECONDS:
+                    continue
+                if later <= SAME_WINDOW_SECONDS:
+                    if new["used_percentage"] == old["used_percentage"] or at < old["at"]:
+                        continue
+                    if first and new["used_percentage"] < old["used_percentage"]:
+                        continue
+            entry["windows"][name] = {**new, "at": at}
+            entry["host"] = host
+
+
+def parse_usage(data: dict) -> dict:
+    """Validate a usage report's windows. Raises ValueError on anything odd."""
+    now = time.time()
+    windows = {}
+    for name, length in USAGE_WINDOWS.items():
+        raw = data["windows"].get(name)
+        if raw is None:
+            continue
+        used, resets_at = float(raw["used_percentage"]), float(raw["resets_at"])
+        if not 0 <= used <= 1000 or not 0 < resets_at <= now + length + 3600:
+            raise ValueError(name)
+        windows[name] = {"used_percentage": used, "resets_at": int(resets_at)}
+    if not windows:
+        raise ValueError("no windows")
+    return windows
+
+
+def usage_locked() -> list[dict]:
+    """Accounts with limits to show, most recently updated first. Holds `lock`.
+
+    Reported values only, nothing derived from the clock: /api/events re-sends
+    whenever the snapshot changes, so an age here would push every second.
+    """
+    cutoff = time.time() - USAGE_KEEP_SECONDS
+    for account in [a for a, e in usage.items()
+                    if all(w["resets_at"] < cutoff for w in e["windows"].values())]:
+        del usage[account]
+    entries = [{"host": e["host"], "windows": dict(e["windows"])} for e in usage.values()]
+    return sorted(entries, key=lambda e: -max(w["at"] for w in e["windows"].values()))
+
+
 def prune_locked():
     now = time.time()
     stale = [sid for sid, s in sessions.items() if now - s["ts"] > STALE_AFTER_SECONDS]
@@ -387,6 +460,7 @@ def snapshot() -> dict:
     with lock:
         prune_locked()
         items = list(sessions.items())
+        limits = usage_locked()
 
     states = [effective_state(s) for _, s in items]
 
@@ -403,6 +477,7 @@ def snapshot() -> dict:
 
     return {
         "state": agg,
+        "usage": limits,
         "sessions": [
             {
                 "id": sid,
@@ -616,6 +691,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == f"{PREFIX}/api/phone-claim":
             self._handle_phone_claim()
             return
+        if path == f"{PREFIX}/api/usage":
+            self._handle_usage()
+            return
         if path != f"{PREFIX}/api/report":
             self.send_error(404)
             return
@@ -639,6 +717,22 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         report(session_id, host, state, cwd, tmux_socket, tmux_pane, tmux_session)
+        self._send_json({"ok": True})
+
+    def _handle_usage(self):
+        """Posted by report-usage.sh from the status line."""
+        length = int(self.headers.get("Content-Length", 0))
+        try:
+            data = json.loads(self.rfile.read(length) or b"{}")
+            windows = parse_usage(data)
+            at = float(data["at"])
+            account = str(data.get("account", ""))[:16]
+            host = str(data.get("host", "unknown"))[:40]
+            first = bool(data.get("first", True))
+        except (KeyError, ValueError, TypeError, AttributeError):
+            self.send_error(400)
+            return
+        merge_usage(account, host, at, first, windows)
         self._send_json({"ok": True})
 
     def _handle_focus(self):
