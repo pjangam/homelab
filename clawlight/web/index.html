@@ -140,15 +140,14 @@ function applyState(data) {
     sublabelEl.textContent = 'no active sessions';
   }
 
-  currentUsage = data.usage || [];
+  currentUsage = data.usage || {};
   renderUsage();
 
   drawCanvas();
 }
 
-// Usage limits, as reported by Claude Code's status line. The server lists the
-// most recently updated account first; only that one is shown.
-let currentUsage = [];
+// Usage limits by window, as the server last got them from Claude.
+let currentUsage = {};
 
 function resetTime(ts, weekday) {
   const at = new Date(ts * 1000);
@@ -160,11 +159,10 @@ function resetTime(ts, weekday) {
 
 // One row per limit, for the page and the floating window alike.
 function usageRows() {
-  const windows = currentUsage.length ? currentUsage[0].windows : {};
   return [['five_hour', 'Session'], ['seven_day', 'Week'], ['seven_day_fable', 'Fable']]
-    .filter(([key]) => windows[key])
+    .filter(([key]) => currentUsage[key])
     .map(([key, title]) => {
-      const w = windows[key];
+      const w = currentUsage[key];
       // Past its reset the old percentage is void, and nothing newer has come in.
       const expired = w.resets_at * 1000 <= Date.now();
       return { title, expired, resetsAt: w.resets_at, pct: expired ? '–' : `${Math.round(w.used_percentage)}%` };
@@ -187,7 +185,7 @@ function renderUsage() {
   });
   box.hidden = !rows.length;
 }
-// A window can expire with no new report.
+// A window can expire between polls.
 setInterval(() => { renderUsage(); drawCanvas(); }, 30000);
 
 function noteSpan(text) {

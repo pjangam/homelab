@@ -194,33 +194,16 @@ Week     52%  resets Thursday 2:30 PM
 Fable     0%  resets Thursday 2:30 PM
 ```
 
-| Row | Source | How fresh |
-|---|---|---|
-| Session (5 h), Week (7 d) | `rate_limits` in the JSON Claude Code gives the **status line** (hooks don't get it) | each time the numbers change |
-| Fable (7 d) | text of `claude -p "/usage"`, which calls no model (0 tokens) | at most every 15 min, while a session is open |
-
-**Setup, per machine:** in the status line script (`statusLine` in
-`~/.claude/settings.json`), right after it reads stdin into `$input`:
-
-```sh
-printf '%s' "$input" | <clone>/clawlight/report-usage.sh >/dev/null 2>&1 &
-```
-
-It finds the server from the `set-status.sh` hooks, so wire those first. Set up
-on `mac` (2026-12-15). One machine is enough for the numbers to be the whole
-account's, but they only move while a session is open there.
-
-- **Limits belong to the account**, so reports are keyed by a short hash of the
-  account id (the id itself is not sent). With two logins in play, the page
-  shows the one that changed last.
-- **Newest observation wins, not last report.** An idle session keeps repeating
-  old numbers, so each report says when that session first saw them.
-- **`–` with "reset"** means the window has reset and nothing has reported since.
-- **After a server restart** the panel is empty until the next report (session
-  and week within 5 min of use, Fable within 15).
-- **Fable row missing?** `/usage` is text for people; its wording may have
-  changed. The pattern is in `fable_window` in `report-usage.sh`.
-- Cache: `~/.cache/clawlight/`. Tests: `scripts/clawlight/test_clawlight_usage.py`.
+- **Where it comes from:** `server.py` on xero runs `claude -p "/usage"` every 5
+  minutes. That calls no model (0 tokens). Limits belong to the account, so use
+  on any machine is included and nothing runs on the Macs for this.
+- **Whose limits:** the account Claude Code on xero is logged in to.
+- **Panel gone?** The server hides numbers older than 30 minutes. Usually xero's
+  Claude login expired, or a Claude update changed the wording of `/usage` (the
+  pattern is `USAGE_LINE_RE`). The reason is in
+  `journalctl --user -u clawlight-server | grep usage`.
+- **`–` with "reset"** means the window has just reset; the next poll fills it in.
+- Tests: `scripts/clawlight/test_clawlight_usage.py`.
 
 ## Physical LED (wol-sender Pi)
 

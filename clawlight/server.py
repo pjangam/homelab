@@ -14,13 +14,17 @@ to repopulate, which is fine since UserPromptSubmit/Stop fire constantly.
 import json
 import os
 import re
+import shutil
+import subprocess
 import threading
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+from zoneinfo import ZoneInfo
 
 HOST = "0.0.0.0"
 PORT = 8126
@@ -229,79 +233,76 @@ last_notify_ts = 0.0
 
 
 # --- usage limits ------------------------------------------------------------
-# How much of the 5-hour, 7-day and 7-day Fable limits is used, reported by report-usage.sh
-# from the Claude Code status line (hooks don't carry it). Limits belong to an
-# account, not a session or a host, so this is keyed by a hash of the account.
-# account -> {"host": str, "windows": {name: {used_percentage, resets_at, at, first}}}
-USAGE_WINDOWS = {"five_hour": 5 * 3600, "seven_day": 7 * 86400, "seven_day_fable": 7 * 86400}
-# Two reports this close in reset time are describing the same window.
-SAME_WINDOW_SECONDS = 120
-# Forget an account this long after its last window reset (e.g. logged out).
-USAGE_KEEP_SECONDS = 86400
-usage: dict[str, dict] = {}
+# How much of the account's 5-hour, 7-day and 7-day Fable limits is used. Asked
+# for here, on the always-on machine, rather than reported by sessions: limits
+# belong to the account, so any logged-in machine gets the same answer.
+#
+# `claude -p /usage` calls no model (0 tokens), but prints text meant for people.
+# If its wording changes the limits leave the page and the journal says why.
+USAGE_POLL_SECONDS = 300
+# Show nothing rather than a number this old (logged out, claude broken).
+USAGE_MAX_AGE_SECONDS = 1800
+USAGE_TITLES = {
+    "Current session": "five_hour",
+    "Current week (all models)": "seven_day",
+    "Current week (Fable)": "seven_day_fable",
+}
+# "Current week (Fable): 0% used · resets Dec 17, 2:30pm (Asia/Kolkata)"
+# (2.1.345 wrote "Dec 17 at 2:30pm")
+USAGE_LINE_RE = re.compile(
+    r"^(Current [^:]+): ([\d.]+)% used.*? resets (\w{3} \d+)(?:,| at) (\d+)(?::(\d+))?(am|pm) \(([^)]+)\)", re.M)
+usage: dict[str, dict] = {}  # window -> {used_percentage, resets_at}
+usage_ts = 0.0
 
 
-def merge_usage(account: str, host: str, at: float, first: bool, windows: dict):
-    """Fold one session's view of the limits into the account's.
-
-    Idle sessions keep re-reporting old numbers, so this can't be last-write-wins:
-    a later window always replaces an earlier one, and within a window the newest
-    observation wins. `first` means the session can't say how old its numbers are,
-    so its `at` counts for nothing: it may only raise the figure, and is itself
-    beaten by any higher one. Otherwise the figure may go down too, which is what
-    a limit being reset early looks like. A window missing from a report is left
-    alone.
-    """
-    now = time.time()
-    at = min(at, now)
-    with lock:
-        entry = usage.setdefault(account, {"host": host, "windows": {}})
-        for name, new in windows.items():
-            old = entry["windows"].get(name)
-            if old is not None:
-                later = new["resets_at"] - old["resets_at"]
-                if later < -SAME_WINDOW_SECONDS:
-                    continue
-                if later <= SAME_WINDOW_SECONDS:
-                    if new["used_percentage"] == old["used_percentage"]:
-                        continue
-                    higher = new["used_percentage"] > old["used_percentage"]
-                    newer = not first and at >= old["at"]
-                    if not newer and not (higher and (first or old["first"])):
-                        continue
-            entry["windows"][name] = {**new, "at": at, "first": first}
-            entry["host"] = host
-
-
-def parse_usage(data: dict) -> dict:
-    """Validate a usage report's windows. Raises ValueError on anything odd."""
-    now = time.time()
+def parse_usage(text: str, now: float) -> dict[str, dict]:
     windows = {}
-    for name, length in USAGE_WINDOWS.items():
-        raw = data["windows"].get(name)
-        if raw is None:
+    for title, used, day, hour, minute, half, zone in USAGE_LINE_RE.findall(text):
+        if title not in USAGE_TITLES:
             continue
-        used, resets_at = float(raw["used_percentage"]), float(raw["resets_at"])
-        if not 0 <= used <= 1000 or not 0 < resets_at <= now + length + 3600:
-            raise ValueError(name)
-        windows[name] = {"used_percentage": used, "resets_at": int(resets_at)}
-    if not windows:
-        raise ValueError("no windows")
+        today = datetime.fromtimestamp(now, ZoneInfo(zone))
+        resets = datetime.strptime(f"{today.year} {day} {hour}:{minute or 0}{half}", "%Y %b %d %I:%M%p")
+        resets = resets.replace(tzinfo=today.tzinfo)
+        if (today - resets).days > 180:  # no year is printed: a January reset seen in December
+            resets = resets.replace(year=today.year + 1)
+        windows[USAGE_TITLES[title]] = {"used_percentage": float(used), "resets_at": int(resets.timestamp())}
     return windows
 
 
-def usage_locked() -> list[dict]:
-    """Accounts with limits to show, most recently updated first. Holds `lock`.
+def fetch_usage() -> str:
+    claude = shutil.which("claude") or str(Path.home() / ".local/bin/claude")
+    # Hooks off, or this run would report itself to the light as a session.
+    return subprocess.run(
+        [claude, "-p", "/usage", "--no-session-persistence", "--strict-mcp-config",
+         "--settings", '{"disableAllHooks": true}'],
+        stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60, cwd=Path.home(), check=True,
+    ).stdout
 
-    Reported values only, nothing derived from the clock: /api/events re-sends
-    whenever the snapshot changes, so an age here would push every second.
-    """
-    cutoff = time.time() - USAGE_KEEP_SECONDS
-    for account in [a for a, e in usage.items()
-                    if all(w["resets_at"] < cutoff for w in e["windows"].values())]:
-        del usage[account]
-    entries = [{"host": e["host"], "windows": dict(e["windows"])} for e in usage.values()]
-    return sorted(entries, key=lambda e: -max(w["at"] for w in e["windows"].values()))
+
+def poll_usage():
+    """One poll. A failure keeps the last numbers, until usage_locked() drops them."""
+    global usage, usage_ts
+    try:
+        text = fetch_usage()
+        windows = parse_usage(text, time.time())
+        if not windows:
+            raise ValueError(f"no limits in: {text[:200]!r}")
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError) as exc:
+        print(f"usage poll failed: {exc}", flush=True)
+        return
+    with lock:
+        usage, usage_ts = windows, time.time()
+
+
+def poll_usage_loop():
+    while True:
+        poll_usage()
+        time.sleep(USAGE_POLL_SECONDS)
+
+
+def usage_locked() -> dict[str, dict]:
+    """Caller must hold `lock`. No age field: /api/events re-sends on any change."""
+    return usage if time.time() - usage_ts < USAGE_MAX_AGE_SECONDS else {}
 
 
 def prune_locked():
@@ -694,9 +695,6 @@ class Handler(BaseHTTPRequestHandler):
         if path == f"{PREFIX}/api/phone-claim":
             self._handle_phone_claim()
             return
-        if path == f"{PREFIX}/api/usage":
-            self._handle_usage()
-            return
         if path != f"{PREFIX}/api/report":
             self.send_error(404)
             return
@@ -720,22 +718,6 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         report(session_id, host, state, cwd, tmux_socket, tmux_pane, tmux_session)
-        self._send_json({"ok": True})
-
-    def _handle_usage(self):
-        """Posted by report-usage.sh from the status line."""
-        length = int(self.headers.get("Content-Length", 0))
-        try:
-            data = json.loads(self.rfile.read(length) or b"{}")
-            windows = parse_usage(data)
-            at = float(data["at"])
-            account = str(data.get("account", ""))[:16]
-            host = str(data.get("host", "unknown"))[:40]
-            first = bool(data.get("first", True))
-        except (KeyError, ValueError, TypeError, AttributeError):
-            self.send_error(400)
-            return
-        merge_usage(account, host, at, first, windows)
         self._send_json({"ok": True})
 
     def _handle_focus(self):
@@ -892,5 +874,6 @@ if __name__ == "__main__":
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     start_mqtt()
     threading.Thread(target=publish_state_loop, daemon=True).start()
+    threading.Thread(target=poll_usage_loop, daemon=True).start()
     print(f"clawlight server on {HOST}:{PORT}{PREFIX}")
     server.serve_forever()
