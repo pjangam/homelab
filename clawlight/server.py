@@ -337,7 +337,7 @@ def same_socket(a: str, b: str) -> bool:
     return a.removeprefix("/private") == b.removeprefix("/private")
 
 
-def report_panes(host: str, tmux_socket: str, panes: set[str]):
+def report_panes(host: str, tmux_socket: str, tmux_pid: str, panes: set[str]):
     """A focus agent's list of the panes on its host that have Claude running.
 
     Keeps the sessions in those panes on the light however quiet they are, and
@@ -350,8 +350,16 @@ def report_panes(host: str, tmux_socket: str, panes: set[str]):
         for sid, entry in [*dormant.items(), *sessions.items()]:
             if entry["host"] != host or not same_socket(entry["tmux_socket"], tmux_socket):
                 continue
+            if entry.get("tmux_pid", tmux_pid) != tmux_pid:
+                # That tmux server is gone, and the new one counts its panes from
+                # %0 again: the same pane id is now somebody else's.
+                sessions.pop(sid, None)
+                dormant.pop(sid, None)
+                continue
             pane = entry["tmux_pane"]
             if pane not in panes:
+                if "seen" not in entry:
+                    continue  # never recognised there, so its absence says nothing
                 entry["misses"] = entry.get("misses", 0) + 1
                 if entry["misses"] >= MISSES_BEFORE_GONE:
                     sessions.pop(sid, None)
@@ -501,7 +509,8 @@ def valid_tmux(tmux_socket: str, tmux_pane: str) -> bool:
 
 
 def report(session_id: str, host: str, state: str, cwd: str = "",
-           tmux_socket: str = "", tmux_pane: str = "", tmux_session: str = ""):
+           tmux_socket: str = "", tmux_pane: str = "", tmux_session: str = "",
+           tmux_pid: str = ""):
     with lock:
         prune_locked()
         if state == "end":
@@ -528,6 +537,8 @@ def report(session_id: str, host: str, state: str, cwd: str = "",
         if valid_tmux(tmux_socket, tmux_pane):
             entry["tmux_socket"] = tmux_socket
             entry["tmux_pane"] = tmux_pane
+            if tmux_pid.isdigit():
+                entry["tmux_pid"] = tmux_pid
         # Display only, so it just needs to be short and printable.
         tmux_session = "".join(c for c in tmux_session if c.isprintable())[:40].strip()
         if tmux_session:
@@ -829,7 +840,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(400)
             return
 
-        report(session_id, host, state, cwd, tmux_socket, tmux_pane, tmux_session)
+        report(session_id, host, state, cwd, tmux_socket, tmux_pane, tmux_session,
+               str(data.get("tmux_pid", "")))
         self._send_json({"ok": True})
 
     def _handle_panes(self):
@@ -839,6 +851,7 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(length) or b"{}")
             host = str(data["host"])
             tmux_socket = str(data["tmux_socket"])
+            tmux_pid = str(data["tmux_pid"])
             panes = {str(p) for p in data["panes"]}
         except (KeyError, ValueError, TypeError):
             self.send_error(400)
@@ -846,7 +859,7 @@ class Handler(BaseHTTPRequestHandler):
         if not tmux_socket.startswith("/") or not all(PANE_RE.match(p) for p in panes):
             self.send_error(400)
             return
-        report_panes(host, tmux_socket, panes)
+        report_panes(host, tmux_socket, tmux_pid, panes)
         self._send_json({"ok": True})
 
     def _handle_focus(self):

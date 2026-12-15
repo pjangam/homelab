@@ -428,7 +428,8 @@ panes have Claude running (`/clawlight/api/panes`).
 | Session | Stays until |
 |---|---|
 | in tmux, Claude running | it ends, however quiet it is. One left waiting overnight keeps the light red |
-| in tmux, terminal closed or killed | about a minute later (missing from two reports) |
+| in tmux, Claude or its pane killed | about a minute later (missing from two reports). Closing a terminal tab only detaches tmux; Claude keeps running, so the session stays |
+| in a tmux server that was restarted (reboot) | the next report; pane numbers start over, so it is matched by tmux pid |
 | in tmux, but no reports (laptop asleep, agent stopped) | 30 minutes; it returns when the reports do, for up to a day |
 | outside tmux, or in a tmux server on another socket | 30 minutes without activity |
 

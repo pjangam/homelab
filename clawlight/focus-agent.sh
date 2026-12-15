@@ -258,7 +258,7 @@ raise_ssh_tab() {
 PANES_EVERY_SECONDS=30
 report_panes() {
   local rows payload
-  rows="$(tmux list-panes -a -F '#{pane_tty} #{pane_id} #{socket_path}' 2>/dev/null)"
+  rows="$(tmux list-panes -a -F '#{pane_tty} #{pane_id} #{socket_path} #{pid}' 2>/dev/null)"
   [ -n "$rows" ] || return 0
   payload="$({ ps -A -o tty=,args= 2>/dev/null; echo "--panes--"; printf '%s\n' "$rows"; } | awk '
       $1 == "--panes--" { panes = 1; next }
@@ -268,9 +268,9 @@ report_panes() {
         if (name == "claude") running["/dev/" $1] = 1
         next
       }
-      { socket = $3; if ($1 in running) print $2 }
-      END { print socket }' \
-    | jq -Rnc --arg host "$host" '[inputs] | {host: $host, tmux_socket: .[-1], panes: .[:-1]}')"
+      { socket = $3; pid = $4; if ($1 in running) print $2 }
+      END { print socket; print pid }' \
+    | jq -Rnc --arg host "$host" '[inputs] | {host: $host, tmux_socket: .[-2], tmux_pid: .[-1], panes: .[:-2]}')"
   [ -n "$payload" ] && curl -fsS -m 5 -X POST "$server_url/clawlight/api/panes" \
     -H 'Content-Type: application/json' -d "$payload" >/dev/null 2>&1
 }

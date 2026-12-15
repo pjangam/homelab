@@ -43,7 +43,7 @@ def reset():
 
 
 def event(sid, state, pane="%1", host="mac"):
-    srv.report(sid, host, state, f"/x/{sid}", SOCK if pane else "", pane)
+    srv.report(sid, host, state, f"/x/{sid}", SOCK if pane else "", pane, "", "100")
     while pending:
         pending.pop()()
 
@@ -52,12 +52,12 @@ def light():
     return {s["id"]: s["state"] for s in srv.snapshot()["sessions"]}
 
 
-def quiet(minutes, panes=None, host="mac", sock="/tmp/tmux-501/default"):
+def quiet(minutes, panes=None, host="mac", sock="/tmp/tmux-501/default", pid="100"):
     """Time passes; the agent reports `panes` every 30 s, or not at all."""
     for _ in range(minutes * 2):
         clock[0] += 30
         if panes is not None:
-            srv.report_panes(host, sock, set(panes))
+            srv.report_panes(host, sock, pid, set(panes))
 
 
 reset(); event("a", "waiting"); quiet(300, ["%1"])
@@ -65,14 +65,14 @@ check("a waiting session stays while Claude runs in its pane", light(), {"a": "w
 quiet(1, [])
 check("and leaves within a minute of closing", light(), {})
 
-reset(); event("a", "waiting"); quiet(1, ["%1"]); srv.report_panes("mac", SOCK, set()); srv.report_panes("mac", SOCK, {"%1"})
-srv.report_panes("mac", SOCK, set())
+reset(); event("a", "waiting"); quiet(1, ["%1"]); srv.report_panes("mac", SOCK, "100", set()); srv.report_panes("mac", SOCK, "100", {"%1"})
+srv.report_panes("mac", SOCK, "100", set())
 check("one missed sighting does not remove it", light(), {"a": "waiting"})
 
 reset(); event("a", "waiting", pane=""); quiet(31, ["%1"])
 check("outside tmux the 30 minutes still apply", light(), {})
 
-reset(); event("a", "waiting"); event("x", "waiting", host="xero"); quiet(2, [])
+reset(); event("a", "waiting"); event("x", "waiting", host="xero"); quiet(1, ["%1"]); quiet(2, [])
 check("one host's report leaves another host alone", light(), {"x": "waiting"})
 
 reset(); event("a", "waiting"); quiet(2, [], sock="/tmp/other")
@@ -98,6 +98,13 @@ check("silent for 30 min it is your turn, without a push", (light(), pushes), ({
 
 reset(); event("old", "waiting"); clock[0] += 5; event("new", "active"); quiet(20, ["%1"]); event("new", "active"); quiet(12, ["%1"])
 check("only the newest session in a pane is kept", light(), {"new": "active"})
+
+reset(); event("a", "input_needed"); quiet(45); quiet(1, ["%1"], pid="200")
+check("a new tmux reusing the pane number does not revive an old session", (light(), srv.dormant), ({}, {}))
+reset(); event("a", "waiting"); quiet(1, ["%1"]); srv.report_panes("mac", SOCK, "200", {"%1"})
+check("and drops one still listed", light(), {})
+reset(); event("a", "waiting"); quiet(20, [])
+check("a pane never recognised keeps the 30 minutes", light(), {"a": "waiting"})
 
 # --- restarts -------------------------------------------------------------------
 srv.STATE_FILE = Path(tempfile.mkdtemp()) / "deep" / "sessions.json"

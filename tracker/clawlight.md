@@ -2,6 +2,7 @@
 **Status:** Done
 
 #### Open items
+- [ ] **Together, at the 2019 MacBook:** pull, restart its focus agent and check the panes it reports; until then its quiet sessions still drop after 30 minutes
 - [ ] **Pramod:** try the new floating card in a real browser (resizing, clicking a session)
 - [ ] **Pramod:** after 5+ idle hours, look whether the Session row is still on the page; `/usage` may print no reset time then, which would hide it
 - [ ] **Pramod:** use the [menu bar app](../clawlight/menubar/README.md) for a few days: click a session, try "Open at Login", and at home allow the local network prompt
@@ -34,7 +35,7 @@ Borrowed from `clawlight-cli`'s jump-to-terminal. Clicking a session on the page
 - The script's own comment warning that `iTerm2` is the name that fails is stale for current iTerm2, not wrong about the past (see Log 2026-09-19).
 
 #### Known limitation
-Force-closed terminals leave the light within about a minute when in tmux, and after 30 minutes otherwise ([README](../clawlight/README.md#how-long-a-session-stays-on-the-light)).
+Killed sessions leave the light within about a minute when in tmux, and after 30 minutes otherwise ([README](../clawlight/README.md#how-long-a-session-stays-on-the-light)).
 
 #### Possible future scope, not started: hardware version
 ESP32-C6, diffused RGB LED (3-lens beacon), USB-C powered, <0.5W. Open-source - firmware, CLI daemon, and hardware design all public on GitHub; sold pre-flashed but self-buildable/flashable too. Would replace "open a browser tab" with an always-visible physical light, same status source (could reuse `clawlight/server.py`'s API rather than needing its own daemon). Not proactive - revisit if the software version's browser-tab requirement becomes a real annoyance.

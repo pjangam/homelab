@@ -80,6 +80,7 @@ host="${CLAWLIGHT_HOST_NAME:-$(hostname)}"
 # on line 1 of the report - so a session started in a plain terminal reported
 # nothing at all, silently, rather than merely being non-focusable as intended.
 tmux_socket="${TMUX:-}"
+tmux_pid="${tmux_socket#*,}"; tmux_pid="${tmux_pid%%,*}"  # tells a restarted tmux, whose pane ids start over
 tmux_socket="${tmux_socket%%,*}"
 tmux_pane="${TMUX_PANE:-}"
 # The tmux session's name, for display only (e.g. `homelab:clock` on the Pi's
@@ -159,8 +160,9 @@ esac
 
 payload="$(jq -n --arg session_id "$session_id" --arg host "$host" --arg state "$state" --arg cwd "$cwd" \
   --arg tmux_socket "$tmux_socket" --arg tmux_pane "$tmux_pane" --arg tmux_session "$tmux_session" \
+  --arg tmux_pid "$tmux_pid" \
   '{session_id: $session_id, host: $host, state: $state, cwd: $cwd,
-    tmux_socket: $tmux_socket, tmux_pane: $tmux_pane, tmux_session: $tmux_session}' 2>/dev/null)"
+    tmux_socket: $tmux_socket, tmux_pane: $tmux_pane, tmux_session: $tmux_session, tmux_pid: $tmux_pid}' 2>/dev/null)"
 
 [ -n "$payload" ] && curl -fsS -m 3 -X POST "$server_url/clawlight/api/report" \
   -H 'Content-Type: application/json' \
