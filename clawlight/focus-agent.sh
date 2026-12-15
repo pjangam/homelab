@@ -29,6 +29,9 @@
 #                           the app icon - iTerm2 is "iTerm". Verify with
 #                           `osascript -e 'tell application "X" to activate'`.
 #
+# It also tells the server, about twice a minute, which tmux panes here have
+# Claude running, so a quiet session stays on the light and a closed one leaves.
+#
 # Needs `curl`, `jq` and `tmux`. Sessions started outside tmux are reported as
 # unreachable by the server and never reach this script.
 set -u
@@ -248,6 +251,30 @@ raise_ssh_tab() {
   select_terminal_tab "$tty"
 }
 
+# Which panes have Claude running. Looks at every process on the pane's terminal
+# rather than tmux's pane_current_command, which names whatever is in front (an
+# editor Claude opened, say). Says nothing when tmux gives no answer: "don't
+# know" must not read as "all closed".
+PANES_EVERY_SECONDS=30
+report_panes() {
+  local rows payload
+  rows="$(tmux list-panes -a -F '#{pane_tty} #{pane_id} #{socket_path}' 2>/dev/null)"
+  [ -n "$rows" ] || return 0
+  payload="$({ ps -A -o tty=,args= 2>/dev/null; echo "--panes--"; printf '%s\n' "$rows"; } | awk '
+      $1 == "--panes--" { panes = 1; next }
+      !panes {
+        name = $2; sub(/.*\//, "", name)
+        if (name == "node") { name = $3; sub(/.*\//, "", name) }
+        if (name == "claude") running["/dev/" $1] = 1
+        next
+      }
+      { socket = $3; if ($1 in running) print $2 }
+      END { print socket }' \
+    | jq -Rnc --arg host "$host" '[inputs] | {host: $host, tmux_socket: .[-1], panes: .[:-1]}')"
+  [ -n "$payload" ] && curl -fsS -m 5 -X POST "$server_url/clawlight/api/panes" \
+    -H 'Content-Type: application/json' -d "$payload" >/dev/null 2>&1
+}
+
 log "watching $server_url for host=$host"
 
 while :; do
@@ -268,6 +295,12 @@ while :; do
   curl -fsS -N --connect-timeout 5 --speed-limit 1 --speed-time 45 \
     "$server_url/clawlight/api/focus-stream?host=$host" 2>/dev/null |
   while IFS= read -r line; do
+    # The server's keepalive every 10 s is the clock. In the background, so a
+    # slow report never delays a jump.
+    if [ $((SECONDS - ${panes_at:--99})) -ge "$PANES_EVERY_SECONDS" ]; then
+      panes_at=$SECONDS
+      report_panes &
+    fi
     case "$line" in
       data:*) ;;
       *) continue ;;

@@ -11,8 +11,8 @@ floating on top of everything else via the browser's native Picture-in-Picture.
 
 - `server.py` runs on `xero` (port 8126, reverse-proxied by Caddy under
   `/clawlight`). It holds an in-memory registry of active sessions and serves
-  the status page + a JSON/SSE API. State is **not** persisted to disk - a
-  server restart just waits for the next hook event per session to repopulate.
+  the status page + a JSON/SSE API. The session list is saved to
+  `~/.local/state/clawlight/sessions-<port>.json`, so a restart keeps it.
 - `set-status.sh` is called by Claude Code hooks on every relevant event. It
   reads the session ID (and cwd, for labeling) from the hook's stdin JSON and
   POSTs the new state to the server. Failures are swallowed so a network
@@ -45,7 +45,7 @@ floating on top of everything else via the browser's native Picture-in-Picture.
   reply it can read amber for a few seconds. The Pi LED shows `shells` as
   green (amber there already means idle/unknown).
 - The light is an **aggregate** across every session that has reported in and
-  hasn't gone stale (30 min): red if any session needs input, green if any is
+  hasn't gone stale ([below](#how-long-a-session-stays-on-the-light)): red if any session needs input, green if any is
   active, amber if any is only waiting on its own shells, gray otherwise. This intentionally doesn't distinguish which
   account a session belongs to - on both machines only one account is logged
   in at a time, so concurrent sessions are never split across accounts on the
@@ -420,6 +420,23 @@ Tested by `scripts/clawlight/test_clawlight_notify.py`, and end to end against t
 server and topic by `scripts/clawlight/verify_clawlight_notify.sh` (which does buzz the
 phone once).
 
+## How long a session stays on the light
+
+Each machine's `focus-agent.sh` tells the server about twice a minute which tmux
+panes have Claude running (`/clawlight/api/panes`).
+
+| Session | Stays until |
+|---|---|
+| in tmux, Claude running | it ends, however quiet it is. One left waiting overnight keeps the light red |
+| in tmux, terminal closed or killed | about a minute later (missing from two reports) |
+| in tmux, but no reports (laptop asleep, agent stopped) | 30 minutes; it returns when the reports do, for up to a day |
+| outside tmux, or in a tmux server on another socket | 30 minutes without activity |
+
+- **Green but silent for 30 minutes turns red**, without a push: the turn was
+  interrupted (Esc fires no hook) or its last report got lost.
+- **Restart the focus agent** after changing `focus-agent.sh`; it is long-running.
+- Tested by `scripts/clawlight/test_clawlight_sessions.py`.
+
 ## Hiding a single session
 
 To keep one session off the light without dropping the hooks for every other
@@ -543,11 +560,5 @@ and add the sensor to the Quick Access list.
   light, marked unreachable.
 - No auth beyond Tailscale/LAN reachability - matches the trust model already
   used by `projects-ui` and other services in this repo.
-- If the server itself restarts, the light briefly reads as idle until each
-  session's next hook event re-reports it.
-- **Listed doesn't mean alive.** `SessionEnd` only fires on a clean exit, so a
-  session whose terminal is closed or whose pane is killed (`tmux
-  kill-session`, SIGHUP) never reports `end` and stays listed until the 30
-  minute staleness prune. It shows in whatever state it last reported -
-  usually `waiting` - so the light can sit red for a session that no longer
-  exists. Observed 2026-09-10 while testing on the Mac.
+- **Outside tmux, listed doesn't mean alive.** `SessionEnd` only fires on a clean
+  exit, so a closed terminal stays listed for up to 30 minutes.

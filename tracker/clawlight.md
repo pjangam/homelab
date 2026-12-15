@@ -34,7 +34,7 @@ Borrowed from `clawlight-cli`'s jump-to-terminal. Clicking a session on the page
 - The script's own comment warning that `iTerm2` is the name that fails is stale for current iTerm2, not wrong about the past (see Log 2026-09-19).
 
 #### Known limitation
-Not planned to be fixed: stale sessions from force-closed terminals (no graceful `SessionEnd`) only clear after a 30min timeout or a manual `systemctl --user restart clawlight-server.service` - user explicitly chose to leave the timeout as-is rather than shorten it.
+Force-closed terminals leave the light within about a minute when in tmux, and after 30 minutes otherwise ([README](../clawlight/README.md#how-long-a-session-stays-on-the-light)).
 
 #### Possible future scope, not started: hardware version
 ESP32-C6, diffused RGB LED (3-lens beacon), USB-C powered, <0.5W. Open-source - firmware, CLI daemon, and hardware design all public on GitHub; sold pre-flashed but self-buildable/flashable too. Would replace "open a browser tab" with an always-visible physical light, same status source (could reuse `clawlight/server.py`'s API rather than needing its own daemon). Not proactive - revisit if the software version's browser-tab requirement becomes a real annoyance.
@@ -58,3 +58,4 @@ ESP32-C6, diffused RGB LED (3-lens beacon), USB-C powered, <0.5W. Open-source - 
 - 2026-12-15: xero now asks for the limits itself (`claude -p /usage` every 5 min, 0 tokens) and the Mac's reporter is gone (user: xero is always on, the MacBook is a laptop that can be off or go back to the employer).
 - 2026-12-15: Mac menu bar app built (`clawlight/menubar/`): a coloured dot, the card in a popover, built locally by a script with no Xcode or developer account.
 - 2026-12-15: review of the usage limits and the menu bar app; all seven findings fixed (a dead server no longer leaves the old colour on the page or card, the dot no longer blinks on network events). Decided: the limits shown are always those of the account xero is logged in to.
+- 2026-12-15: quiet sessions no longer drop off the light (user noticed it on a long-waiting one): each machine reports which tmux panes have Claude running, and the server saves its session list across restarts. Replaces the September decision to leave the 30-minute timeout alone.

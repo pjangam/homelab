@@ -7,9 +7,9 @@
 
 Sessions POST their state here (see set-status.sh, called from Claude Code hooks)
 rather than each host writing a local file - this lets sessions on multiple
-machines (xero, the MacBook) all contribute to one aggregate light. State lives
-in memory only; a server restart just waits for the next hook event per session
-to repopulate, which is fine since UserPromptSubmit/Stop fire constantly.
+machines (xero, the MacBook) all contribute to one aggregate light. The session
+list is saved to STATE_FILE and read back at start, so a restart loses nothing;
+everything else lives in memory.
 """
 import json
 import os
@@ -28,9 +28,18 @@ from zoneinfo import ZoneInfo
 
 HOST = "0.0.0.0"
 PORT = 8126
+# Named by port, so a test server on another one leaves the live list alone.
+STATE_FILE = Path.home() / f".local/state/clawlight/sessions-{PORT}.json"
 PREFIX = "/clawlight"
 WEB_DIR = Path(__file__).parent / "web"
+# Not heard from in this long = off the light. "Heard from" is a hook event, or the
+# host's focus agent finding Claude still running in the session's tmux pane.
 STALE_AFTER_SECONDS = 30 * 60
+# A stale session that had a pane is only set aside, for this long, because a
+# laptop asleep looks just like a closed terminal. It returns if its agent does.
+DORMANT_SECONDS = 24 * 3600
+# Claude has to be missing from the pane this many reports in a row (~30 s apart).
+MISSES_BEFORE_GONE = 2
 # `input_needed` is `waiting` as far as the light is concerned; what sets it
 # apart is that it comes only from the hooks that mean Claude is actually
 # blocked on a human (a permission prompt, the idle nudge) rather than merely
@@ -222,6 +231,8 @@ lock = threading.Lock()
 # still working must not read as "waiting", or the light lies about needing
 # your input when Claude is still actually working.
 sessions: dict[str, dict] = {}
+# Stale sessions that may come back - see DORMANT_SECONDS. Same entries.
+dormant: dict[str, dict] = {}
 
 # Sessions that were asking for input as of the last report, so notifications
 # are EDGE-triggered on a session newly asking rather than fired on every hook
@@ -310,9 +321,98 @@ def usage_locked() -> dict[str, dict]:
 
 def prune_locked():
     now = time.time()
-    stale = [sid for sid, s in sessions.items() if now - s["ts"] > STALE_AFTER_SECONDS]
-    for sid in stale:
-        del sessions[sid]
+    for sid in [sid for sid, s in sessions.items() if now - heard_from(s) > STALE_AFTER_SECONDS]:
+        entry = sessions.pop(sid)
+        if entry["tmux_pane"]:
+            dormant[sid] = entry
+    for sid in [sid for sid, s in dormant.items() if now - heard_from(s) > DORMANT_SECONDS]:
+        del dormant[sid]
+
+
+def heard_from(entry: dict) -> float:
+    return max(entry["ts"], entry.get("seen", 0.0))
+
+
+def same_socket(a: str, b: str) -> bool:
+    # macOS: /tmp is a link to /private/tmp, and tmux reports either.
+    return a.removeprefix("/private") == b.removeprefix("/private")
+
+
+def report_panes(host: str, tmux_socket: str, panes: set[str]):
+    """A focus agent's list of the panes on its host that have Claude running.
+
+    Keeps the sessions in those panes on the light however quiet they are, and
+    takes the others off.
+    """
+    now = time.time()
+    with lock:
+        prune_locked()
+        newest: dict[str, str] = {}  # pane -> the session that last did something there
+        for sid, entry in [*dormant.items(), *sessions.items()]:
+            if entry["host"] != host or not same_socket(entry["tmux_socket"], tmux_socket):
+                continue
+            pane = entry["tmux_pane"]
+            if pane not in panes:
+                entry["misses"] = entry.get("misses", 0) + 1
+                if entry["misses"] >= MISSES_BEFORE_GONE:
+                    sessions.pop(sid, None)
+                    dormant.pop(sid, None)
+                continue
+            entry["misses"] = 0
+            other = newest.get(pane)
+            if other is None or entry["ts"] >= (sessions.get(other) or dormant[other])["ts"]:
+                newest[pane] = sid
+
+        # Only the newest: an earlier session in the same pane that never said
+        # goodbye is left to go stale.
+        for sid in newest.values():
+            if sid in dormant:
+                sessions[sid] = dormant.pop(sid)
+                if sessions[sid]["needs_input"]:
+                    last_needing.add(sid)  # already pushed for, before it went quiet
+            entry = sessions[sid]
+            entry["seen"] = now
+            # Working sessions fire hooks all the time. One silent this long was
+            # interrupted (Esc fires none) or lost its "done" on the way here, so
+            # it is your turn. Not needs_input, so it never sends a push.
+            if now - entry["ts"] > STALE_AFTER_SECONDS:
+                entry["background"] = 0
+                if entry["foreground"] == "active":
+                    entry["foreground"] = "waiting"
+
+
+def load_sessions():
+    """Read back what save_sessions() wrote. A bad file means starting empty."""
+    global last_needing
+    try:
+        saved = json.loads(STATE_FILE.read_text())
+        with lock:
+            sessions.update(saved["sessions"])
+            dormant.update(saved["dormant"])
+            prune_locked()
+            last_needing = set(needing_input_locked())  # already pushed for
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        sessions.clear()
+        dormant.clear()
+        print(f"could not read {STATE_FILE}: {exc}", flush=True)
+
+
+last_saved = ""
+
+
+def save_sessions():
+    global last_saved
+    with lock:
+        text = json.dumps({"sessions": sessions, "dormant": dormant})
+    if text == last_saved:
+        return
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STATE_FILE.with_suffix(".tmp")
+    tmp.write_text(text)
+    tmp.replace(STATE_FILE)
+    last_saved = text
 
 
 def push_notification(labels: list[str]):
@@ -407,8 +507,11 @@ def report(session_id: str, host: str, state: str, cwd: str = "",
         prune_locked()
         if state == "end":
             sessions.pop(session_id, None)
+            dormant.pop(session_id, None)
             maybe_notify_locked()
             return
+        if session_id in dormant:
+            sessions[session_id] = dormant.pop(session_id)
 
         entry = sessions.get(session_id)
         if entry is None:
@@ -657,6 +760,10 @@ def publish_state_loop():
                 last_summary = summary_json
         except OSError as exc:
             print(f"mqtt publish failed: {exc}")  # transient; the loop retries
+        try:
+            save_sessions()
+        except OSError as exc:
+            print(f"could not save sessions: {exc}", flush=True)
         time.sleep(1)
 
 
@@ -698,6 +805,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == f"{PREFIX}/api/phone-claim":
             self._handle_phone_claim()
             return
+        if path == f"{PREFIX}/api/panes":
+            self._handle_panes()
+            return
         if path != f"{PREFIX}/api/report":
             self.send_error(404)
             return
@@ -721,6 +831,23 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         report(session_id, host, state, cwd, tmux_socket, tmux_pane, tmux_session)
+        self._send_json({"ok": True})
+
+    def _handle_panes(self):
+        """Posted by each host's focus agent about twice a minute."""
+        length = int(self.headers.get("Content-Length", 0))
+        try:
+            data = json.loads(self.rfile.read(length) or b"{}")
+            host = str(data["host"])
+            tmux_socket = str(data["tmux_socket"])
+            panes = {str(p) for p in data["panes"]}
+        except (KeyError, ValueError, TypeError):
+            self.send_error(400)
+            return
+        if not tmux_socket.startswith("/") or not all(PANE_RE.match(p) for p in panes):
+            self.send_error(400)
+            return
+        report_panes(host, tmux_socket, panes)
         self._send_json({"ok": True})
 
     def _handle_focus(self):
@@ -875,6 +1002,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     server = ThreadingHTTPServer((HOST, PORT), Handler)
+    load_sessions()
     start_mqtt()
     threading.Thread(target=publish_state_loop, daemon=True).start()
     threading.Thread(target=poll_usage_loop, daemon=True).start()
