@@ -40,7 +40,7 @@
 | [xero OS: stay on Ubuntu 24.04 LTS, no 26.04 upgrade yet](tracker/xero-os-version.md) | P3 | ? | ? |
 | [ZFS mirror (real redundancy for datapool)](tracker/zfs-mirror.md) | P3 | ₹5,000-8,000 (second SSD) | ~1 evening |
 
-## 💡 Backlog ideas (39) · 21 unbudgeted
+## 💡 Backlog ideas (39) · 20 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -63,7 +63,7 @@
 | [Local Qwen (Ollama) delegation experiment](tracker/local-qwen-delegation.md) | P3 | ? | ? |
 | [Machine upgrades (whole-house UPS/inverter, second SSD, better machine)](tracker/machine-upgrades.md) | P3 | ₹20,000-70,000 (the machine only, from the table below; UPS/inverter not priced) | ~2 weekends (rough: move xero over and test) |
 | [Minecraft server on xero (family world, local and over Tailscale)](tracker/minecraft-server.md) | P3 | ₹0 | ~2 evenings (4-6h) |
-| [Miraie AC self-healing](tracker/miraie-ac-self-healing.md) | P3 | ? | ? |
+| [Miraie AC self-healing](tracker/miraie-ac-self-healing.md) | P3 | ₹0 | ~1 evening |
 | [Mosquito net over the bed, quick to open and close](tracker/mosquito-net.md) | P3 | ₹900-3,000 | ~2 weekends (8-14h) |
 | [Move the Airtel router to a central spot (retire the Wi-Fi extender)](tracker/router-central-spot.md) | P3 | ? | ? |
 | [Move WoL to an ESP32, put the Pi on the UPS (post-Ganapati)](tracker/wol-to-esp32.md) | P3 | ₹0-500 (₹0 on the bedroom satellite; a dedicated ESP32 otherwise) | ~1-2 evenings (firmware with the WiFi-wait fix, an outage test) |

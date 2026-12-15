@@ -478,6 +478,9 @@ views:
             text: Restart the AC bridge (node-red on the Pi)? Takes about a minute.
       title: AC
     - type: tile
+      entity: input_boolean.ac_health_alerts
+      name: AC health alerts
+    - type: tile
       entity: number.server_volume
       features:
       - type: numeric-input

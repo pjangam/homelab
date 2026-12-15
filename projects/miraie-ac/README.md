@@ -10,6 +10,7 @@ xero, so an outage here is usually one of those three links rather than the AC.
 |---|---|
 | **HA entity** | `climate.panasonic_ac_panasonic_ac` |
 | **Health tile** | `binary_sensor.homelab_healthcheck_homelab_miraie_ac` on the Stats dashboard |
+| **Summer/winter switch** | "AC health alerts" (`input_boolean.ac_health_alerts`), Home dashboard -> Bedroom, below the switches. Off: the health check neither alerts about the AC nor tries to fix it, and the health tile stays green. Off since 2026-12-15 (winter); **turn it on when the AC is in use again**. Defined in `projects/voice-assistant/packages/ac_health_alerts.yaml`, read by `ac_alerts_on.sh` |
 | **Is it usable?** | `check_miraie_ac_available.sh` (read-only, asks HA) |
 | **What is broken?** | `diagnose_miraie_ac.sh` (read-only; `--capture` sniffs MQTT across a restart) |
 | **Fix it** | `fix_miraie_ac.sh` (no-op when healthy, `--force` to restart anyway) |

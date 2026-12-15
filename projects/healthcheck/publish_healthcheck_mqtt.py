@@ -172,6 +172,7 @@ def main():
         "miraie_ac",
         not data["miraie_ac_ok"],
         {
+            "watched": data.get("miraie_ac_watched", True),  # false = switched off for winter
             "unavailable_minutes": data["miraie_ac_unavailable_minutes"],
             # healthcheck.sh runs fix_miraie_ac.sh itself now, so a cured
             # outage never alerts - these are where it still shows.

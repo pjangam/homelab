@@ -13,7 +13,7 @@ the servers (`check_tailscale_expiry.py`: alerts 14 days before, 3 days before a
 [tinxy-watchdog](../tinxy-watchdog/README.md) restarted Home Assistant (since 2026-12-13) and
 whether each room's spoken voice-reply bridge is online (more than 15 min off alerts, [`projects/voice-assistant/`](../voice-assistant/README.md#spoken-replies-and-play-button-since-2026-11-18)),
 whether the white noise and volume MQTT bridges are online (retained `whitenoise/available`, `volume/available` on the wol Pi, `volume_xero/available` on xero, read from the broker; tile "Homelab Audio Bridges", alert after two runs offline or missing; since 2026-11-28), and
-whether the MirAIe AC is actually usable
+whether the MirAIe AC is actually usable (only while the "AC health alerts" switch in HA is on)
 ([`projects/miraie-ac/`](../miraie-ac/README.md)) - which it also auto-fixes
 once per outage.
 

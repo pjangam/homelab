@@ -1,0 +1,9 @@
+# Seasonal switch for the AC health check (projects/miraie-ac/README.md): on in
+# summer, off in winter, when the AC is switched off at the wall and being
+# unavailable is normal. Read by projects/miraie-ac/ac_alerts_on.sh. Not a voice
+# feature; it is here because this folder is HA's packages folder. No
+# `initial:`, so it keeps its state across restarts.
+input_boolean:
+  ac_health_alerts:
+    name: AC health alerts
+    icon: mdi:snowflake-alert

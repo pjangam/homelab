@@ -424,7 +424,15 @@ miraie_ac_check() {
 
 miraie_ac_ok=true
 miraie_ac_unavailable_minutes=""
-miraie_ac_check
+# Off in winter by the "AC health alerts" switch in HA (since 2026-12-15): no
+# check, no fix, no alert. rc=2 below clears any countdown.
+miraie_ac_watched=true
+if "$SCRIPT_DIR/projects/miraie-ac/ac_alerts_on.sh"; then
+  miraie_ac_check
+else
+  miraie_ac_watched=false
+  miraie_ac_rc=2
+fi
 
 if [ "$miraie_ac_rc" -eq 1 ] && [ ! -f "$MIRAIE_AC_FAIL_FILE" ]; then
   date +%s > "$MIRAIE_AC_FAIL_FILE"
@@ -489,7 +497,10 @@ fi
 MIRAIE_AC_FLAP_FILE="$MIRAIE_AC_STATE_DIR/miraie-ac-flapping-alerted"
 miraie_ac_flap_at=$(cat "$MIRAIE_AC_FLAP_FILE" 2>/dev/null)
 miraie_ac_flap_age=$(( $(date +%s) - ${miraie_ac_flap_at:-0} ))
-if [ "$miraie_ac_autofixes_24h" -ge "$MIRAIE_AC_FIXES_THRESHOLD" ]; then
+if [ "$miraie_ac_watched" = false ]; then
+  rm -f "$MIRAIE_AC_FLAP_FILE"
+  miraie_ac_flap_at=""
+elif [ "$miraie_ac_autofixes_24h" -ge "$MIRAIE_AC_FIXES_THRESHOLD" ]; then
   if [ -z "$miraie_ac_flap_at" ] || [ "$miraie_ac_flap_age" -ge 86400 ]; then
     miraie_ac_flap_at=$(date +%s)
     echo "$miraie_ac_flap_at" > "$MIRAIE_AC_FLAP_FILE"
@@ -740,6 +751,7 @@ curl -fsS -m 10 --retry 3 "$HEALTHCHECK_PING_URL" -o /dev/null || true
     --argjson audio_bridges_problem "$audio_bridges_problem_bool" \
     --argjson audio_bridges_states "$audio_bridges_states" \
     --argjson miraie_ac_ok "$miraie_ac_ok" \
+    --argjson miraie_ac_watched "$miraie_ac_watched" \
     --arg miraie_ac_unavailable_minutes "${miraie_ac_unavailable_minutes:-}" \
     --arg miraie_ac_autofixes_24h "$miraie_ac_autofixes_24h" \
     --arg miraie_ac_last_autofix "$miraie_ac_last_autofix" \
@@ -771,6 +783,7 @@ curl -fsS -m 10 --retry 3 "$HEALTHCHECK_PING_URL" -o /dev/null || true
       audio_bridges_problem: $audio_bridges_problem,
       audio_bridges_states: $audio_bridges_states,
       miraie_ac_ok: $miraie_ac_ok,
+      miraie_ac_watched: $miraie_ac_watched,
       miraie_ac_unavailable_minutes: (if $miraie_ac_unavailable_minutes == "" then null else ($miraie_ac_unavailable_minutes|tonumber) end),
       miraie_ac_autofixes_24h: ($miraie_ac_autofixes_24h|tonumber),
       miraie_ac_last_autofix: (if $miraie_ac_last_autofix == "" then null else $miraie_ac_last_autofix end),

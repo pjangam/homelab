@@ -34,9 +34,11 @@ stub() {  # stub <repo-relative path> <body>
   chmod +x "$T/repo/$1"
 }
 
-CHECK_RC="$T/check_rc"; FIX_RC="$T/fix_rc"; FIX_CURES="$T/fix_cures"; FIX_CALLS="$T/fix_calls"
+CHECK_RC="$T/check_rc"; FIX_RC="$T/fix_rc"; FIX_CURES="$T/fix_cures"; FIX_CALLS="$T/fix_calls"; ALERTS_RC="$T/alerts_rc"
 stub projects/miraie-ac/check_miraie_ac_available.sh \
   '[ "$(cat "$CHECK_RC")" = 1 ] && echo "climate.panasonic_ac_panasonic_ac is unavailable"; exit "$(cat "$CHECK_RC")"'
+stub projects/miraie-ac/ac_alerts_on.sh 'exit "$(cat "$ALERTS_RC")"'
+echo 0 > "$ALERTS_RC"
 # The fix records that it ran and, when FIX_CURES says so, makes the next
 # check healthy - which is what a real re-delivered `online` does.
 stub projects/miraie-ac/fix_miraie_ac.sh \
@@ -49,7 +51,7 @@ echo 'send_email() { printf "EMAIL|%s|%s\n" "$1" "$(printf "%s" "$2" | tr "\n" "
 echo 'push_ntfy() { printf "NTFY|%s|%s\n" "$1" "$(printf "%s" "$2" | tr "\n" " ")" >> "$ALERT_LOG"; }' > "$T/repo/tools/notify/push_ntfy.sh"
 stub projects/healthcheck/publish_healthcheck_mqtt.py 'cat > "$MQTT_LOG"'
 
-export ALERT_LOG="$T/alerts.log" MQTT_LOG="$T/mqtt.json" CHECK_RC FIX_RC FIX_CURES FIX_CALLS
+export ALERT_LOG="$T/alerts.log" MQTT_LOG="$T/mqtt.json" CHECK_RC FIX_RC FIX_CURES FIX_CALLS ALERTS_RC
 STATE="$T/home/.cache/healthcheck"
 
 run() { HOME="$T/home" bash "$T/repo/projects/healthcheck/healthcheck.sh" >> "$T/healthcheck.log" 2>&1; }
@@ -130,6 +132,21 @@ reset; echo 0 > "$CHECK_RC"; run
 reset; : > "$STATE/miraie-ac-autofixes.log"; echo 2 > "$CHECK_RC"; run; run
 expect "check rc=2 never runs the fix" "0" "$(fix_calls)"
 expect "  ...nor alerts about the AC" "0" "$(grep -c 'AC unavailable in HA' "$ALERT_LOG" | head -1)"
+
+# 10. Switched off for winter: an alert already up is cleared, then silence,
+# no fix, not even with three fixes in the last day. Back on, it watches again.
+rm -f "$T/repo/.healthcheck_state"
+reset; echo 1 > "$CHECK_RC"; echo 2 > "$FIX_RC"; echo no > "$FIX_CURES"; run; backdate 15; run
+expect "switch on: alerts" "1" "$(grep '^EMAIL|' "$ALERT_LOG" | grep -c 'AC unavailable in HA')"
+for _ in 1 2 3; do echo "$(date +%s) 2" >> "$STATE/miraie-ac-autofixes.log"; done
+reset; echo 1 > "$ALERTS_RC"; run
+expect "switch off: alert gone from the state" "0" "$(grep -c '❄️' "$T/repo/.healthcheck_state" 2>/dev/null | head -1)"
+reset; run; run
+expect "  ...no fix runs" "0" "$(fix_calls)"
+expect "  ...no AC alert" "0" "$(grep -c '❄️' "$ALERT_LOG" | head -1)"
+expect "  ...tile says not watched" "false" "$(mqtt .miraie_ac_watched)"
+: > "$STATE/miraie-ac-autofixes.log"; reset; echo 0 > "$ALERTS_RC"; run; backdate 15; run
+expect "switch back on: fixes and alerts again" "1/1" "$(fix_calls)/$(grep '^EMAIL|' "$ALERT_LOG" | grep -c 'AC unavailable in HA')"
 
 echo
 [ "$fails" -eq 0 ] && { echo "All checks passed."; exit 0; }
