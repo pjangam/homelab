@@ -4,6 +4,8 @@
 **Why:** there was no single place answering "what is running here and where do I open it" (noted 2026-09-19). The endpoints were scattered - some behind Caddy on `xero.<tailnet>`, some on their own tailnet hostnames, some plain LAN ports, one on the Pi, one on an ESP32 - and the only way to find one was to remember it or grep the repo.
 **Outcome:** **shipped 2026-09-19 at `https://xero.<tailnet>/endpoints/`. 23 endpoints, 5 groups.** Option (A) from the original entry - a static page served by Caddy - and it stayed there: no new container, no RAM. Listing a service in `endpoints.toml` is now part of the definition of done in `CLAUDE.md`.
 - Deployed after the write-up: the Caddyfile change, the compose mount and the first `render_endpoints.py` run landed on xero (`git pull`, render, `docker compose up -d caddy`); Caddy serves the rendered page (checked 2026-10-14).
+- Left open (**Pramod**): pick how `xero.home` should work away from home: A, advertise 192.168.1.123/32 over Tailscale, or B, point the name at the tailnet address only. Until then use `https://xero.{tailnet}/...`
+- Left open (**Pramod**): Tailscale admin console -> Machines -> xero -> Disable key expiry (its login ran out 2026-12-09; next 2027-06-11).
 - Left open: nothing enforces that the list matches reality; when a port moves, `endpoints.toml` is part of that work the way `docs/hardware.md` is.
 - Left open: `tools/diagrams/render.sh` uses `realpath -m`, which is GNU-only, so it cannot run on a Mac (see Notes).
 

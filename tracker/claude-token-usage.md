@@ -6,7 +6,7 @@
 
 #### Open items
 - [ ] **Pramod:** say whether the work MacBook uses the same Claude account as xero; that decides what "total" covers
-- [ ] **Pramod:** run the one-line setup on the Mac with the `~/code/techspian` repos, once sure it's allowed there if it is the employer's ([steps](../services/claude-usage/README.md#add-a-mac))
+- [ ] **Pramod, when the Mac is idle:** run the setup line again (Mac name fix), then restart each old Claude session: `/exit`, `source ~/.zshrc`, `claude --continue` from its folder ([steps](../services/claude-usage/README.md#add-a-mac)). Until then they are not counted
 - [ ] **Together, after a week of data:** read the Claude usage dashboard and decide what to cut
 - [ ] **Pramod:** in Claude Code run `/usage`, press `w` for the 7-day view, and note the weekly bar and the top rows. This decides it: limits not being hit = close this file
 - [ ] **Pramod:** say what the reel's video offers (tool name, or the link it sends for commenting "Code"); only the caption could be read

@@ -4,6 +4,7 @@
 **Why:** this server runs on its own RouterUPS battery, separate from the router's UPS. An uncontrolled crash when the battery dies is the likely cause of the ZFS corruption found in `datapool` (see below) - a clean shutdown before that happens avoids torn writes entirely.
 **Outcome:** `watchdog_power.sh` built, cron-wired (every 5 min) and **armed** (confirmed 2026-08-20), with the threshold at **200min** against a measured 288min of real UPS runtime (2026-07-31). Restart after a clean shutdown is solved by Wake-on-LAN from the wol-sender Pi (verified end-to-end 2026-08-20). Logging de-noised and an HA sensor added (2026-08-26, 2026-08-28).
 - Since 2026-10-08 the threshold is **10min**, not 200min, while xero's UPS is dead (`DOWN_THRESHOLD_MIN=10`; see "xero's UPS (CRU12V3A) dead"). The 200min figures below describe the setup on the old UPS.
+- Left open (**Pramod**): decide on a 5-minute grace after boot. On 2026-12-13 xero came back at 13:11 and was shut down again within a minute, because the outage clock still counted from before ("56m"). It reverses the 2026-09-06 decision to leave this alone.
 - Left open: carrier-loss/restore email notifications are a trial, not yet confirmed as the right approach (2026-08-28).
 - Left open: the ESP32 project above (now leaning toward an inline power sensor rather than reading the UPS's LEDs) would eventually replace the need for a fixed time threshold entirely.
 - Left open: optionally restore a full `cmdline.txt` line on the wol-sender Pi (see WoL sender Pi below).

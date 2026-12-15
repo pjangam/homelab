@@ -5,9 +5,10 @@
 **Effort:** ~1 evening
 
 #### Open items
+- [ ] **Claude, if the user says yes:** find out why "aggobai dhaggobai" is missed: 12-12 17:00 worked, 12-13 11:25 twice matched nothing (IndicConformer heard "आपले अगो बाायड हग्गो बड")
 - [ ] **Pramod:** keep trying it by voice; say "<title> by <artist>" when a short title is misheard, and report titles that still fail
 - [ ] **Pramod:** say whether "aggobai dhaggobai" was the try heard as "azad", "chali" or "kaun" on 2026-11-13 (bedroom)
-- [ ] **Claude, 2026-12-15:** listen to the false-wake recordings in `~/voice-recordings` (on since 2026-12-12, 3 days kept); tune threshold / trigger-level; decide on the bare "pause/next/resume" forms
+- [ ] **Claude, next voice session:** listen to the false-wake recordings in `~/voice-recordings` (on since 2026-12-12, 3 days kept); tune threshold / trigger-level; decide on the bare "pause/next/resume" forms
 - [ ] **Claude:** make `replay_recordings.sh` take the device id (the bedroom's is hard-coded)
 - [ ] **Together, later (idea, 2026-11-18):** next / previous / play-pause buttons on each satellite - planned in `scene-remote.md` (play 23, prev 13, next 14; GPIO16 now goes to white noise start)
 - [ ] **Claude:** add `ALIASES` in `spotify_library.py` for the titles that fail
@@ -51,6 +52,7 @@ qty | item | est | note
 The pipeline already answers in speech (Piper, `127.0.0.1:10200`), but the satellites have no way to play it, so today a command only shows on the LED. Adding a MAX98357A + small speaker per board gives spoken replies and confirmation tones. It goes on its own I2S bus (the ESP32 has two), not shared with the mic: LRC GPIO26, BCLK GPIO27, DIN GPIO22 - all free and none of them strapping pins - with VIN to 5V, GND, and SD left unconnected (amp on). Firmware: a second `i2s_audio` bus, an `i2s_audio` speaker, and `speaker:` on `voice_assistant`; ESPHome mutes the mic while the reply plays, so the board does not hear itself. Not wired or flashed yet.
 
 #### Log
+- 2026-12-13: false wakes since the 0.6 threshold (12-12 11:40 to 12-13 14:00), judged from transcripts: 11 wake-ups, 4 real, 2 probably retries, 5 probably false (12-12 14:00, 20:48; 12-13 09:09, 10:23 bedroom, 12:11), none overnight, none ran a command. Threshold left alone.
 - 2026-12-13: recordings cleanup fixed: it had failed on every delete since it was added 2026-12-12 (HA's files are root's, the job ran as pramod). Now runs inside the HA container; 1.9GB -> 46MB on the first run.
 - 2026-12-12: false "Hey Jarvis" wakes started music: living room 2026-12-11 18:02 ("play six days" after 32s of listening, not the user), bedroom 07:40 ("play burn it down"); 11 detections overnight. Wake threshold 0.5 -> 0.6 (both rooms, one detector). Debug recording back on into `~/voice-recordings` on xero (outside HA backups), pruned by `prune_recordings.py` (wake tail 10s + command, 3 days).
 - 2026-12-11: **decided (user): music-starting commands stay unguarded.** One Spotify account plays in one place, so a voice "play X", play button or tile at home takes the music off the iPhone, Mac or car; no refuse-if-playing-elsewhere check. Same day: voice play was down 12-07..12-11 (xero's spotifyd login pruned by its cache cap, HA's Spotify token revoked), fixed - `projects/spotifyd/README.md` Troubleshooting.
