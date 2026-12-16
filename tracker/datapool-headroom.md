@@ -5,13 +5,12 @@
 **Effort:** ~2 weekends (HDD pool + syncoid, then the `copies=1` rewrite)
 
 #### Open items
-- [ ] **Together:** work through [`projects/hdd-backup/next-steps.md`](../projects/hdd-backup/next-steps.md) in order (stages 1-4 done 2026-12-14; Bhakti's import left)
+- [ ] **Together:** work through [`projects/hdd-backup/next-steps.md`](../projects/hdd-backup/next-steps.md) (stages 1-5 done; stage 6 waits for the S3 copy on 2027-01-01, then clean up)
 - [ ] **Pramod, with the next batch of cleanup commands:** destroy `datapool/recovered-media` (851M; both videos are in Immich, SHA-1 checked 2026-10-26, and in Deep Archive): `sudo zfs destroy -nv datapool/recovered-media`, then without `-nv`
 - [ ] **Pramod:** check the HDD's serial on WD's warranty page
 - [ ] **Together, after the first backup:** practice restore on another machine, and print the recovery steps (without the passphrase) to keep with the disk
 - [ ] **Together:** check the UPS margin against the watchdog's 10 min with the HDD attached, and watch SMART `Power-Off_Retract_Count`
-- [ ] **Claude:** after the import, re-measure (`zpool list datapool`, `zfs list -o name,used,logicalused -r datapool`)
-- [ ] **Together:** then decide between the options below
+- [ ] **Together:** decide whether any option below is still needed (438G free on 2026-12-16, so nothing is urgent)
 
 **Why:** raised 2026-11-02: the user expected to run out of storage soon and was pricing bigger SSDs (4TB 870 EVO - expensive under the chip-price spike).
 **State:** measured 2026-11-02, no space problem yet. `datapool` (Kingston SA400, 888G): **302G used (33%), 586G free.** Every dataset has `copies=2` (self-healing on one disk), so data takes twice its size: `immich-upload` is 281G on disk for 143G of data. Of that 143G, about **56G is Immich's transcoded videos** (`encoded-video/`) and ~6G thumbnails (`thumbs/`), both regenerable from the originals but stored twice too. New photos look like tens of GB of data a year, so roughly 50-100G/year on disk including transcodes - **several years of runway** (rough estimate, not a measured trend). Bhakti's Takeout, measured 2026-11-08, is 279.36 GB in zips (unique size not yet known, albums repeat files): at `copies=2` it does not fit, so this entry now blocks her import.
@@ -85,3 +84,4 @@ Measured with `zfs list -r -o name,used,logicalused,copies datapool`; her size f
 - 2026-12-14: Bhakti's 32 zips moved to the HDD (`backup/takeout-bhakti`), every checksum verified by reading them back (SSD peaked 61°C, HDD 52°C), SSD copy deleted: 279G freed.
 - 2026-12-16: user: thumbnails go back to `datapool` to keep room on the boot disk (87% used, 15G free; thumbnails grew from 5.7G to 13G with Bhakti's photos, and the SSD has 450G free). `move_thumbs_to_boot.sh` gained `back` and `clean`, dry-tested, not run yet.
 - 2026-12-16: thumbnails are back on `datapool` (`back`, spot-check, `clean`): 81,414 files, 12.8G in their own `copies=1` dataset. Boot disk 76%, 28G free (was 87%, 15G); `datapool` 438G free.
+- 2026-12-16: re-measured after Bhakti's import: 438G free on `datapool`, Immich uses 401G (thumbnails 12.8G, transcodes 59.3G).

@@ -11,8 +11,8 @@ Background: `tracker/datapool-headroom.md` (space), `tracker/bhakti-takeout-immi
 | 2 | Scrub the HDD | Pramod | **done** 2026-12-14, 0 errors |
 | 3 | Rewrite Immich originals at `copies=1` | Pramod | **done** 2026-12-14, 88G freed |
 | 4 | Move Bhakti's zips to the HDD | Pramod | **done** 2026-12-14, 279G freed |
-| 5 | Import Bhakti's photos | Together | |
-| 6 | Verify, back up, clean up | Together | |
+| 5 | Import Bhakti's photos | Together | **done** 2026-12-15, 22,828 added, 0 failed |
+| 6 | Verify, back up, clean up | Together | verified and on the HDD 2026-12-15; **waiting for the S3 copy on 2027-01-01**, then clean up |
 
 ## 1. First full backup
 
@@ -88,10 +88,9 @@ python3 -I services/immich/import_takeout.py $D --key-var IMMICH_API_KEY_BHAKTI 
 sudo projects/hdd-backup/takeout_zips.sh close     # after stage 6's verify; backups go on
 ```
 
-- **Running since 2026-12-14 19:37** as the user unit `takeout-import`, log `takeout-import.log` in the repo root. 5 test files checked first (owner, dates, sizes). After a reboot: `takeout_zips.sh open`, then start the import again; it carries on.
-- **Paused in Immich while it uploads:** smart search, face detection, facial recognition, OCR, video conversion, duplicate detection. With them running, the CPU sat at 95-99% and the load guard would have stopped Immich after 10 minutes. This affects Pramod's new photos too. After the upload, the ML queues (faces, smart search, OCR) run on the 2019 Intel MacBook (`services/immich/README.md`, "ML backlog"; user, 2026-12-14); video conversion, facial recognition and duplicates stay on xero.
-- Expect 23,236 files, 266 GB. It can be stopped and re-run.
-- Video conversion and face detection go on long after the upload; watch temperatures.
+- [x] Import finished 2026-12-15 14:07: 22,828 added, 403 already there, 0 failed, 11 albums
+- [x] Zips closed, hourly backups back on (2026-12-15)
+- [x] Faces, smart search and text recognition done on the Mac, videos converted on xero (2026-12-16)
 
 ## 6. Verify, back up, clean up
 
@@ -101,9 +100,9 @@ nice -n 19 ionice -c3 python3 -I services/immich/verify_takeout.py ~/takeout-ver
 
 - [x] Nothing missing except the 57 files from Google's bin (2026-12-15)
 - [x] `hdd-backup.timer` running again, and a backup `done` since the import (2026-12-15 16:30)
-- [ ] Her photos are in the monthly S3 archive (1st, 04:00)
-- [ ] Re-measure `datapool`
-- [ ] Only then: delete the zips and the `.env` key, and decide on her Google One plan
+- [ ] **Claude, 2027-01-01/02:** her photos are in the monthly S3 archive (1st, 04:00)
+- [x] Re-measured `datapool` (2026-12-16): 438G free; thumbnails moved there from the boot disk, which now has 28G free
+- [ ] **Pramod, only then:** delete the zips and the `.env` key, and decide on her Google One plan
 
 ## Separate, any time
 
