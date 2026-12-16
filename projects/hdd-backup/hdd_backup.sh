@@ -60,6 +60,15 @@ sample_smart() {
   printf '%s\nhomelab_hdd_temp_timestamp_seconds{disk="backup-hdd"} %s\n' "$out" "$(date +%s)" | write_prom hdd_smart.prom
 }
 
+# ZFS's error counts for this run; exporting the pool resets them.
+export_errors() {
+  local out
+  out=$(zpool get -Hp read_errors,write_errors,checksum_errors "$POOL" all-vdevs 2>/dev/null | awk '
+    $3 ~ /^[0-9]+$/ { sub(/_errors$/, "", $2); n[$2] += $3 }
+    END { for (t in n) print "homelab_hdd_zfs_errors{type=\"" t "\"} " n[t] }')
+  [ -z "$out" ] || echo "$out" | write_prom hdd_errors.prom
+}
+
 # Alert when hot; past HOT_STOP also cancel a scrub (the only long job, and
 # harmless to repeat). A backup is left to finish: it is short.
 check_temp() {
@@ -124,6 +133,7 @@ close_pool() {
   trap - EXIT
   if [ -n "$SAMPLER" ]; then kill "$SAMPLER"; wait "$SAMPLER" 2>/dev/null; sample_smart; fi
   check_disk
+  export_errors
   zpool export "$POOL" || { alert "could not export the HDD pool"; return 1; }
   # Park the heads now, so a power cut finds the disk stopped.
   if [ -n "$DISK" ]; then sdparm --quiet --command=stop "$DISK" || log "could not spin down $DISK"; fi

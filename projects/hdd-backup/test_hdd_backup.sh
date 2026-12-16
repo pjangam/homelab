@@ -30,6 +30,7 @@ case $1 in
   list) [ -e "$T/imported" ] || exit 1; [[ $* != *-vHP* ]] || printf '\t/dev/fake1\t1\n' ;;
   import) if [ -s "$T/slow" ]; then sed -i 1d "$T/slow"; exit 1; fi
           [ ! -e "$T/unplugged" ] && touch "$T/imported" ;;
+  get) printf 'fake1\tread_errors\t0\t-\nfake1\twrite_errors\t0\t-\nfake1\tchecksum_errors\t2\t-\n' ;;
   export) rm -f "$T/imported" ;;
   scrub) if [ "$2" = -s ]; then touch "$T/stopped"; elif [ -e "$T/hot" ]; then sleep 1; fi ;;
   status) echo "pool 'backup' is healthy"
@@ -53,6 +54,7 @@ for d in albums documents phone-uploads immich-upload immich-db; do : >"$T/fs/da
 run; ok "first run succeeds" "[ $? = 0 ]"
 ok "all five datasets copied" '[ "$(cat "$T"/fs/backup_* | wc -l)" = 5 ]'
 ok "disk temperature exported" 'grep -q "^homelab_hdd_temp_celsius{.*} 40$" "$T/prom/hdd_smart.prom"'
+ok "ZFS error counts exported" 'grep -qx "homelab_hdd_zfs_errors{type=\"checksum\"} 2" "$T/prom/hdd_errors.prom"'
 ok "pool exported afterwards" '[ ! -e "$T/imported" ]'
 : >"$T/calls"; run
 ok "nothing changed: disk left alone" '! grep -q "zpool import" "$T/calls"'

@@ -69,6 +69,7 @@ Read every 30 s while the job runs (the disk sleeps otherwise), into `services/n
 | Space used | 80% | the job, once a day |
 | Last successful backup / scrub | older than 30 h / 35 days | `projects/healthcheck/healthcheck.sh` |
 | Temperature | 55°C, once a day; at 60°C a running scrub is also stopped | the job |
+| ZFS read, write and checksum errors of the last run | pool not healthy | the job |
 | Load cycles, unsafe power-offs, interface errors | none, graph only | |
 
 ## Traps

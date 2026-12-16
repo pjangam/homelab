@@ -670,7 +670,7 @@
       "id": 9,
       "type": "timeseries",
       "title": "Disk busy",
-      "description": "xero: sda = datapool (ZFS), sdb = boot SSD. Pi: mmcblk0.",
+      "description": "xero: sda = datapool (ZFS), sdb = boot SSD, Backup HDD = the USB disk, idle except during a backup or scrub. Pi: mmcblk0.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -742,7 +742,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max_over_time((100 * irate(node_disk_io_time_seconds_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s]))[$__interval:5s])",
+          "expr": "max_over_time((((100 * irate(node_disk_io_time_seconds_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) unless on (host, device) node_disk_info{rotational=\"1\"}))[$__interval:5s])",
           "legendFormat": "{{host}} {{device}} max"
         },
         {
@@ -751,8 +751,26 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "quantile_over_time(0.95, (100 * irate(node_disk_io_time_seconds_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s]))[$__interval:5s])",
+          "expr": "quantile_over_time(0.95, (((100 * irate(node_disk_io_time_seconds_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) unless on (host, device) node_disk_info{rotational=\"1\"}))[$__interval:5s])",
           "legendFormat": "{{host}} {{device}} p95"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "max_over_time((((100 * irate(node_disk_io_time_seconds_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host, device) node_disk_info{rotational=\"1\"}))[$__interval:5s])",
+          "legendFormat": "Backup HDD max"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "D",
+          "expr": "quantile_over_time(0.95, (((100 * irate(node_disk_io_time_seconds_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host, device) node_disk_info{rotational=\"1\"}))[$__interval:5s])",
+          "legendFormat": "Backup HDD p95"
         }
       ]
     },
@@ -831,7 +849,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max_over_time((irate(node_disk_read_bytes_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s]))[$__interval:5s])",
+          "expr": "max_over_time((((irate(node_disk_read_bytes_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) unless on (host, device) node_disk_info{rotational=\"1\"}))[$__interval:5s])",
           "legendFormat": "{{host}} {{device}} read"
         },
         {
@@ -840,8 +858,26 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "max_over_time((irate(node_disk_written_bytes_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s]))[$__interval:5s])",
+          "expr": "max_over_time((((irate(node_disk_written_bytes_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) unless on (host, device) node_disk_info{rotational=\"1\"}))[$__interval:5s])",
           "legendFormat": "{{host}} {{device}} write"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "max_over_time((((irate(node_disk_read_bytes_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host, device) node_disk_info{rotational=\"1\"}))[$__interval:5s])",
+          "legendFormat": "Backup HDD read"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "D",
+          "expr": "max_over_time((((irate(node_disk_written_bytes_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host, device) node_disk_info{rotational=\"1\"}))[$__interval:5s])",
+          "legendFormat": "Backup HDD write"
         }
       ]
     },
@@ -937,8 +973,8 @@
     {
       "id": 12,
       "type": "timeseries",
-      "title": "SSD used",
-      "description": "xero's two SSDs. Kingston = the whole ZFS pool incl. snapshots, from `zfs list` (services/node-exporter/zpool_textfile.sh, timer every 15 min); 100% is when writes stop. Its datasets are copies=2, so each GB of new data costs 2 GB here.",
+      "title": "Disk used",
+      "description": "xero's two SSDs and the backup HDD (updated when a backup or scrub runs). Kingston = the whole ZFS pool incl. snapshots, from `zfs list` (services/node-exporter/zpool_textfile.sh, timer every 15 min); 100% is when writes stop. Its datasets are copies=2, so each GB of new data costs 2 GB here.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1021,6 +1057,15 @@
           "refId": "B",
           "expr": "max_over_time((100 * homelab_zpool_used_bytes{zpool=\"datapool\"} / (homelab_zpool_used_bytes{zpool=\"datapool\"} + homelab_zpool_avail_bytes{zpool=\"datapool\"}))[$__interval:5s])",
           "legendFormat": "Kingston SSD (datapool)"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "max_over_time((100 * homelab_hdd_used_bytes / (homelab_hdd_used_bytes + homelab_hdd_avail_bytes))[$__interval:5s])",
+          "legendFormat": "Backup HDD"
         }
       ]
     },
@@ -1108,7 +1153,7 @@
       "id": 14,
       "type": "timeseries",
       "title": "Disk temperatures (xero)",
-      "description": "drivetemp hwmon, loaded since 2026-10-21 (projects/xero-stats/enable_drivetemp.sh). The Kingston A400 is rated to 70\u00b0C; SMART says it has reached 84\u00b0C. Chips are named by SATA port, so moving a cable swaps the two. The backup HDD (USB) shows only while a backup or scrub runs and for 5 minutes after (projects/hdd-backup); between runs the line only joins those points.",
+      "description": "drivetemp hwmon, loaded since 2026-10-21 (projects/xero-stats/enable_drivetemp.sh). The Kingston A400 is rated to 70\u00b0C; SMART says it has reached 84\u00b0C. Chips are named by SATA port, so moving a cable swaps the two. The backup HDD (USB) is read only while a backup or scrub runs (projects/hdd-backup); between runs the disk sleeps and the line holds the last reading.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1215,8 +1260,8 @@
             "uid": "prometheus"
           },
           "refId": "E",
-          "expr": "max_over_time(((homelab_hdd_temp_celsius and on (disk) (time() - homelab_hdd_temp_timestamp_seconds < 300)))[$__interval:5s])",
-          "legendFormat": "Backup HDD max"
+          "expr": "max_over_time((homelab_hdd_temp_celsius)[$__interval:5s])",
+          "legendFormat": "Backup HDD (last reading)"
         }
       ]
     },
@@ -1531,7 +1576,7 @@
       "id": 20,
       "type": "timeseries",
       "title": "ZFS errors (xero, max)",
-      "description": "Read / write / checksum errors summed over the pool's vdevs, as zpool status counts them (services/node-exporter/zpool_textfile.sh, timer every 15 min). They hold until `zpool clear`, so a step up marks when they happened. A level, so max only: a p95 would just repeat it. Checksum errors with no read/write errors mean bad data, not a bad link.",
+      "description": "Read / write / checksum errors summed over the pool's vdevs, as zpool status counts them (services/node-exporter/zpool_textfile.sh, timer every 15 min). They hold until `zpool clear`, so a step up marks when they happened. Backup HDD: the errors of its last backup or scrub, because its pool is exported in between, which resets the counts. A level, so max only: a p95 would just repeat it. Checksum errors with no read/write errors mean bad data, not a bad link.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1602,8 +1647,17 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max_over_time((sum by (zpool, type) (homelab_zpool_vdev_errors))[$__interval:5s])",
+          "expr": "max_over_time((sum by (zpool, type) (homelab_zpool_vdev_errors{zpool=\"datapool\"}))[$__interval:5s])",
           "legendFormat": "{{zpool}} {{type}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "max_over_time((homelab_hdd_zfs_errors)[$__interval:5s])",
+          "legendFormat": "Backup HDD {{type}}"
         }
       ]
     }

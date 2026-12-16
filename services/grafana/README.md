@@ -17,10 +17,10 @@ show one series at a time.
 | `claude-usage` | xero, compose | 127.0.0.1:9092 | a second Prometheus, only for Claude Code token counts; dashboard **Claude usage** ([README](../claude-usage/README.md)). Its panels are totals, so the max/p95 rule below does not apply |
 | `grafana` | xero, compose | 127.0.0.1:3000 | the UI; datasource and dashboards are provisioned from `provisioning/` and `dashboards/` |
 
-## SSD used
+## Disk used
 
-The "SSD used" panel shows xero's two SSDs only: the BIWIN boot SSD (`/`)
-and the Kingston, as the whole `datapool` ZFS pool. Per-dataset `df` numbers
+The "Disk used" panel ("SSD used" until 2026-12-16) shows xero's BIWIN boot SSD
+(`/`), the Kingston as the whole `datapool` ZFS pool, and the backup HDD. Per-dataset `df` numbers
 are useless for the pool (each dataset's "size" is its own data plus the
 shared free space, and snapshots count nowhere), so
 `services/node-exporter/zpool_textfile.sh` (timer `job-zpool-textfile`, every 15 minutes) writes
@@ -29,6 +29,13 @@ node-exporter's textfile collector exports as `homelab_zpool_used_bytes` /
 `homelab_zpool_avail_bytes`. used / (used + avail) is 100% when writes stop
 (avail is after the ~1/32 slop reserve). The datasets are `copies=2`, so each
 GB of new data costs 2 GB of that.
+
+## Backup HDD
+
+- **Busy, throughput:** from node-exporter, matched as the only spinning disk
+  (`node_disk_info{rotational="1"}`), not by letter. A second HDD would need its own label.
+- **Space, temperature, ZFS errors:** written by `projects/hdd-backup` only while it runs,
+  as the disk sleeps and its pool is exported in between.
 
 ## SSD temperature and ZFS errors
 

@@ -116,6 +116,10 @@ mem_used = '100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_byt
 psi = lambda kind, which: '100 * ' + counter_rate(f'node_pressure_{kind}_{which}_seconds_total')
 net_dev = 'device=~"enp.*|eth.*|wl.*|tailscale0"'
 disk_dev = 'device=~"sd[a-z]|nvme.*|mmcblk[0-9]"'
+# The backup HDD is picked by being the only spinning disk, not by letter: USB letters can change.
+SPINNING = 'on (host, device) node_disk_info{rotational="1"}'
+ssds = lambda expr: f'(({expr}) unless {SPINNING})'
+hdd = lambda expr: f'(({expr}) and {SPINNING})'
 # drivetemp's hwmon chips are named by SATA port: ata1 = sda, ata2 = sdb.
 ssd_temp = lambda port: f'node_hwmon_temp_celsius{{host="xero",chip="target{port}:0:0_{port}:0:0:0"}}'
 
@@ -147,26 +151,33 @@ hosts.append(panel("Pressure stall (xero)", [
     *max_p95(psi("io", "waiting"), "io some"),
 ], "percent", 12, y, desc="% of each 5s that some task waited for CPU / memory / IO (PSI). The Pi's kernel has no PSI."))
 y += 8
-hosts.append(panel("Disk busy", max_p95('100 * ' + counter_rate(f'node_disk_io_time_seconds_total{{{disk_dev}}}'),
-                                        "{{host}} {{device}}"), "percent", 0, y, max_=100,
-                   desc="xero: sda = datapool (ZFS), sdb = boot SSD. Pi: mmcblk0."))
+disk_busy = '100 * ' + counter_rate(f'node_disk_io_time_seconds_total{{{disk_dev}}}')
+disk_read = counter_rate(f'node_disk_read_bytes_total{{{disk_dev}}}')
+disk_write = counter_rate(f'node_disk_written_bytes_total{{{disk_dev}}}')
+hosts.append(panel("Disk busy", [*max_p95(ssds(disk_busy), "{{host}} {{device}}"),
+                                 *max_p95(hdd(disk_busy), "Backup HDD")], "percent", 0, y, max_=100,
+                   desc="xero: sda = datapool (ZFS), sdb = boot SSD, Backup HDD = the USB disk, idle except "
+                        "during a backup or scrub. Pi: mmcblk0."))
 hosts.append(panel("Disk throughput (max)", [
-    (peak(counter_rate(f'node_disk_read_bytes_total{{{disk_dev}}}'))[0], "{{host}} {{device}} read"),
-    (peak(counter_rate(f'node_disk_written_bytes_total{{{disk_dev}}}'))[0], "{{host}} {{device}} write"),
+    (peak(ssds(disk_read))[0], "{{host}} {{device}} read"),
+    (peak(ssds(disk_write))[0], "{{host}} {{device}} write"),
+    (peak(hdd(disk_read))[0], "Backup HDD read"),
+    (peak(hdd(disk_write))[0], "Backup HDD write"),
 ], "Bps", 12, y))
 y += 8
 hosts.append(panel("Network (max)", [
     (peak(counter_rate(f'node_network_receive_bytes_total{{{net_dev}}}'))[0], "{{host}} {{device}} rx"),
     (peak(counter_rate(f'node_network_transmit_bytes_total{{{net_dev}}}'))[0], "{{host}} {{device}} tx"),
 ], "Bps", 0, y, desc="xero's wired link negotiated 100Mb/s (~12MB/s) as of 2026-10-09."))
-hosts.append(panel("SSD used", [
+hosts.append(panel("Disk used", [
     (peak('100 * (1 - node_filesystem_avail_bytes{host="xero",mountpoint="/"} / '
           'node_filesystem_size_bytes{host="xero",mountpoint="/"})')[0], "BIWIN boot SSD (/)"),
     (peak('100 * homelab_zpool_used_bytes{zpool="datapool"} / '
           '(homelab_zpool_used_bytes{zpool="datapool"} + homelab_zpool_avail_bytes{zpool="datapool"})')[0],
      "Kingston SSD (datapool)"),
+    (peak('100 * homelab_hdd_used_bytes / (homelab_hdd_used_bytes + homelab_hdd_avail_bytes)')[0], "Backup HDD"),
 ], "percent", 12, y, max_=100,
-    desc="xero's two SSDs. Kingston = the whole ZFS pool incl. snapshots, from `zfs list` "
+    desc="xero's two SSDs and the backup HDD (updated when a backup or scrub runs). Kingston = the whole ZFS pool incl. snapshots, from `zfs list` "
          "(services/node-exporter/zpool_textfile.sh, timer every 15 min); 100% is when writes stop. "
          "Its datasets are copies=2, so each GB of new data costs 2 GB here."))
 y += 8
@@ -174,12 +185,12 @@ hosts.append(panel("ZFS ARC size (xero, max)", [(peak('node_zfs_arc_size')[0], "
 hosts.append(panel("Disk temperatures (xero)", [
     *max_p95(ssd_temp(0), "Kingston (datapool)"),
     *max_p95(ssd_temp(1), "BIWIN boot"),
-    (peak(hdd_temp)[0], "Backup HDD max"),
+    (peak('homelab_hdd_temp_celsius')[0], "Backup HDD (last reading)"),
 ], "celsius", 12, y,
     desc="drivetemp hwmon, loaded since 2026-10-21 (projects/xero-stats/enable_drivetemp.sh). "
          "The Kingston A400 is rated to 70°C; SMART says it has reached 84°C. Chips are named by SATA "
-         "port, so moving a cable swaps the two. The backup HDD (USB) shows only while a backup or scrub "
-         "runs and for 5 minutes after (projects/hdd-backup); between runs the line only joins those points."))
+         "port, so moving a cable swaps the two. The backup HDD (USB) is read only while a backup or scrub "
+         "runs (projects/hdd-backup); between runs the disk sleeps and the line holds the last reading."))
 y += 8
 HDD = "Backup HDD, from projects/hdd-backup. Updated when a backup or scrub runs. "
 attr = lambda names: f'homelab_hdd_smart_raw{{attr=~"{names}"}}'
@@ -196,11 +207,13 @@ hosts.append(panel("Backup HDD: unsafe power-offs and interface errors", [(attr(
                    desc=HDD + "Unsafe power-offs: power lost while spinning."))
 y += 8
 hosts.append(panel("ZFS errors (xero, max)", [
-    (peak('sum by (zpool, type) (homelab_zpool_vdev_errors)')[0], "{{zpool}} {{type}}"),
+    (peak('sum by (zpool, type) (homelab_zpool_vdev_errors{zpool="datapool"})')[0], "{{zpool}} {{type}}"),
+    (peak('homelab_hdd_zfs_errors')[0], "Backup HDD {{type}}"),
 ], "short", 0, y,
     desc="Read / write / checksum errors summed over the pool's vdevs, as zpool status counts them "
          "(services/node-exporter/zpool_textfile.sh, timer every 15 min). They hold until `zpool clear`, "
-         "so a step up marks when they happened. A level, so max only: a p95 would just repeat it. "
+         "so a step up marks when they happened. Backup HDD: the errors of its last backup or scrub, because "
+         "its pool is exported in between, which resets the counts. A level, so max only: a p95 would just repeat it. "
          "Checksum errors with no read/write errors mean bad data, not a bad link."))
 
 # ---- Containers on xero (cAdvisor) -------------------------------------------
