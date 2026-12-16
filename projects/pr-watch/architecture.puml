@@ -1,0 +1,61 @@
+@startuml
+' pr-watch: every part, and what talks to what.
+' Render: projects/pr-watch/render_diagrams.sh  (-> architecture.svg/.png)
+title pr-watch - architecture (2026-12-16)
+
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam componentStyle rectangle
+skinparam ArrowColor #555555
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam rectangle {
+  BorderColor #777777
+  RoundCorner 8
+}
+skinparam database {
+  BackgroundColor #E8EAF6
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+}
+
+actor "You\n(phone or Mac)" as user
+
+rectangle "Discord (private server)" as discord #E3F2FD {
+  component "channel #pr-watch\nposts + question threads" as channel
+}
+
+rectangle "xero" as xero #E8F5E9 {
+  rectangle "Timed posts (no Claude)" as timed #FFFFFF {
+    component "systemd --user timers\njob-pr-watch: hourly, changes only\njob-pr-watch-list: daily 08:30, --watch\njob-pr-watch-summary: Mon 09:00, --summary" as timers
+    component "pr_watch.py" as watch
+    database "<U+007E>/.local/state/pr-watch/state.json\nlast snapshot of each open PR" as state
+  }
+  rectangle "Questions (on demand)" as ask #FFFFFF {
+    component "idea-bot (projects/idea-bot)\nonly your user ID, own lock" as bot
+    component "pr_query.py\nfilters and writes the answer" as query
+    component "claude -p, Haiku\nno tools, empty folder" as haiku #FFF3E0
+    database "<U+007E>/.local/state/idea-bot/pr_threads.json\nthread id -> last filter" as threads
+  }
+  database "<U+007E>/.config/pr-watch/env\nwebhook URL, GH_TOKEN, WATCH_PRS\n(mode 600, not in git)" as env
+}
+
+component "GitHub\nyour open PRs" as github #EEEEEE
+
+user <-down-> channel : reads posts,\nasks questions
+
+timers -down-> watch : start
+watch <-right-> state : compare, save\n(hourly run)
+channel <-down- watch : webhook
+
+channel <-down-> bot : question in,\nanswer out (websocket)
+threads <-right-> bot : filter for\nfollow-ups
+bot <--> query : question + last filter;\nmessages + new filter
+haiku <-right-> query : question in,\nfilter out\n<b>never PR data</b>
+
+watch <.. env
+query <.. env
+watch -down-> github : reads with gh
+query -down-> github : reads with gh
+@enduml

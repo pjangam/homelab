@@ -1,7 +1,7 @@
 @startuml
 ' idea-bot: every part, where it runs and what talks to what.
 ' Render: projects/idea-bot/render_diagrams.sh  (-> architecture.svg/.png)
-title idea-bot - architecture (2026-11-27)
+title idea-bot - architecture (2026-12-16)
 
 skinparam shadowing false
 skinparam defaultFontName Helvetica
@@ -31,7 +31,7 @@ rectangle "Your devices" as devices #E3F2FD {
 }
 
 cloud "Internet" as internet #F5F5F5 {
-  component "Discord\nprivate server 'homelab'\nchannel #ideas, one thread per idea" as discord
+  component "Discord\nprivate server 'homelab'\nchannels #ideas and #pr-watch,\none thread per idea or question" as discord
   component "Anthropic\n(Claude Max login)" as anthropic
   component "Web pages\n(links you send, search results)\n<b>untrusted text</b>" as web #FFEBEE
   component "GitHub\npjangam/homelab (main)" as github
@@ -39,9 +39,11 @@ cloud "Internet" as internet #F5F5F5 {
 
 rectangle "xero" as xero #E8F5E9 {
   rectangle "systemd --user unit: idea-bot\n(Restart=always, PATH has <U+007E>/.local/bin)" as unit #FFFFFF {
-    component "bot.py\n(uv script, discord.py)\n- only your user ID\n- one run at a time (lock)\n- refuses if repo not on main" as bot
+    component "bot.py\n(uv script, discord.py)\n- only your user ID\n- one idea at a time (lock)\n- refuses if repo not on main" as bot
   }
   component "claude -p --agent idea-dump\n(one process per idea or reply)\n--permission-mode dontAsk\n+ allow/deny lists from bot.py" as claude #FFF3E0
+
+  component "projects/pr-watch/pr_query.py\n(#pr-watch questions; Haiku, no tools)\nsee its README for the diagram" as prq #FFF3E0
 
   rectangle "<U+007E>/code/homelab (shared working tree)" as repo #FFFFFF {
     database "tracker/<slug>.md\nPROJECTS.md\n<b>(the only writable files)</b>" as tracker
@@ -63,6 +65,7 @@ app <--> discord
 bot <--> discord : outbound websocket\n(no inbound port)
 env ..> unit : EnvironmentFile
 bot --> state : save / look up session
+bot --> prq : PR question in,\nanswer back
 bot --> claude : spawn, prompt on stdin;\nJSON result back
 claude --> anthropic : model calls
 claude --> web : WebSearch / WebFetch

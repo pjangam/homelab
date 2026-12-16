@@ -14,6 +14,14 @@ since the last run; a quiet hour posts nothing. Tracker:
 | **Config** | `~/.config/pr-watch/env` (mode 600, not in git); `--watch` also reads `WATCH_PRS` and `WATCH_LABEL` there |
 | **State** | `~/.local/state/pr-watch/state.json` - last snapshot of each open PR |
 
+## Architecture
+
+The timed posts and the questions share the GitHub access and the channel, nothing else (source `architecture.puml`):
+
+![pr-watch architecture](architecture.svg)
+
+Edit the `.puml`, run `render_diagrams.sh` (PlantUML in Docker) and commit the `.svg`/`.png` with it.
+
 ## What gets posted
 
 | Event | Line |
@@ -92,6 +100,7 @@ projects/pr-watch/test_pr_query.py --live                         # + 22 phrasin
 | `pr_watch.py` | the timers' posts: changes, `--summary`, `--watch` |
 | `pr_query.py` | one question -> one answer; edits are live on the next question, no restart |
 | `test_pr_query.py` | tests for `pr_query.py` |
+| `architecture.puml` + `render_diagrams.sh` | the diagram above (renders `.svg`/`.png`) |
 
 ## Setup
 
