@@ -134,6 +134,32 @@ ssd_temp = lambda port: f'node_hwmon_temp_celsius{{host="xero",chip="target{port
 hdd_temp = ('(homelab_hdd_temp_celsius and on (disk) '
             '(time() - homelab_hdd_temp_timestamp_seconds < 300))')
 
+# Each kind of disk gets its own axis, scaled so that both limits are two thirds of the way
+# up: the same height means equally close to too hot, and one red line marks both limits.
+SSD_AXIS = {"limit": 70, "min": 20, "max": 95}    # CLAMP_AT in projects/ssd-temp-guard; the Kingston has reached 87
+HDD_AXIS = {"limit": 55, "min": 20, "max": 72.5}  # HOT_ALERT in projects/hdd-backup/hdd_backup.sh
+DISK_TEMP_DESC = ("SSDs on the left axis, backup HDD on the right. The red line is the limit for both: "
+                  "70°C for the SSDs (the Kingston's rating, where ssd-temp-guard slows ZFS down), 55°C for "
+                  "the HDD (the backup job alerts; at 60°C it stops a scrub). ")
+
+
+def two_temp_axes(p):
+    """Move a disk temperature panel's Backup HDD series to a right axis of its own."""
+    steps = lambda a: {"mode": "absolute", "steps": [{"color": "transparent", "value": None},
+                                                     {"color": "red", "value": a["limit"]}]}
+    d = p["fieldConfig"]["defaults"]
+    d.update(min=SSD_AXIS["min"], max=SSD_AXIS["max"], thresholds=steps(SSD_AXIS),
+             color={"mode": "palette-classic"})
+    d["custom"].update(thresholdsStyle={"mode": "line"}, axisPlacement="left", axisLabel="SSDs")
+    props = {"min": HDD_AXIS["min"], "max": HDD_AXIS["max"], "thresholds": steps(HDD_AXIS),
+             "custom.axisPlacement": "right", "custom.axisLabel": "Backup HDD",
+             "color": {"mode": "fixed", "fixedColor": "purple"}, "custom.lineWidth": 2}  # not the limit's red
+    p["options"]["legend"].update(placement="bottom", displayMode="list")  # two axes leave no room beside the graph
+    p["fieldConfig"]["overrides"].append({"matcher": {"id": "byRegexp", "options": "Backup HDD.*"},
+                                          "properties": [{"id": k, "value": v} for k, v in props.items()]})
+    return p
+
+
 y = 0
 hosts = []
 hosts.append(stat("Uptime", 'time() - node_boot_time_seconds', "{{host}}", "dtdurations", 0, y,
@@ -185,15 +211,15 @@ hosts.append(panel("Disk used", [
          "Its datasets are copies=2, so each GB of new data costs 2 GB here."))
 y += 8
 hosts.append(panel("ZFS ARC size (xero, max)", [(peak('node_zfs_arc_size')[0], "ARC")], "bytes", 0, y))
-hosts.append(panel("Disk temperatures (xero)", [
+hosts.append(two_temp_axes(panel("Disk temperatures (xero)", [
     *max_p95(ssd_temp(0), "Kingston (datapool)"),
     *max_p95(ssd_temp(1), "BIWIN boot"),
     (peak('homelab_hdd_temp_celsius')[0], "Backup HDD (last reading)"),
 ], "celsius", 12, y,
-    desc="drivetemp hwmon, loaded since 2026-10-21 (projects/xero-stats/enable_drivetemp.sh). "
-         "The Kingston A400 is rated to 70°C; SMART says it has reached 84°C. Chips are named by SATA "
+    desc=DISK_TEMP_DESC + "SSDs: drivetemp hwmon, loaded since 2026-10-21 (projects/xero-stats/enable_drivetemp.sh). "
+         "Chips are named by SATA "
          "port, so moving a cable swaps the two. The backup HDD (USB) is read only while a backup or scrub "
-         "runs (projects/hdd-backup); between runs the disk sleeps and the line holds the last reading."))
+         "runs (projects/hdd-backup); between runs the disk sleeps and the line holds the last reading.")))
 y += 8
 HDD = "Backup HDD, from projects/hdd-backup. Updated when a backup or scrub runs. "
 attr = lambda names: f'homelab_hdd_smart_raw{{attr=~"{names}"}}'
@@ -545,11 +571,11 @@ y += 8
 jobs.append(panel("CPU temperature (jobs shaded while running)",
                   max_p95('max by (host) (node_hwmon_temp_celsius{chip=~"platform_coretemp.*"})', "{{host}}"),
                   "celsius", 0, y, w=12, desc="Shaded: a job that has been running for more than 10s (shorter runs cannot move a temperature)."))
-jobs.append(panel("Disk temperature (jobs shaded while running)",
+jobs.append(two_temp_axes(panel("Disk temperature (jobs shaded while running)",
                   [(f"max_over_time(({ssd_temp(0)})[$__interval:5s])", "Kingston (datapool) max"),
                    (f"max_over_time(({ssd_temp(1)})[$__interval:5s])", "BIWIN (boot) max"),
                    (peak(hdd_temp)[0], "Backup HDD max")],
-                  "celsius", 12, y, w=12, desc="The Kingston is rated to 70°C. Shaded regions: a job was running."))
+                  "celsius", 12, y, w=12, desc=DISK_TEMP_DESC + "Shaded regions: a job was running.")))
 JOBS_ANNOTATIONS = [{"datasource": DS, "enable": True, "name": "Jobs running", "iconColor": "rgba(255, 152, 48, 0.4)",
                      "expr": 'max by (name) (homelab_job_running{name=~"$jobname"} == 1 and '
                              '(time() - homelab_job_last_start_timestamp_seconds) > 10)',

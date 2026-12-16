@@ -1225,7 +1225,7 @@
       "id": 14,
       "type": "timeseries",
       "title": "Disk temperatures (xero)",
-      "description": "drivetemp hwmon, loaded since 2026-10-21 (projects/xero-stats/enable_drivetemp.sh). The Kingston A400 is rated to 70\u00b0C; SMART says it has reached 84\u00b0C. Chips are named by SATA port, so moving a cable swaps the two. The backup HDD (USB) is read only while a backup or scrub runs (projects/hdd-backup); between runs the disk sleeps and the line holds the last reading.",
+      "description": "SSDs on the left axis, backup HDD on the right. The red line is the limit for both: 70\u00b0C for the SSDs (the Kingston's rating, where ssd-temp-guard slows ZFS down), 55\u00b0C for the HDD (the backup job alerts; at 60\u00b0C it stops a scrub). SSDs: drivetemp hwmon, loaded since 2026-10-21 (projects/xero-stats/enable_drivetemp.sh). Chips are named by SATA port, so moving a cable swaps the two. The backup HDD (USB) is read only while a backup or scrub runs (projects/hdd-backup); between runs the disk sleeps and the line holds the last reading.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1240,7 +1240,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "celsius",
-          "min": 0,
+          "min": 20,
           "custom": {
             "lineWidth": 1,
             "fillOpacity": 0,
@@ -1248,7 +1248,29 @@
             "spanNulls": true,
             "stacking": {
               "mode": "none"
-            }
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            },
+            "axisPlacement": "left",
+            "axisLabel": "SSDs"
+          },
+          "max": 95,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 70
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
           }
         },
         "overrides": [
@@ -1269,13 +1291,64 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "Backup HDD.*"
+            },
+            "properties": [
+              {
+                "id": "min",
+                "value": 20
+              },
+              {
+                "id": "max",
+                "value": 72.5
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 55
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Backup HDD"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
           }
         ]
       },
       "options": {
         "legend": {
-          "displayMode": "table",
-          "placement": "right",
+          "displayMode": "list",
+          "placement": "bottom",
           "calcs": [
             "max",
             "lastNotNull"

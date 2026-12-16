@@ -50,6 +50,16 @@ each vdev's read/write/checksum counts from `zpool get ... all-vdevs`, written
 by `zpool_textfile.sh` as `homelab_zpool_vdev_errors`; they hold until
 `zpool clear`, so a step up marks when errors happened.
 
+**Two axes** (since 2026-12-16, also on Jobs), because the disks have different limits:
+
+| Axis | Disks | Limit | Scale |
+|---|---|---|---|
+| left | Kingston, BIWIN | 70°C (Kingston's rating, where `projects/ssd-temp-guard` slows ZFS; no BIWIN figure found, assumed the same) | 20-95 |
+| right | Backup HDD | 55°C (`projects/hdd-backup` alerts; it stops a scrub at 60°C. WD rates only the room, 5-35°C) | 20-72.5 |
+
+Both limits sit at the same height, so one red line marks both. If a limit changes, keep it
+two thirds of the way up its scale.
+
 ## HA vs Grafana
 
 Since 2026-10-21 HA's Stats dashboard is the high-level view (max tiles only,
