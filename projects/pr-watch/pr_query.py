@@ -32,6 +32,7 @@ import pr_watch
 CLAUDE = os.environ.get("PR_QUERY_CLAUDE", os.path.expanduser("~/.local/bin/claude"))
 MODEL = os.environ.get("PR_QUERY_MODEL", "haiku")
 WORKDIR = os.path.expanduser("~/.local/state/pr-watch/claude-cwd")  # empty: no CLAUDE.md
+QUESTIONS = os.path.expanduser("~/.local/state/pr-watch/questions.jsonl")  # for nlu_bench.py
 LIMIT = 100  # GitHub's most per search page
 BEHIND_ALWAYS = 10  # lists up to this long show "commits behind" unasked
 
@@ -386,7 +387,7 @@ def pr_line(s, f, behind_known):
     return f"- {pr_watch.header(s)} - {', '.join(bits)}"
 
 
-def run_filter(f, retry_waits=(3, 5)):
+def run_filter(f, retry_waits=(3, 5), record=None):
     prs, total = fetch()
     if wants_conflict(f):
         # GitHub works out conflicts on demand: the first read starts it.
@@ -405,6 +406,8 @@ def run_filter(f, retry_waits=(3, 5)):
         add_behind(hits + unsure)
         behind_known = True
 
+    if record is not None:
+        record["prs"] = prs
     lines = [f"## {len(hits)} PR{'' if len(hits) == 1 else 's'}", f"-# Filter: {describe(f)}"]
     if unknown:
         owners = sorted({s["full"].split("/")[0] for s in prs})
@@ -420,9 +423,24 @@ def run_filter(f, retry_waits=(3, 5)):
     return lines
 
 
-def answer(question, previous=None):
-    """(Discord messages, filter to remember or None)."""
+def log_question(record):
+    """Keep what Discord questions got, so nlu_bench.py can replay them through
+    local models. Holds work PR titles, like state.json: owner-only (umask)."""
+    try:
+        with open(QUESTIONS, "a") as fh:
+            fh.write(json.dumps(record) + "\n")
+    except OSError as e:  # the benchmark must never cost the user an answer
+        print(f"question log failed: {e}", file=sys.stderr)
+
+
+def answer(question, previous=None, record=None):
+    """(Discord messages, filter to remember or None). Fills record, if given,
+    with what the benchmark needs."""
+    started = time.monotonic()
     f = ask_claude(question, previous)
+    if record is not None:
+        record.update(id=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")[:-3], question=question,
+                      previous=previous, haiku=dict(f), haiku_s=round(time.monotonic() - started, 2))
     kind = f.pop("kind")
     part = f.pop("unsupported_part", "")
     if kind == "off_topic":
@@ -432,7 +450,7 @@ def answer(question, previous=None):
     if kind == "unsupported":
         what = f": {pr_watch.short(part, 150)}" if part else ""
         return [f"I can't do that part{what}.\n{CAN_DO}"], None
-    return pr_watch.chunk_lines(run_filter(f)), f
+    return pr_watch.chunk_lines(run_filter(f, record=record)), f
 
 
 def main():
@@ -442,8 +460,10 @@ def main():
     if args == ["--json"]:
         try:
             req = json.load(sys.stdin)
-            messages, f = answer(req["question"], req.get("previous"))
+            record = {}
+            messages, f = answer(req["question"], req.get("previous"), record)
             out = {"ok": True, "messages": messages, "filter": f}
+            log_question(record)
         except QueryError as e:
             out = {"ok": False, "messages": [f"❌ {e}"], "filter": None}
         print(json.dumps(out))

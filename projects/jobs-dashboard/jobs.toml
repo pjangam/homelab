@@ -129,6 +129,15 @@ log = "pr-watch.log"
 network = true
 
 [[job]]
+name = "pr-nlu-bench"
+host = "xero"
+desc = "Daily 04:40: replays new #pr-watch questions through small local models and scores them against Haiku (a benchmark; posts nothing)"
+on_calendar = "*-*-* 04:40:00"
+command = "projects/pr-watch/nlu_bench.sh run"
+log = "pr-watch.log"
+network = true
+
+[[job]]
 name = "vault-old-host-usage"
 host = "xero"
 desc = "Reports which clients still use Vaultwarden on the old xero.<tailnet> name; ntfy once it has been quiet 7 days"

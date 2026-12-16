@@ -100,7 +100,41 @@ projects/pr-watch/test_pr_query.py --live                         # + 22 phrasin
 | `pr_watch.py` | the timers' posts: changes, `--summary`, `--watch` |
 | `pr_query.py` | one question -> one answer; edits are live on the next question, no restart |
 | `test_pr_query.py` | tests for `pr_query.py` |
+| `nlu_bench.py`, `nlu_bench.sh`, `nlu_examples.py`, `test_nlu_bench.py` | the benchmark above |
 | `architecture.puml` + `render_diagrams.sh` | the diagram above (renders `.svg`/`.png`) |
+
+## Benchmark: could a local model replace Haiku?
+
+A shadow test (since 2026-12-16). Haiku answers in Discord; once a day the same questions are replayed through small local models and the filters compared. Nothing here can reach the channel.
+
+| Entry | What | Trained on our phrases? |
+|---|---|---|
+| `rules` | keyword rules, the floor to beat | - |
+| `minilm` | all-MiniLM-L6-v2 (22M) + a classifier | yes, `nlu_examples.py` |
+| `spacy` | spaCy text classifier, no pretrained model | yes, the same phrases |
+| `gliner` | GLiNER2.5-small (74M) | no |
+
+- **An entry only names what the question is about.** Numbers, repo names, "or" and follow-ups are plain code shared by all four, so the scores compare the models, not the plumbing.
+- **Daily, not live:** job `job-pr-nlu-bench` (04:40) loads a model, scores the new questions and exits, so nothing stays in memory and your answers are not slowed.
+- **Worked** = same filter as Haiku (`exact`), or a different filter that gave the same non-empty list (`same list`). Everything else is `missed`.
+- **Haiku counts as right unless corrected.** Where it was wrong, record the right filter with `correct`; then Haiku loses the point.
+- **Do not add real or test questions to `nlu_examples.py`** while the benchmark runs. After changing an entry, change `VERSION`: scores start again for it, over all logged questions.
+
+```bash
+projects/pr-watch/nlu_bench.sh report      # the score so far, and every miss
+projects/pr-watch/nlu_bench.sh run         # score new questions now
+projects/pr-watch/nlu_bench.sh phrasings   # the fixed questions in test_pr_query.py
+projects/pr-watch/nlu_bench.sh correct <id> '{"conflict": true}'   # Haiku was wrong on this one
+projects/pr-watch/test_nlu_bench.py        # offline tests
+```
+
+| State (`~/.local/state/pr-watch/`, owner-only) | What |
+|---|---|
+| `questions.jsonl` | each Discord question, Haiku's filter and time, and the PR list it ran on (work PR titles) |
+| `nlu_results.jsonl` | what each entry made of it |
+| `nlu_corrections.json` | your corrections |
+
+Looked at and left out (2026-12-16): `clitron-gh` (its schema has no conflict, review or check fields), `git-search-dorker` (finds repositories), Gitara (local `git` commands), Rasa (needs Python 3.10 or older), DeBERTa zero-shot (too general).
 
 ## Setup
 
