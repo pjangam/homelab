@@ -32,8 +32,9 @@ GB of new data costs 2 GB of that.
 
 ## Backup HDD
 
-- **Busy, throughput:** from node-exporter, matched as the only spinning disk
-  (`node_disk_info{rotational="1"}`), not by letter. A second HDD would need its own label.
+- **Busy, throughput:** disks are named by role, not by letter (`DISKS` in
+  `build_dashboards.py`): HDD = the only spinning disk, BIWIN = the one holding `/`,
+  Kingston = the remaining one. Adding a disk to xero means updating that list.
 - **Space, temperature, ZFS errors:** written by `projects/hdd-backup` only while it runs,
   as the disk sleeps and its pool is exported in between.
 

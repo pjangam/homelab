@@ -670,7 +670,7 @@
       "id": 9,
       "type": "timeseries",
       "title": "Disk busy",
-      "description": "xero: sda = datapool (ZFS), sdb = boot SSD, Backup HDD = the USB disk, idle except during a backup or scrub. Pi: mmcblk0.",
+      "description": "Kingston = datapool (ZFS). The Backup HDD is idle except during a backup or scrub.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -742,8 +742,8 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max_over_time((((100 * irate(node_disk_io_time_seconds_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) unless on (host, device) node_disk_info{rotational=\"1\"}))[$__interval:5s])",
-          "legendFormat": "{{host}} {{device}} max"
+          "expr": "max_over_time(((((100 * irate(node_disk_io_time_seconds_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host) node_uname_info{host=\"xero\"}) unless on (host, device) node_disk_info{rotational=\"1\"} unless on (host, device) label_replace(node_filesystem_size_bytes{host=\"xero\",mountpoint=\"/\"}, \"device\", \"$1\", \"device\", \"/dev/(sd[a-z])[0-9]+\")))[$__interval:5s])",
+          "legendFormat": "Kingston max"
         },
         {
           "datasource": {
@@ -751,8 +751,8 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "quantile_over_time(0.95, (((100 * irate(node_disk_io_time_seconds_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) unless on (host, device) node_disk_info{rotational=\"1\"}))[$__interval:5s])",
-          "legendFormat": "{{host}} {{device}} p95"
+          "expr": "quantile_over_time(0.95, ((((100 * irate(node_disk_io_time_seconds_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host) node_uname_info{host=\"xero\"}) unless on (host, device) node_disk_info{rotational=\"1\"} unless on (host, device) label_replace(node_filesystem_size_bytes{host=\"xero\",mountpoint=\"/\"}, \"device\", \"$1\", \"device\", \"/dev/(sd[a-z])[0-9]+\")))[$__interval:5s])",
+          "legendFormat": "Kingston p95"
         },
         {
           "datasource": {
@@ -760,6 +760,24 @@
             "uid": "prometheus"
           },
           "refId": "C",
+          "expr": "max_over_time((((100 * irate(node_disk_io_time_seconds_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host, device) label_replace(node_filesystem_size_bytes{host=\"xero\",mountpoint=\"/\"}, \"device\", \"$1\", \"device\", \"/dev/(sd[a-z])[0-9]+\")))[$__interval:5s])",
+          "legendFormat": "BIWIN boot max"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "D",
+          "expr": "quantile_over_time(0.95, (((100 * irate(node_disk_io_time_seconds_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host, device) label_replace(node_filesystem_size_bytes{host=\"xero\",mountpoint=\"/\"}, \"device\", \"$1\", \"device\", \"/dev/(sd[a-z])[0-9]+\")))[$__interval:5s])",
+          "legendFormat": "BIWIN boot p95"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "E",
           "expr": "max_over_time((((100 * irate(node_disk_io_time_seconds_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host, device) node_disk_info{rotational=\"1\"}))[$__interval:5s])",
           "legendFormat": "Backup HDD max"
         },
@@ -768,9 +786,27 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "refId": "D",
+          "refId": "F",
           "expr": "quantile_over_time(0.95, (((100 * irate(node_disk_io_time_seconds_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host, device) node_disk_info{rotational=\"1\"}))[$__interval:5s])",
           "legendFormat": "Backup HDD p95"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "G",
+          "expr": "max_over_time((((100 * irate(node_disk_io_time_seconds_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host) node_uname_info{host=\"wol-pi\"}))[$__interval:5s])",
+          "legendFormat": "wol-pi SD card max"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "H",
+          "expr": "quantile_over_time(0.95, (((100 * irate(node_disk_io_time_seconds_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host) node_uname_info{host=\"wol-pi\"}))[$__interval:5s])",
+          "legendFormat": "wol-pi SD card p95"
         }
       ]
     },
@@ -849,8 +885,8 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max_over_time((((irate(node_disk_read_bytes_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) unless on (host, device) node_disk_info{rotational=\"1\"}))[$__interval:5s])",
-          "legendFormat": "{{host}} {{device}} read"
+          "expr": "max_over_time(((((irate(node_disk_read_bytes_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host) node_uname_info{host=\"xero\"}) unless on (host, device) node_disk_info{rotational=\"1\"} unless on (host, device) label_replace(node_filesystem_size_bytes{host=\"xero\",mountpoint=\"/\"}, \"device\", \"$1\", \"device\", \"/dev/(sd[a-z])[0-9]+\")))[$__interval:5s])",
+          "legendFormat": "Kingston read"
         },
         {
           "datasource": {
@@ -858,8 +894,8 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "max_over_time((((irate(node_disk_written_bytes_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) unless on (host, device) node_disk_info{rotational=\"1\"}))[$__interval:5s])",
-          "legendFormat": "{{host}} {{device}} write"
+          "expr": "max_over_time(((((irate(node_disk_written_bytes_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host) node_uname_info{host=\"xero\"}) unless on (host, device) node_disk_info{rotational=\"1\"} unless on (host, device) label_replace(node_filesystem_size_bytes{host=\"xero\",mountpoint=\"/\"}, \"device\", \"$1\", \"device\", \"/dev/(sd[a-z])[0-9]+\")))[$__interval:5s])",
+          "legendFormat": "Kingston write"
         },
         {
           "datasource": {
@@ -867,6 +903,24 @@
             "uid": "prometheus"
           },
           "refId": "C",
+          "expr": "max_over_time((((irate(node_disk_read_bytes_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host, device) label_replace(node_filesystem_size_bytes{host=\"xero\",mountpoint=\"/\"}, \"device\", \"$1\", \"device\", \"/dev/(sd[a-z])[0-9]+\")))[$__interval:5s])",
+          "legendFormat": "BIWIN boot read"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "D",
+          "expr": "max_over_time((((irate(node_disk_written_bytes_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host, device) label_replace(node_filesystem_size_bytes{host=\"xero\",mountpoint=\"/\"}, \"device\", \"$1\", \"device\", \"/dev/(sd[a-z])[0-9]+\")))[$__interval:5s])",
+          "legendFormat": "BIWIN boot write"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "E",
           "expr": "max_over_time((((irate(node_disk_read_bytes_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host, device) node_disk_info{rotational=\"1\"}))[$__interval:5s])",
           "legendFormat": "Backup HDD read"
         },
@@ -875,9 +929,27 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "refId": "D",
+          "refId": "F",
           "expr": "max_over_time((((irate(node_disk_written_bytes_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host, device) node_disk_info{rotational=\"1\"}))[$__interval:5s])",
           "legendFormat": "Backup HDD write"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "G",
+          "expr": "max_over_time((((irate(node_disk_read_bytes_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host) node_uname_info{host=\"wol-pi\"}))[$__interval:5s])",
+          "legendFormat": "wol-pi SD card read"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "H",
+          "expr": "max_over_time((((irate(node_disk_written_bytes_total{device=~\"sd[a-z]|nvme.*|mmcblk[0-9]\"}[30s])) and on (host) node_uname_info{host=\"wol-pi\"}))[$__interval:5s])",
+          "legendFormat": "wol-pi SD card write"
         }
       ]
     },

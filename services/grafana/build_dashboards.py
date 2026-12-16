@@ -116,10 +116,17 @@ mem_used = '100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_byt
 psi = lambda kind, which: '100 * ' + counter_rate(f'node_pressure_{kind}_{which}_seconds_total')
 net_dev = 'device=~"enp.*|eth.*|wl.*|tailscale0"'
 disk_dev = 'device=~"sd[a-z]|nvme.*|mmcblk[0-9]"'
-# The backup HDD is picked by being the only spinning disk, not by letter: USB letters can change.
+# Disks are named by role, not by letter, which can change on a reboot: the HDD is the
+# only spinning disk, BIWIN the one holding xero's /, Kingston the remaining one.
 SPINNING = 'on (host, device) node_disk_info{rotational="1"}'
-ssds = lambda expr: f'(({expr}) unless {SPINNING})'
-hdd = lambda expr: f'(({expr}) and {SPINNING})'
+BOOT = ('on (host, device) label_replace(node_filesystem_size_bytes{host="xero",mountpoint="/"}, '
+        '"device", "$1", "device", "/dev/(sd[a-z])[0-9]+")')
+DISKS = [
+    ("Kingston", lambda e: f'((({e}) and on (host) node_uname_info{{host="xero"}}) unless {SPINNING} unless {BOOT})'),
+    ("BIWIN boot", lambda e: f'(({e}) and {BOOT})'),
+    ("Backup HDD", lambda e: f'(({e}) and {SPINNING})'),
+    ("wol-pi SD card", lambda e: f'(({e}) and on (host) node_uname_info{{host="wol-pi"}})'),
+]
 # drivetemp's hwmon chips are named by SATA port: ata1 = sda, ata2 = sdb.
 ssd_temp = lambda port: f'node_hwmon_temp_celsius{{host="xero",chip="target{port}:0:0_{port}:0:0:0"}}'
 
@@ -154,15 +161,11 @@ y += 8
 disk_busy = '100 * ' + counter_rate(f'node_disk_io_time_seconds_total{{{disk_dev}}}')
 disk_read = counter_rate(f'node_disk_read_bytes_total{{{disk_dev}}}')
 disk_write = counter_rate(f'node_disk_written_bytes_total{{{disk_dev}}}')
-hosts.append(panel("Disk busy", [*max_p95(ssds(disk_busy), "{{host}} {{device}}"),
-                                 *max_p95(hdd(disk_busy), "Backup HDD")], "percent", 0, y, max_=100,
-                   desc="xero: sda = datapool (ZFS), sdb = boot SSD, Backup HDD = the USB disk, idle except "
-                        "during a backup or scrub. Pi: mmcblk0."))
+hosts.append(panel("Disk busy", [t for name, only in DISKS for t in max_p95(only(disk_busy), name)], "percent", 0, y, max_=100,
+                   desc="Kingston = datapool (ZFS). The Backup HDD is idle except during a backup or scrub."))
 hosts.append(panel("Disk throughput (max)", [
-    (peak(ssds(disk_read))[0], "{{host}} {{device}} read"),
-    (peak(ssds(disk_write))[0], "{{host}} {{device}} write"),
-    (peak(hdd(disk_read))[0], "Backup HDD read"),
-    (peak(hdd(disk_write))[0], "Backup HDD write"),
+    (peak(only(expr))[0], f"{name} {way}")
+    for name, only in DISKS for expr, way in [(disk_read, "read"), (disk_write, "write")]
 ], "Bps", 12, y))
 y += 8
 hosts.append(panel("Network (max)", [
