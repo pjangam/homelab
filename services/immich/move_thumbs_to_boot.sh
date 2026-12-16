@@ -7,6 +7,16 @@
 #   sudo services/immich/move_thumbs_to_boot.sh finish    # after a spot-check: destroy the old dataset
 #   sudo services/immich/move_thumbs_to_boot.sh rollback  # undo run (before finish)
 #
+# And the other way, once `finish` has run (user, 2026-12-16: boot disk at 87%,
+# datapool has room since the originals went to copies=1):
+#
+#   sudo services/immich/move_thumbs_to_boot.sh back      # copy to datapool, switch
+#   sudo services/immich/move_thumbs_to_boot.sh clean     # after a spot-check: delete the boot copy
+#
+# `back` makes a copies=1 child dataset, so the HDD backup's snapshots of
+# immich-upload do not pick thumbnails up. It copies at BWLIMIT with Immich
+# running (SSD heat), then stops it only for the last differences.
+#
 # Needs split_regenerable.sh `finish` first: it expects thumbs.old to be gone.
 #
 # `run` stops immich-server only, copies datapool/immich-upload/thumbs to
@@ -37,10 +47,12 @@ DOCKER=${DOCKER:-docker}
 CONTAINER=${CONTAINER:-immich_server}
 MIN_FREE_GB=${MIN_FREE_GB:-20}
 WAIT_S=${WAIT_S:-60}
+BWLIMIT=${BWLIMIT:-40m}
 
 SRC=$POOL_DIR/thumbs
 KEY=IMMICH_THUMBS_LOCATION
 MARKER=.on-boot-disk
+POOL_MARKER=.on-datapool
 IN_CONTAINER=/usr/src/app/upload/thumbs
 
 log() { echo "$(date '+%F %T') $*"; }
@@ -48,19 +60,19 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 need_root() { [ "$(id -u)" = 0 ] || [ -n "${DRY_TEST:-}" ] || die "run with sudo (Immich's files are root's)"; }
 moved() { grep -q "^$KEY=" "$ENV_FILE"; }
 has_ds() { $ZFS list -H -o name "$DATASET" >/dev/null 2>&1; }
-files() { find "$1" -type f ! -name "$MARKER" | wc -l; }
+files() { find "$1" -type f ! -name "$MARKER" ! -name "$POOL_MARKER" | wc -l; }
 # File bytes only: du also counts directories, which differ between ZFS and ext4.
-bytes() { find "$1" -type f ! -name "$MARKER" -printf '%s\n' | awk '{ s += $1 } END { printf "%d\n", s }'; }
+bytes() { find "$1" -type f ! -name "$MARKER" ! -name "$POOL_MARKER" -printf '%s\n' | awk '{ s += $1 } END { printf "%d\n", s }'; }
 gib() { awk -v b="$1" 'BEGIN { printf "%.1fG", b / 2^30 }'; }
 free_gb() { df -BG --output=avail "$(dirname "$DEST")" | tail -1 | tr -dc 0-9; }
 stop_immich() { log "stopping immich-server"; $COMPOSE stop immich-server; }
 start_immich() { log "starting immich-server"; $COMPOSE up -d --no-deps immich-server; }
 
 # Is the marker file visible inside the running container?
-in_container() {
-  local i
+in_container() { # [marker]
+  local i marker=${1:-$MARKER}
   for ((i = 0; i < WAIT_S; i += 2)); do
-    $DOCKER exec "$CONTAINER" test -f "$IN_CONTAINER/$MARKER" 2>/dev/null && return 0
+    $DOCKER exec "$CONTAINER" test -f "$IN_CONTAINER/$marker" 2>/dev/null && return 0
     sleep 2
   done
   return 1
@@ -104,7 +116,7 @@ cmd_run() {
   chown --reference="$SRC" "$DEST"
   chmod --reference="$SRC" "$DEST"
   log "copying to $DEST"
-  ionice -c3 nice rsync -aHAX --delete "$SRC/" "$DEST/" || { start_immich; die "rsync failed; Immich is back on datapool"; }
+  ionice -c3 nice rsync -aHAX --delete --exclude="/$POOL_MARKER" "$SRC/" "$DEST/" || { start_immich; die "rsync failed; Immich is back on datapool"; }
 
   local fs fd bs bd
   fs=$(files "$SRC"); fd=$(files "$DEST"); bs=$(bytes "$SRC"); bd=$(bytes "$DEST")
@@ -158,10 +170,64 @@ cmd_rollback() {
   log "Immich is back on $DATASET"
 }
 
+cmd_back() {
+  need_root
+  moved || die "not on the boot disk: .env has no $KEY"
+  [ -f "$DEST/$MARKER" ] || die "$DEST has no $MARKER: is it really the live folder?"
+  if ! has_ds; then
+    [ -z "$(ls -A "$SRC" 2>/dev/null)" ] || die "$SRC is not empty and not a dataset: look at it first"
+    log "creating $DATASET"
+    $ZFS create -o copies=1 "$DATASET"
+  fi
+  [ -n "${DRY_TEST:-}" ] || mountpoint -q "$SRC" || die "$DATASET is not mounted at $SRC"
+  chown --reference="$DEST" "$SRC"
+  chmod --reference="$DEST" "$SRC"
+
+  log "copying $(gib "$(bytes "$DEST")") to $SRC at $BWLIMIT/s; Immich keeps running"
+  # Files can vanish under a live copy; the second pass is the one that counts.
+  ionice -c3 nice rsync -aHAX --delete --bwlimit="$BWLIMIT" --exclude="/$MARKER" "$DEST/" "$SRC/" \
+    || log "first pass had errors, the second one settles it"
+  stop_immich
+  ionice -c3 nice rsync -aHAX --delete --bwlimit="$BWLIMIT" --exclude="/$MARKER" "$DEST/" "$SRC/" \
+    || { start_immich; die "rsync failed; Immich is still on the boot disk"; }
+  local fs fd bs bd
+  fs=$(files "$DEST"); fd=$(files "$SRC"); bs=$(bytes "$DEST"); bd=$(bytes "$SRC")
+  if [ "$fs" != "$fd" ] || [ "$bs" != "$bd" ]; then
+    start_immich
+    die "copy differs ($fs files / $bs bytes vs $fd / $bd); Immich is still on the boot disk"
+  fi
+  log "copied, counts match: $fd files, $(gib "$bd")"
+
+  touch "$SRC/$POOL_MARKER"
+  drop_env_line
+  start_immich
+  if in_container "$POOL_MARKER"; then
+    echo
+    echo "Done. Spot-check in the web UI: thumbnails load, a new upload gets one. Then:"
+    echo "  sudo $0 clean     # deletes $DEST"
+  else
+    echo "$KEY=$DEST" >> "$ENV_FILE"
+    start_immich
+    die "the container did not see $SRC; switched back to the boot disk"
+  fi
+}
+
+cmd_clean() {
+  need_root
+  moved && die "Immich still uses $DEST: run back first"
+  [ -d "$DEST" ] || { echo "$DEST is already gone"; return; }
+  has_ds || die "$DATASET not found: keeping $DEST"
+  in_container "$POOL_MARKER" || die "Immich does not see the datapool copy: keeping $DEST"
+  rm -rf -- "${DEST:?}"
+  log "deleted $DEST; boot disk has $(free_gb)G free"
+}
+
 case "${1:-}" in
   check) cmd_check ;;
   run) cmd_run ;;
   finish) cmd_finish ;;
   rollback) cmd_rollback ;;
-  *) sed -n '2,9p' "$0"; exit 1 ;;
+  back) cmd_back ;;
+  clean) cmd_clean ;;
+  *) sed -n '2,15p' "$0"; exit 1 ;;
 esac

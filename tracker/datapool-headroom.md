@@ -5,6 +5,7 @@
 **Effort:** ~2 weekends (HDD pool + syncoid, then the `copies=1` rewrite)
 
 #### Open items
+- [ ] **Pramod:** move thumbnails back to the SSD: `sudo services/immich/move_thumbs_to_boot.sh back`, spot-check Immich, then the same with `clean`
 - [ ] **Together:** work through [`projects/hdd-backup/next-steps.md`](../projects/hdd-backup/next-steps.md) in order (stages 1-4 done 2026-12-14; Bhakti's import left)
 - [ ] **Pramod, with the next batch of cleanup commands:** destroy `datapool/recovered-media` (851M; both videos are in Immich, SHA-1 checked 2026-10-26, and in Deep Archive): `sudo zfs destroy -nv datapool/recovered-media`, then without `-nv`
 - [ ] **Pramod:** check the HDD's serial on WD's warranty page
@@ -83,3 +84,4 @@ Measured with `zfs list -r -o name,used,logicalused,copies datapool`; her size f
 - 2026-12-14: `datapool` scrubbed clean after the cable disconnect (604G, 32 min, peak 72°C). `switch` run at 16:24: 32,055 files on both sides, 400 random ones byte-identical, user checked photos and videos in Immich. Old dataset kept as `immich-upload-old` until the new one is on the HDD and scrubbed, then `finish`.
 - 2026-12-14: HDD scrub clean at 16:47 (90.3G, 16 min, HDD peaked ~47°C), then `finish`: `immich-upload-old` and `@pre-v3.4.2` gone. **`datapool` 436G allocated, 452G free (49%)**, from 524G this morning (604G with both copies). Immich healthy, 32,055 files.
 - 2026-12-14: Bhakti's 32 zips moved to the HDD (`backup/takeout-bhakti`), every checksum verified by reading them back (SSD peaked 61°C, HDD 52°C), SSD copy deleted: 279G freed.
+- 2026-12-16: user: thumbnails go back to `datapool` to keep room on the boot disk (87% used, 15G free; thumbnails grew from 5.7G to 13G with Bhakti's photos, and the SSD has 450G free). `move_thumbs_to_boot.sh` gained `back` and `clean`, dry-tested, not run yet.

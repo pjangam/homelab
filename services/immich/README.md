@@ -307,26 +307,31 @@ If anything looks wrong before `finish`, `rollback` puts everything back as it w
 sudo services/immich/split_regenerable.sh rollback
 ```
 
-## Thumbnails on the boot disk
+## Moving thumbnails between the boot disk and datapool
 
-`move_thumbs_to_boot.sh` moved `thumbs/` to `/var/lib/immich-thumbs` on 2026-11-10, through a bind mount in `docker-compose.yml`.
+`move_thumbs_to_boot.sh` moves `thumbs/` either way, through a bind mount in `docker-compose.yml`.
 
-- **Switch:** `IMMICH_THUMBS_LOCATION` in `.env`. Without it the mount uses the datapool path.
-- **Needs first:** `split_regenerable.sh finish`.
+| Date | Move | Why |
+|---|---|---|
+| 2026-11-10 | datapool to `/var/lib/immich-thumbs` (5.7G) | the SSD was short of space |
+| 2026-12-16 | back to datapool (13G), script ready | boot disk at 87%, SSD has 450G free |
+
+- **Where they are now:** `grep IMMICH_THUMBS_LOCATION .env`. Line present: boot disk. No line: datapool.
 - **Dry test:** `services/immich/test_move_thumbs.sh`.
 
-Run steps:
+Back to datapool:
 
-1. `sudo services/immich/move_thumbs_to_boot.sh check`
-2. `sudo services/immich/move_thumbs_to_boot.sh run`
-3. Spot-check: thumbnails load in the timeline, a new upload gets one.
-4. `sudo services/immich/move_thumbs_to_boot.sh finish` destroys the old dataset. Before this, `rollback` undoes the move.
+1. `sudo services/immich/move_thumbs_to_boot.sh back` (about 10 minutes; Immich stops only briefly at the end)
+2. Spot-check: thumbnails load in the timeline, a new upload gets one.
+3. `sudo services/immich/move_thumbs_to_boot.sh clean` deletes the boot disk copy.
+
+To the boot disk: `check`, `run`, spot-check, then `finish` (before it, `rollback` undoes the move).
 
 Traps:
 
-- **Boot disk space:** thumbnails take ~3G per 10,000 photos, and the boot disk has ~43G free. Check before a large import.
-- **After `finish`:** do not re-run `split_regenerable.sh`, which would recreate a `thumbs` dataset nothing uses.
-- **`.env` line lost:** Immich would mount an empty folder on datapool and fail its storage check. Put the line back.
+- **Own dataset on datapool:** `back` creates `datapool/immich-upload/thumbs`. In a plain folder, thumbnails would go into the HDD backup's snapshots of `immich-upload`.
+- **Space:** thumbnails take ~3G per 10,000 photos. `run` refuses if the boot disk would drop under 20G free.
+- **`.env` line lost while on the boot disk:** Immich would mount an empty folder on datapool and fail its storage check. Put the line back.
 
 ## Hardware requirements
 

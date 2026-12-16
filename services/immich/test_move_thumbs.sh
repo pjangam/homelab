@@ -23,6 +23,7 @@ reset() {
 #!/usr/bin/env bash
 case \$1 in
   list) [ -e "$root/dataset-exists" ] ;;
+  create) touch "$root/dataset-exists"; mkdir -p "$root/pool/thumbs" ;;
   destroy) [ ! -e "$root/immich-running" ] || { echo busy >&2; exit 1; }; rm "$root/dataset-exists" ;;
 esac
 EOF
@@ -35,7 +36,9 @@ esac
 EOF
   cat > "$root/bin/docker" <<EOF
 #!/usr/bin/env bash
-[ -e "$root/immich-running" ] && [ "\$(cat "$root/mounted" 2>/dev/null)" = boot ] && [ -f "$root/boot/thumbs/.on-boot-disk" ]
+[ -e "$root/immich-running" ] && [ ! -e "$root/blind" ] || exit 1
+[ "\$(cat "$root/mounted" 2>/dev/null)" = boot ] && dir=$root/boot/thumbs || dir=$root/pool/thumbs
+[ -f "\$dir/\${!###*/}" ]
 EOF
   chmod +x "$root"/bin/*
 }
@@ -75,5 +78,24 @@ ok "rollback keeps new thumbnails" "[ -e $root/pool/thumbs/user/ab/new.webp ]"
 ok "rollback leaves no marker in the dataset" "[ ! -e $root/pool/thumbs/.on-boot-disk ]"
 ok ".env restored, other lines kept" "! grep -q IMMICH_THUMBS $root/env && grep -q SECRET=keepme $root/env"
 ok "boot copy removed, Immich on datapool" "[ ! -e $root/boot/thumbs ] && [ \$(cat $root/mounted) = pool ]"
+
+# back and clean: start from a finished move, as on xero
+moved_state() { reset; run run; run finish; rm -rf "$root/pool/thumbs"; mkdir "$root/pool/thumbs"; echo new > "$root/boot/thumbs/user/ab/new.webp"; }
+
+moved_state; run clean
+ok "clean refused while Immich uses the boot disk" "[ $? != 0 ] && [ -e $root/boot/thumbs/user/ab/a.webp ]"
+echo stray > "$root/pool/thumbs/stray"; run back
+ok "back refuses a non-empty plain folder" "[ $? != 0 ] && [ -e $root/pool/thumbs/stray ] && grep -q IMMICH_THUMBS $root/env"
+
+moved_state; run back; rc=$?
+ok "back succeeds" "[ $rc = 0 ]"
+ok "back copies everything, not the boot marker" "diff -r -x .on-boot-disk -x .on-datapool $root/boot/thumbs $root/pool/thumbs && [ ! -e $root/pool/thumbs/.on-boot-disk ]"
+ok "back: .env line gone, others kept" "! grep -q IMMICH_THUMBS $root/env && grep -q SECRET=keepme $root/env"
+ok "back: Immich on datapool, boot copy kept" "[ \$(cat $root/mounted) = pool ] && [ -e $root/boot/thumbs ]"
+run clean; rc=$?
+ok "clean deletes only the boot copy" "[ $rc = 0 ] && [ ! -e $root/boot/thumbs ] && [ -e $root/pool/thumbs/user/ab/new.webp ]"
+
+moved_state; touch "$root/blind"; run back; rc=$?
+ok "back switches back if the container sees nothing" "[ $rc != 0 ] && grep -q IMMICH_THUMBS $root/env && [ \$(cat $root/mounted) = boot ] && [ -e $root/immich-running ]"
 
 [ "$fails" = 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
