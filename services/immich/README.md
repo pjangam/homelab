@@ -89,6 +89,9 @@ the only limit. Lessons:
   More jobs do not help once the container's CPU cap is reached. Quit the Mac's
   browsers first: faces went from 155 to 279/min when Vivaldi was closed.
 
+  At that setting smart search did ~830/min and OCR ~60/min (so ~6 h for 22.8k).
+  `remote_ml.sh off` does not reset OCR's concurrency: put it back to 2 by hand.
+
   | Mac CPU cap | Parallel jobs | Faces/min |
   |---|---|---|
   | 6 | 6 | 212-245 |

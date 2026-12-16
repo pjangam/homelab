@@ -6,8 +6,8 @@
 
 #### Open items
 - [ ] **Pramod:** delete the Mac copies of `-2-001`/`-2-002` (both tested ok on xero 2026-11-14)
-- [ ] **Claude, when the Mac has done the ML** (running since 2026-12-15 21:33: faces, smart search, OCR; OCR left running overnight): `remote_ml.sh off`, then resume video conversion, facial recognition and duplicates on xero
-- [ ] **Pramod, after that:** `services/immich/remote_ml_mac.sh stop` on the Mac
+- [ ] **Claude:** see the last Immich jobs through on xero: face grouping, duplicates, then ~900 video conversions
+- [ ] **Pramod:** `services/immich/remote_ml_mac.sh stop` on the Mac (its work is done)
 - [ ] **Claude, on 2027-01-01/02:** confirm her photos reached the S3 archive (monthly, 1st, 04:00)
 - [ ] **Pramod:** only after both, delete her Google Photos copy / decide on Google One; then delete the zips on the HDD and `IMMICH_API_KEY_BHAKTI` (Immich and `.env`)
 
@@ -28,3 +28,4 @@
 - 2026-12-15: import finished 14:07: 22,828 created, 403 already there, 0 failed, all 11 albums. `verify_takeout.py` against her library: 22,839 of 22,896 unique files present; the 57 missing are all in Google's bin (left out on purpose), 0 damaged. CPU cap lifted.
 - 2026-12-15: zips closed 15:00; hourly HDD backups running again.
 - 2026-12-15: her photos are on the backup HDD: the 15:40 backup sent `immich-upload` (incl. hers) and `immich-db`, done 16:30, no SATA errors.
+- 2026-12-16: ML done on the Mac at 06:17: faces (429/min at best), smart search (~830/min), OCR (~60/min), nothing left over. Immich back on xero's own ML.
