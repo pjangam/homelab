@@ -6,7 +6,6 @@
 
 #### Open items
 - [ ] **Together:** work through [`projects/hdd-backup/next-steps.md`](../projects/hdd-backup/next-steps.md) (stages 1-5 done; stage 6 waits for the S3 copy on 2027-01-01, then clean up)
-- [ ] **Pramod, with the next batch of cleanup commands:** destroy `datapool/recovered-media` (851M; both videos are in Immich, SHA-1 checked 2026-10-26, and in Deep Archive): `sudo zfs destroy -nv datapool/recovered-media`, then without `-nv`
 - [ ] **Pramod:** check the HDD's serial on WD's warranty page
 - [ ] **Together, after the first backup:** practice restore on another machine, and print the recovery steps (without the passphrase) to keep with the disk
 - [ ] **Together:** check the UPS margin against the watchdog's 10 min with the HDD attached, and watch SMART `Power-Off_Retract_Count`
@@ -85,3 +84,4 @@ Measured with `zfs list -r -o name,used,logicalused,copies datapool`; her size f
 - 2026-12-16: user: thumbnails go back to `datapool` to keep room on the boot disk (87% used, 15G free; thumbnails grew from 5.7G to 13G with Bhakti's photos, and the SSD has 450G free). `move_thumbs_to_boot.sh` gained `back` and `clean`, dry-tested, not run yet.
 - 2026-12-16: thumbnails are back on `datapool` (`back`, spot-check, `clean`): 81,414 files, 12.8G in their own `copies=1` dataset. Boot disk 76%, 28G free (was 87%, 15G); `datapool` 438G free.
 - 2026-12-16: re-measured after Bhakti's import: 438G free on `datapool`, Immich uses 401G (thumbnails 12.8G, transcodes 59.3G).
+- 2026-12-16: `datapool/recovered-media` destroyed (851M); both videos checked byte-identical in Immich first (SHA-1).
