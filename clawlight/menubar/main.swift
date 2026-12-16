@@ -72,7 +72,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKNavigatio
     var generation = 0           // bumped to disown a poll that began before sleep or a network change
     var lastLogged = ""
     var lastPath = ""
-    var dotShown: Bool?          // last logged: does macOS have room for the dot?
+    var dotPlace = ""            // last logged
     /// Where the card hangs from when it was not the dot that opened it.
     let anchor = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1, height: 1),
                           styleMask: .borderless, backing: .buffered, defer: false)
@@ -176,14 +176,21 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKNavigatio
         logDot()
     }
 
-    /// macOS drops menu bar items it has no room for (a notch, Hidden Bar), without
-    /// telling the app. An item it did not place has no height.
+    /// Where the dot is, when that changes. Nothing tells an app that its item is
+    /// hidden: macOS leaves one it has no room for without a height, and Hidden Bar
+    /// pushes its hidden part off the screen.
     func logDot() {
         guard let window = item.button?.window else { return }
-        let shown = window.frame.height > 0 && window.occlusionState.contains(.visible)
-        if shown == dotShown { return }
-        dotShown = shown
-        log("dot \(shown ? "visible" : "hidden by macOS"), frame \(window.frame)")
+        let frame = window.frame
+        var place = "hidden: no room in the menu bar"
+        if frame.height > 0 {
+            let screen = NSScreen.screens.first { $0.frame.contains(NSPoint(x: frame.midX, y: frame.midY)) }
+            place = screen.map { "\(Int($0.frame.maxX - frame.maxX)) points from the right edge" }
+                ?? "hidden: pushed off the screen"
+        }
+        if place == dotPlace { return }
+        dotPlace = place
+        log("dot \(place)")
     }
 
     // MARK: without the dot

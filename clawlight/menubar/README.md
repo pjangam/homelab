@@ -38,7 +38,7 @@ at login, and quitting.
 
 macOS hides menu bar icons it has no room for (beside the notch, behind a front app
 with many menus, in Hidden Bar's hidden part), and an app can neither prevent it nor
-choose its place. The app keeps running; the log says `dot hidden by macOS`.
+choose its place. The app keeps running; the log says `dot hidden` and why.
 
 - **⌃⌥⌘L** opens and closes the card, dot or not. So does opening Clawlight again.
 - **To keep the dot in view,** ⌘-drag it to the far right, past Hidden Bar's `|`.
