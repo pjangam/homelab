@@ -58,6 +58,15 @@ sudo zfs load-key -L prompt backup
 zfs list -r backup                                 # then mount the dataset you need
 ```
 
+## Park rarely opened files on it
+
+```bash
+sudo projects/hdd-backup/move_to_hdd.sh <file>...  # copy, read back, then delete the original
+```
+
+- They land in `backup/archive` (`/mnt/hdd-archive`, mounted only while in use).
+- **They are then only on the HDD**: nothing backs it up.
+
 ## Metrics and alerts
 
 Read every 30 s while the job runs (the disk sleeps otherwise), into `services/node-exporter/textfile/hdd_*.prom`. Panels: Grafana **Hosts**; temperature also on **Jobs**.

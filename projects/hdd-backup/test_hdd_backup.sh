@@ -82,6 +82,17 @@ rm "$T/hot" "$T/stopped" "$T/state/alerted-scrub"
 printf 'x\nx\n' >"$T/slow"; run scrub; ok "a disk that needs three tries still works" "[ $? = 0 ]"
 run crashed hdd-backup-scrub; ok "a crash alerts" '[ -e "$T/state/alerted-scrub" ]'
 
+# move_to_hdd.sh, with a plain folder as the mounted HDD
+printf '#!/bin/sh\n:\n' >"$T/bin/mountpoint"; chmod +x "$T/bin/mountpoint"
+mkdir "$T/hdd"; export ARCHIVE_TO=$T/hdd
+move() { (source "$HERE/move_to_hdd.sh"; move_files "$@") >"$T/out" 2>&1; }
+echo data >"$T/a b.zip"; move "$T/a b.zip"
+ok "move_to_hdd moves a file" "[ $? = 0 ] && [ ! -e '$T/a b.zip' ] && [ \"\$(cat '$T/hdd/a b.zip')\" = data ] && [ ! -e '$T/imported' ]"
+echo other >"$T/a b.zip"; move "$T/a b.zip"
+ok "never overwrites, keeps the original" "[ $? != 0 ] && [ -e '$T/a b.zip' ] && [ \"\$(cat '$T/hdd/a b.zip')\" = data ] && [ ! -e '$T/imported' ]"
+printf '#!/bin/sh\nhead -c 2\n' >"$T/bin/pv"; echo data >"$T/c.zip"; move "$T/c.zip"
+ok "a short copy keeps the original" "[ $? != 0 ] && [ -e '$T/c.zip' ]"
+
 source "$HERE/hdd_backup.sh"
 now=$(date -d '2027-06-15 12:00' +%s)
 for ((h = 24 * 800; h >= 0; h -= 6)); do printf 's%s\t%s\n' "$h" $((now - h * 3600)); done >"$T/all"
