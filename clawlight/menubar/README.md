@@ -34,6 +34,15 @@ clawlight/menubar/build.sh --uninstall  # app, login item, settings and log
 Right-click for the full page, reloading the card, the session percentage next to the dot, opening
 at login, and quitting.
 
+## When the dot is not there
+
+macOS hides menu bar icons it has no room for (beside the notch, behind a front app
+with many menus, in Hidden Bar's hidden part), and an app can neither prevent it nor
+choose its place. The app keeps running; the log says `dot hidden by macOS`.
+
+- **⌃⌥⌘L** opens and closes the card, dot or not. So does opening Clawlight again.
+- **To keep the dot in view,** ⌘-drag it to the far right, past Hidden Bar's `|`.
+
 ## Worth knowing
 
 - **The app polls the dot itself** (every 3 s). The card is a web view, and macOS

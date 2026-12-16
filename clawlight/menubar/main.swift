@@ -5,6 +5,7 @@
 // view in a closed popover gets throttled and the dot would keep an old colour.
 // Anything not known to be current is a hollow grey ring, never the last colour.
 import AppKit
+import Carbon.HIToolbox
 import Network
 import ServiceManagement
 import WebKit
@@ -71,6 +72,10 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKNavigatio
     var generation = 0           // bumped to disown a poll that began before sleep or a network change
     var lastLogged = ""
     var lastPath = ""
+    var dotShown: Bool?          // last logged: does macOS have room for the dot?
+    /// Where the card hangs from when it was not the dot that opened it.
+    let anchor = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1, height: 1),
+                          styleMask: .borderless, backing: .buffered, defer: false)
 
     let colours: [String: NSColor] = [  // same as COLORS in web/index.html
         "waiting": NSColor(srgbRed: 0.937, green: 0.267, blue: 0.267, alpha: 1),
@@ -92,6 +97,12 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKNavigatio
         popover.contentViewController = controller
         popover.behavior = .transient  // closes when you click elsewhere, or jump to a terminal
         popover.delegate = self
+
+        anchor.backgroundColor = .clear
+        anchor.level = .statusBar
+        anchor.ignoresMouseEvents = true
+        anchor.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        registerShortcut()
 
         render()
         let timer = Timer(timeInterval: 3, repeats: true) { [weak self] _ in self?.poll() }
@@ -162,7 +173,60 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKNavigatio
             log("\(state) via \(base)")
         }
         showCard()  // also while closed, so the first click opens a loaded card
+        logDot()
     }
+
+    /// macOS drops menu bar items it has no room for (a notch, Hidden Bar), without
+    /// telling the app. An item it did not place has no height.
+    func logDot() {
+        guard let window = item.button?.window else { return }
+        let shown = window.frame.height > 0 && window.occlusionState.contains(.visible)
+        if shown == dotShown { return }
+        dotShown = shown
+        log("dot \(shown ? "visible" : "hidden by macOS"), frame \(window.frame)")
+    }
+
+    // MARK: without the dot
+
+    /// ⌃⌥⌘L. Carbon is still the only global shortcut that needs no permission.
+    func registerShortcut() {
+        var pressed = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
+            DispatchQueue.main.async { delegate.toggleFromAnchor() }
+            return noErr
+        }, 1, &pressed, nil, nil)
+        var key: EventHotKeyRef?
+        let result = RegisterEventHotKey(UInt32(kVK_ANSI_L), UInt32(controlKey | optionKey | cmdKey),
+                                         EventHotKeyID(signature: 0x434C_4157, id: 1),
+                                         GetApplicationEventTarget(), 0, &key)
+        if result != noErr { log("shortcut not available: \(result)") }
+    }
+
+    /// Opening the app while it runs (Spotlight, Finder).
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if !popover.isShown { toggleFromAnchor() }
+        return false
+    }
+
+    func toggleFromAnchor() {
+        if popover.isShown { return popover.performClose(nil) }
+        let mouse = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main,
+              let view = anchor.contentView else { return }
+        anchor.setFrameOrigin(NSPoint(x: screen.visibleFrame.maxX - 180, y: screen.visibleFrame.maxY - 1))
+        anchor.orderFrontRegardless()
+        openCard(from: view)
+        log("card opened without the dot")
+    }
+
+    func openCard(from view: NSView) {
+        showCard()
+        tellCard("fetchStatus()")  // it may have been asleep
+        NSApp.activate(ignoringOtherApps: true)
+        popover.show(relativeTo: view.bounds, of: view, preferredEdge: .minY)
+    }
+
+    func popoverDidClose(_ notification: Notification) { anchor.orderOut(nil) }
 
     // MARK: the icon
 
@@ -211,10 +275,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKNavigatio
         } else if popover.isShown {
             popover.performClose(nil)
         } else if let button = item.button {
-            showCard()
-            tellCard("fetchStatus()")  // it may have been asleep
-            NSApp.activate(ignoringOtherApps: true)
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            openCard(from: button)
         }
     }
 
