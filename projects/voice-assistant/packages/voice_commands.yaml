@@ -6,6 +6,20 @@
 # {wildcard} also needs a same-named list in custom_sentences/en/. "A C" is
 # there because Speech-to-Phrase spells initialisms out letter by letter.
 automation:
+  # Saying the wake word again (it seemed not to hear) must do nothing.
+  # Speech-to-Phrase picks the closest phrase it knows, and without this one
+  # that was a song: "hey jarvis" -> "play ayyayyo", "play hey you" (2026-12-16).
+  # Catches a clean repeat only; a cut-off one can still become a song (README).
+  - id: voice_wake_word_repeated
+    alias: "Voice: wake word said again, ignore"
+    triggers:
+      - trigger: conversation
+        command:
+          - "[hey] jarvis"
+          - "[hey] jarvis hey jarvis"
+    actions:
+      - set_conversation_response: ""
+
   - id: voice_ac_on_off
     alias: "Voice: AC on/off"
     triggers:

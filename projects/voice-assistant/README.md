@@ -77,8 +77,15 @@ Why Speech-to-Phrase:
 - **Threshold 0.8** (`--threshold` on `openwakeword`, default 0.5) since 2026-12-16; 0.6 from 2026-12-12, after false wakes started music in both rooms. One setting for both rooms (one detector).
   - **Why 0.8:** 27 saved wakes (2026-12-13 to 16) were scored with `score_wakes.sh` and transcribed. Only 3 clearly contain "Hey Jarvis", and those pass 0.8 at every frame alignment; at 0.85 one starts to slip. It should cut false wakes by about a third, not stop them.
   - **If it misses you:** step back to 0.7.
-  - **The score depends on where the 80ms frames start:** the same clip can peak at 0.4 or 0.95, which is why a higher threshold alone cannot separate them. False wakes usually pass at only some alignments, real ones at all, so re-checking a wake at 8 alignments in `wake_proxy.py` is the next idea (kept the 3 real ones and stopped 23 of the other 24 offline, at 0.7).
+  - **Re-checking at 8 alignments is too slow on xero** (6-12 s, 2026-12-16), so a live check on that is not usable. Run `score_wakes.sh` when nobody is using voice: it loads the CPU.
+  - **The score depends on where the 80ms frames start:** the same clip can peak at 0.4 or 0.95, which is why a higher threshold alone cannot separate them. False wakes usually pass at only some alignments, real ones at all, and needing all 8 alignments kept the 3 real ones and stopped 23 of the other 24 offline, at 0.7.
   - **Do not use `--trigger-level=2`:** the detector never resets its count, so two lookalike frames hours apart still add up to a wake.
+
+### Unrelated talk starts a song (open, 2026-12-16)
+
+- **Why:** Speech-to-Phrase knows only our commands and ~550 song titles and returns the closest one, so talk after a wake can come out as "play <title>". Seen: a cut-off "hey jarvis" -> "play ayyayyo", conversation -> "play hey you".
+- **Done:** "hey jarvis" is itself a phrase that does nothing (`voice_wake_word_repeated`). Catches a clean repeat only.
+- **Idea:** before a "play ..." runs, have `stt_fallback.py` confirm it with its second recogniser (IndicConformer). Adds ~1-3 s to songs only.
 
 ### Debug recordings (on since 2026-12-12)
 
