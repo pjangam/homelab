@@ -63,6 +63,36 @@ A status post for a **fixed list of PRs** (e.g. one review set), posted as its o
 - A stacked PR shows its feature-branch base and how far that branch moved.
 - An entry that cannot be read (typo, no access) is listed as such, not skipped.
 
+## Ask a question in `#pr-watch`
+
+Type a question in the channel; `idea-bot` opens a thread and answers there. A reply in the thread builds on the last filter ("which of those need review?").
+
+| Step | Who |
+|---|---|
+| Receives the message (only yours), opens the thread | [`idea-bot`](../idea-bot/README.md), `IDEA_BOT_PR_CHANNEL_ID` in its env file |
+| Question -> filter | Claude **Haiku**, no tools, run in an empty folder: it sees the question and the previous filter, never PR data |
+| Filter -> answer | `pr_query.py` reads GitHub and builds the list; the reply starts with the filter it used |
+
+- **Can filter on:** org/repo, PR number, title, base branch, draft, conflicts, ready to merge, review state, checks, unresolved threads, commits behind, days since opened or last update; "or" between conditions works.
+- **Cannot, and says so:** other people's PRs, merged/closed PRs, judgement ("riskiest"), any action. Read-only.
+- **"Can't tell yet":** GitHub works out conflicts on demand. The script re-reads for up to 8 s, then lists what is still unknown separately.
+- **A failure is an error message, never "0 PRs".** An org or repo that matches nothing is named too.
+- **Commits behind** costs one GitHub call per PR, so it shows when asked for or when the list has 10 PRs or fewer.
+- **Questions sent while the bot is down** are not answered later; ask again.
+
+```bash
+projects/pr-watch/pr_query.py "HotelPlanner PRs with conflicts"   # same answer, in the terminal
+projects/pr-watch/pr_query.py --filter '{"behind_min": 21}'       # no Claude
+projects/pr-watch/test_pr_query.py                                # offline tests
+projects/pr-watch/test_pr_query.py --live                         # + 22 phrasings through Haiku; run after changing the prompt or model
+```
+
+| File | What |
+|---|---|
+| `pr_watch.py` | the timers' posts: changes, `--summary`, `--watch` |
+| `pr_query.py` | one question -> one answer; edits are live on the next question, no restart |
+| `test_pr_query.py` | tests for `pr_query.py` |
+
 ## Setup
 
 1. Discord: in the private server, create channel `#pr-watch` -> Edit channel -> Integrations -> Webhooks -> New webhook -> Copy URL.
@@ -92,6 +122,6 @@ rm ~/.local/state/pr-watch/state.json      # reset: next run is a silent baselin
 ## Traps
 
 - **GitHub's "UNKNOWN" mergeable and empty check rollups** appear while it recomputes; the script keeps the last known value, so only MERGEABLE -> CONFLICTING is reported. Without that, every recompute re-reported old conflicts (found in testing, 2026-11-30).
-- **A fine-grained token covers one resource owner.** PRs in repos outside it (e.g. personal `playground`) vanish from the search; use a second job/config if they matter.
+- **A fine-grained token covers one resource owner.** PRs in repos outside it (e.g. personal `playground`) vanish from the search; use a second job/config if they matter. `pr_query.py` uses the same token, so the same PRs would vanish from its answers.
 - **Work data on xero:** PR titles, reviewer names and comment snippets land in the state file, the job log and Discord (user's choice, 2026-11-30).
 - The webhook URL is a write-only secret for that one channel; if it leaks, delete the webhook in Discord and make a new one.

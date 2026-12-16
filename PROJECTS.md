@@ -27,7 +27,7 @@
 | [Kitchen exhaust fan on stove heat and smoke (IR thermometer + PM2.5, ESP32)](tracker/kitchen-exhaust-fan.md) | P3 | ₹2,000-4,500 | ~1 weekend (8-12h) + 2-3 evenings tuning thresholds |
 | [OpenClaw (self-hosted always-on AI agent) - fenced trial](tracker/openclaw.md) | P3 | ₹0 if the claude-cli route counts as the Claude plan; otherwise extra usage (kept off, so the trial stops instead) | ~1 evening (3-4h) for a read-only trial |
 | [Peer-to-peer sensitive document sync (Syncthing) - Dropbox replacement](tracker/syncthing-doc-sync.md) | P3 | ? | ? |
-| [PR watch (Discord post when my GitHub PRs change)](tracker/pr-watch.md) | P3 | ₹0 | ~1 evening (built 2026-11-30, running since 2026-12-01) |
+| [PR watch (Discord post when my GitHub PRs change)](tracker/pr-watch.md) | P3 | ₹0 | ~1-2 evenings (built 2026-11-30, running since 2026-12-01; questions added 2026-12-16) |
 | [Use xero's spare RAM](tracker/xero-spare-ram.md) | P3 | ? | ? |
 | [Vaultwarden on its own hostname (vault.<tailnet>)](tracker/vaultwarden-own-hostname.md) | P3 | ₹0 | ~1 evening left (re-point clients, retire the old name) |
 | [Voice assistant (HA Assist): Spotify, room replies, wake word](tracker/voice-assistant.md) | P3 | ₹40-120 (bedroom button) | ~1 evening |

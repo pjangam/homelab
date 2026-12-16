@@ -70,9 +70,12 @@ def gh_pr(repo, number):
 
 def base_lag(repo, base, head):
     """Commits on the base branch that the PR branch does not have yet; None if
-    GitHub cannot compare (head branch deleted, no access)."""
-    p = subprocess.run(["gh", "api", f"repos/{repo}/compare/{head}...{base}", "--jq", ".ahead_by"],
-                       capture_output=True, text=True)
+    GitHub cannot compare (head branch deleted, no access, too slow)."""
+    try:
+        p = subprocess.run(["gh", "api", f"repos/{repo}/compare/{head}...{base}", "--jq", ".ahead_by"],
+                           capture_output=True, text=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        return None
     return int(p.stdout) if p.returncode == 0 and p.stdout.strip().isdigit() else None
 
 

@@ -619,8 +619,8 @@ blurb = "Packets with a direction and no listener, or a listener that never answ
   host = "discord.com"
   port = 443
   connect = "Discord app -> homelab server -> #pr-watch"
-  desc = "Hourly post when one of your open GitHub PRs gets a review, comment, red checks, a conflict or is merged/closed; quiet hours post nothing. Outbound webhook only: xero opens no port."
-  who = "Read-only channel for you. Timer job-pr-watch (projects/pr-watch) posts through a webhook; GitHub is read with gh."
+  desc = "Hourly post when one of your open GitHub PRs gets a review, comment, red checks, a conflict or is merged/closed; quiet hours post nothing. Type a question (\"HotelPlanner PRs with conflicts\") and it is answered in a thread. Outbound only: xero opens no port."
+  who = "You. Timer job-pr-watch (projects/pr-watch) posts through a webhook; idea-bot answers questions with pr_query.py; GitHub is read with gh."
   note = "The webhook URL is a write-only secret in ~/.config/pr-watch/env; if it leaks, delete the webhook in Discord and make a new one."
 
   [[group.endpoint]]

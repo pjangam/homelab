@@ -11,14 +11,19 @@ idea-dump` in the homelab repo, and posts the agent's summary in the thread.
 A reply in that thread resumes the same Claude session, so the agent can be
 told "it's the bedroom" or "make it P2" and update the same tracker file.
 
+It also listens in #pr-watch (IDEA_BOT_PR_CHANNEL_ID): a question there about
+the user's GitHub PRs goes to projects/pr-watch/pr_query.py, a separate process
+with its own lock, and the answer lands in a thread. No idea-dump, no repo.
+
 Only messages from IDEA_BOT_USER_ID are acted on; everyone else is ignored.
-One Claude run at a time (tracker commits must not race).
+One idea run at a time (tracker commits must not race).
 
 Config (environment, from ~/.config/idea-bot/env - never in the repo):
   DISCORD_TOKEN        bot token from the Discord developer portal
   IDEA_BOT_USER_ID     your Discord user ID (numeric)
   IDEA_BOT_CHANNEL_ID  the #ideas channel ID (numeric)
 Optional:
+  IDEA_BOT_PR_CHANNEL_ID  the #pr-watch channel ID; unset = no PR questions
   IDEA_BOT_REPO        repo the agent works in (default ~/code/homelab)
   IDEA_BOT_CLAUDE      claude binary (default ~/.local/bin/claude)
   IDEA_BOT_TIMEOUT     seconds per run (default 1800)
@@ -56,6 +61,9 @@ CLAUDE = os.environ.get("IDEA_BOT_CLAUDE", str(HOME / ".local/bin/claude"))
 TIMEOUT = int(os.environ.get("IDEA_BOT_TIMEOUT", "1800"))
 STATE_DIR = HOME / ".local/state/idea-bot"
 THREADS_FILE = STATE_DIR / "threads.json"  # thread id -> claude session id
+PR_THREADS_FILE = STATE_DIR / "pr_threads.json"  # thread id -> last PR filter
+PR_QUERY = Path(__file__).resolve().parent.parent / "pr-watch/pr_query.py"
+PR_TIMEOUT = 150  # seconds; pr_query.py has shorter limits of its own inside
 OUTAGE_FILE = STATE_DIR / "outage.json"  # set when the watchdog restarts us
 STALE_SECONDS = int(os.environ.get("IDEA_BOT_STALE_MIN", "10")) * 60
 CATCH_UP_DAYS = 7  # how far back to look for unhandled messages
@@ -124,18 +132,19 @@ what changed, the commit hash if any, and anything still open.
 """
 
 
-def load_threads() -> dict[str, str]:
+def load_threads(path: Path | None = None) -> dict:
     try:
-        return json.loads(THREADS_FILE.read_text())
+        return json.loads((path or THREADS_FILE).read_text())
     except FileNotFoundError:
         return {}
 
 
-def save_threads(threads: dict[str, str]) -> None:
+def save_threads(threads: dict, path: Path | None = None) -> None:
+    path = path or THREADS_FILE
     STATE_DIR.mkdir(parents=True, exist_ok=True)
-    tmp = THREADS_FILE.with_suffix(".tmp")
+    tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(threads, indent=1))
-    tmp.replace(THREADS_FILE)
+    tmp.replace(path)
 
 
 def push(title: str, body: str, priority: int = 3) -> None:
@@ -206,6 +215,29 @@ async def run_claude(prompt: str, resume: str | None) -> tuple[str, str | None, 
     return reply, data.get("session_id") or resume, ok
 
 
+async def run_pr_query(question: str, previous: dict | None) -> dict:
+    """Ask pr_query.py. Returns {"ok", "messages", "filter"}; never raises for a
+    failed query, so the user always gets an answer or the reason."""
+    def failed(why: str) -> dict:
+        return {"ok": False, "messages": [f"❌ {why}"], "filter": None}
+    proc = await asyncio.create_subprocess_exec(
+        "/usr/bin/python3", str(PR_QUERY), "--json", env=claude_env(),
+        stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE)
+    request = json.dumps({"question": question, "previous": previous}).encode()
+    try:
+        out, err = await asyncio.wait_for(proc.communicate(request), PR_TIMEOUT)
+    except asyncio.TimeoutError:
+        proc.kill()
+        await proc.wait()
+        return failed("The PR query took too long. Try again.")
+    try:
+        return json.loads(out)
+    except json.JSONDecodeError:
+        log.error("pr_query exited %s: %s", proc.returncode, err.decode()[-1500:])
+        return failed("The PR query crashed; see `journalctl --user -u idea-bot`.")
+
+
 def chunks(text: str, size: int = 1900):
     while text:
         cut = text.rfind("\n", 0, size) if len(text) > size else len(text)
@@ -216,14 +248,18 @@ def chunks(text: str, size: int = 1900):
 
 
 class IdeaBot(discord.Client):
-    def __init__(self, user_id: int, channel_id: int):
+    def __init__(self, user_id: int, channel_id: int,
+                 pr_channel_id: int | None = None):
         intents = discord.Intents.default()
         intents.message_content = True  # also enable it in the developer portal
         super().__init__(intents=intents)
         self.user_id = user_id
         self.channel_id = channel_id
+        self.pr_channel_id = pr_channel_id
         self.threads = load_threads()
+        self.pr_filters = load_threads(PR_THREADS_FILE)
         self.lock = asyncio.Lock()
+        self.pr_lock = asyncio.Lock()  # apart from lock: an idea runs for minutes
         self.seen: set[int] = set()  # message ids taken in this process
         self.down_since: float | None = time.monotonic()  # not yet connected
         self.catching_up = False
@@ -322,6 +358,11 @@ class IdeaBot(discord.Client):
             return
         self.seen.add(msg.id)
         ch = msg.channel
+        # No catch-up for PR questions: a late answer about PRs is just noise.
+        if self.pr_channel_id and self.pr_channel_id in (
+                ch.id, getattr(ch, "parent_id", None)):
+            await self.handle_pr(msg)
+            return
         if isinstance(ch, discord.Thread) and ch.parent_id == self.channel_id:
             session = self.threads.get(str(ch.id))
             if not session:
@@ -335,6 +376,32 @@ class IdeaBot(discord.Client):
             # a caught-up message may already have its thread (crash mid-run)
             thread = msg.guild.get_thread(msg.id) or await msg.create_thread(name=name)
             await self.handle(msg, thread, NEW_IDEA_PROMPT, None)
+
+    async def handle_pr(self, msg):
+        """A question in #pr-watch, or a follow-up in one of its threads."""
+        text = msg.content.strip()
+        if not text:
+            return
+        quiet = discord.AllowedMentions.none()  # PR titles are other people's text
+        try:
+            thread = msg.channel
+            if not isinstance(thread, discord.Thread):
+                thread = await msg.create_thread(name=text.splitlines()[0][:90])
+            async with self.pr_lock, thread.typing():
+                res = await run_pr_query(text, self.pr_filters.get(str(thread.id)))
+            log.info("pr question ok=%s filter=%s", res["ok"], res["filter"])
+            if res["filter"] is not None:
+                self.pr_filters[str(thread.id)] = res["filter"]
+                save_threads(self.pr_filters, PR_THREADS_FILE)
+            for part in res["messages"]:
+                await thread.send(part, allowed_mentions=quiet)
+            await msg.add_reaction("✅" if res["ok"] else "❌")
+        except Exception:
+            log.exception("pr question failed")
+            try:
+                await msg.add_reaction("❌")
+            except discord.DiscordException:
+                pass
 
     async def handle(self, msg, thread, template, session):
         text = message_text(msg)
@@ -374,9 +441,10 @@ def main():
         token = os.environ["DISCORD_TOKEN"]
         user_id = int(os.environ["IDEA_BOT_USER_ID"])
         channel_id = int(os.environ["IDEA_BOT_CHANNEL_ID"])
+        pr_channel_id = int(os.environ.get("IDEA_BOT_PR_CHANNEL_ID") or 0) or None
     except (KeyError, ValueError) as e:
         sys.exit(f"missing or bad config {e}; see projects/idea-bot/README.md")
-    IdeaBot(user_id, channel_id).run(token, log_handler=None)
+    IdeaBot(user_id, channel_id, pr_channel_id).run(token, log_handler=None)
 
 
 if __name__ == "__main__":

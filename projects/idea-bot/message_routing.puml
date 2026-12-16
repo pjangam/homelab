@@ -1,7 +1,7 @@
 @startuml
 ' idea-bot: every decision one Discord message passes through, and where it stops.
 ' Render: projects/idea-bot/render_diagrams.sh  (-> message_routing.svg/.png)
-title idea-bot - what happens to one message (2026-11-27)
+title idea-bot - what happens to one message (2026-12-16)
 
 skinparam shadowing false
 skinparam defaultFontName Helvetica
@@ -18,7 +18,15 @@ if (from a bot, or not your user ID?) then (yes)
   #EEEEEE:ignore silently;
   stop
 endif
-if (where?) then (thread under #ideas)
+if (where?) then (in #pr-watch or its threads)
+  :open a thread, or use this one;
+  #FFF3E0:projects/pr-watch/pr_query.py
+  (own lock, 150 s limit)
+  Haiku: question -> filter, then GitHub;
+  :post the answer, save thread -> filter,
+  tick if ok, else cross;
+  stop
+elseif () then (thread under #ideas)
   if (thread has a session in threads.json?) then (no)
     #FFEBEE:reply "no Claude session for this thread,
     post the idea in the channel";

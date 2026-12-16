@@ -15,12 +15,21 @@ A Discord bot that sends ideas from the phone straight to the `idea-dump` agent.
 
 - **Host:** xero, `systemd --user` unit `idea-bot` (linger is on, so it runs with nobody logged in).
 - **Only your Discord user ID** is acted on. Anyone else's message is ignored silently.
-- **One run at a time.** A second idea waits ("Queued behind another idea").
+- **One idea at a time.** A second idea waits ("Queued behind another idea").
 - **Refuses to run if the checkout is not on `main`.** Other sessions share this working tree and sometimes branch it.
 - **Heals itself:** disconnected from Discord for 10 min (`IDEA_BOT_STALE_MIN`), it exits and systemd starts a fresh process. It waits while a Claude run is in progress.
 - **Catches up:** on every connect it reads the last 7 days of `#ideas` and its active threads and processes your messages that have no ⏳/✅/❌/⚠️ from the bot. Ideas posted while it was down are not lost.
 - **Tells you:** one ntfy push to `homelab-health` when an outage starts ("idea-bot lost Discord") and one when it is back, with the count of messages caught up. Restarts in between don't push again (`~/.local/state/idea-bot/outage.json`).
 - **No inbound port.** The bot connects out to Discord, so there is nothing for `endpoints.toml`.
+
+## PR questions in `#pr-watch`
+
+The same bot answers questions about your GitHub PRs there. It runs [`projects/pr-watch/pr_query.py`](../pr-watch/README.md#ask-a-question-in-pr-watch) as a separate process and posts the answer in a thread.
+
+- **On when** `IDEA_BOT_PR_CHANNEL_ID` is set in the env file; unset = off.
+- **Own lock**, so an idea run does not hold up a PR question. 150 s limit.
+- **Haiku, no tools, no repo context** - none of the idea-dump permissions below apply.
+- **No catch-up:** questions sent while the bot was down are dropped.
 
 ## Diagrams
 
@@ -59,9 +68,11 @@ Headless runs use `--permission-mode dontAsk`: anything not on the list in `bot.
 | `bot.py` | the bot (uv script, `discord.py`); `--probe` runs the Claude side without Discord |
 | `idea-bot.service` | `systemd --user` unit; also loads `.env.ntfy` for `NTFY_HEALTH_TOKEN` |
 | `list_unhandled.py` | dry run of the catch-up: which of your recent messages the bot has not handled. Read-only |
+| `test_pr_routing.py` | offline test: `#pr-watch` questions, follow-ups and failures go where they should |
 | `test_watchdog.py` | offline test of the watchdog, outage push and the secret-free agent env |
 | `*.puml` + `render_diagrams.sh` | the diagrams above (renders `.svg`/`.png`) |
-| `~/.config/idea-bot/env` | **secrets, not in git**: `DISCORD_TOKEN`, `IDEA_BOT_USER_ID`, `IDEA_BOT_CHANNEL_ID` |
+| `~/.config/idea-bot/env` | **secrets, not in git**: `DISCORD_TOKEN`, `IDEA_BOT_USER_ID`, `IDEA_BOT_CHANNEL_ID`; plus `IDEA_BOT_PR_CHANNEL_ID` (not secret) |
+| `~/.local/state/idea-bot/pr_threads.json` | `#pr-watch` thread → last PR filter, for follow-ups |
 | `~/.local/state/idea-bot/threads.json` | Discord thread → Claude session id, so thread replies resume the right session |
 | `~/.local/state/idea-bot/outage.json` | present only during an outage, so it pushes once on lost and once on back |
 
