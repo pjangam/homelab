@@ -5,10 +5,8 @@
 **Effort:** ~1-2 evenings (built 2026-11-30, running since 2026-12-01; questions added 2026-12-16)
 
 #### Open items
-- [ ] **Claude, first:** finish switching the benchmark on: `projects/pr-watch/nlu_bench.sh phrasings` must run all four entries on xero (no AVX on its CPU, not proven yet), then `projects/jobs-dashboard/install_jobs.py` to install `job-pr-nlu-bench`, and add it to `docs/hardware.md`
 - [ ] **Pramod:** ask PR questions in `#pr-watch` as you naturally would, so the benchmark has real data
 - [ ] **Together, after a few days of use (ideally ~50 questions):** read `projects/pr-watch/nlu_bench.sh report`, correct Haiku where it was wrong, decide: keep Haiku, or switch to a local model or plain rules
-- [ ] **Pramod:** ask a question in `#pr-watch` from the phone, then reply in its thread ("which of those need review?"); say if it reads badly
 - [ ] **Pramod:** make a fine-grained read-only GitHub token and add `GH_TOKEN=` to `~/.config/pr-watch/env` (README, Setup step 2); until then it uses xero's own `gh` login
 - [ ] **Claude:** after the first real post, check it reads well on the phone; after the token swap, run `pr_watch.py --dry-run` to confirm the same PRs are still seen, HotelPlanner included (questions use the same token)
 
@@ -25,3 +23,4 @@
 - 2026-12-08: set up on xero by Claude: `WATCH_PRS` (5 cruise PRs) and `WATCH_LABEL=Cruise review` added to the env file (still 600), `--watch --dry-run` read all 5, `install_jobs.py` added `job-pr-watch-list`; first post Wed 2026-12-09 08:30.
 - 2026-12-16: questions in `#pr-watch` added at the user's request ("list my PR with conflicts under HotelPlanner"). `idea-bot` listens there and runs the new `pr_query.py`: Haiku turns the question into a filter, the script reads GitHub and answers in a thread. Decided with the user: GitHub context only, Haiku not Opus, threads, read-only, own PRs only. Tested: 11 offline tests, 22/22 phrasings through Haiku, routing test with fake Discord objects, live GitHub data.
 - 2026-12-16: shadow benchmark added at the user's request: could a small local model replace Haiku for question -> filter? Haiku keeps answering; `nlu_bench.py` replays each logged question daily through keyword rules, MiniLM and spaCy (both trained on our own phrases) and GLiNER2.5-small, and logs the result to a file. User: the domain is tiny, so choose small models; only log for now, look at the numbers after a few days of use. Left out after checking: clitron-gh, git-search-dorker, Gitara, Rasa (reasons in the README).
+- 2026-12-16: first real question answered in Discord. Benchmark switched on (`job-pr-nlu-bench`, daily 04:40, package versions locked); all four entries run on xero despite no AVX. Start point on the 37 fixed test questions: rules 36 (written knowing them, so flattered), MiniLM 26, spaCy 24, GLiNER 22; slowest is GLiNER at ~2 s a question.
