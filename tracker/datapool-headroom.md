@@ -88,3 +88,4 @@ Measured with `zfs list -r -o name,used,logicalused,copies datapool`; her size f
 - 2026-12-16: re-measured after Bhakti's import: 438G free on `datapool`, Immich uses 401G (thumbnails 12.8G, transcodes 59.3G).
 - 2026-12-16: `datapool/recovered-media` destroyed (851M); both videos checked byte-identical in Immich first (SHA-1).
 - 2026-12-16: boot disk 78% -> 69% (35G free): unused Docker images (chromium, old Immich, Grafana and Prometheus versions) and the build cache deleted. `move_to_hdd.sh` written for files to park on the HDD, dry-tested only.
+- 2026-12-16: Immich's ML models (2G) moved from a Docker volume on the boot disk to `/datapool/immich-ml-cache`; checksums matched, a search model loaded from there, old volume deleted.

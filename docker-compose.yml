@@ -219,7 +219,9 @@ services:
     container_name: immich_machine_learning
     image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION}
     volumes:
-      - model-cache:/cache
+      # Models, re-downloadable. On the Kingston to save boot disk space (2026-12-16);
+      # a plain folder in the pool's root dataset, so not in the HDD backup.
+      - /datapool/immich-ml-cache:/cache
     env_file:
       - .env
     # Two of the N5105's 4 cores: the ML backlog otherwise pins all of them,
@@ -950,7 +952,6 @@ services:
       - openclaw-gateway
 
 volumes:
-  model-cache:
   prometheus-data:
   claude-usage-data:
   grafana-data:

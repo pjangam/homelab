@@ -340,7 +340,7 @@ Immich + its ML container + Postgres + Redis + the rest of the stack causes kern
 
 Data is safe on the ZFS pool: `datapool/immich-upload` (15 GB), `datapool/immich-db` (133 MB).
 
-To re-enable, uncomment the `immich-server`, `immich-machine-learning`, `redis`, `database` services and the `model-cache` volume in `docker-compose.yml`.
+To re-enable, uncomment the `immich-server`, `immich-machine-learning`, `redis`, `database` services in `docker-compose.yml` (the ML models are in `/datapool/immich-ml-cache` since 2026-12-16).
 
 Options to bring Immich back:
 - **Add RAM to this machine** — 16 GB minimum recommended
