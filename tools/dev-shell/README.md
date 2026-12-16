@@ -94,11 +94,28 @@ tools/dev-shell/setup-tmux-shell.sh --picker-only
 - **Copy-and-stay.** If iTerm does report drags (another profile), a drag,
   double- or triple-click copies and keeps the scroll position instead of
   jumping to the bottom.
-- **Tab title** is the tmux session (group) name.
+- **Tab title** is the tmux session (group) name, over ssh too: the remote tmux
+  sends it, so each ssh host needs the two `set-titles` lines in its own
+  `~/.tmux.conf` (see "Tab title on an ssh host" below).
 - **The listing splits on `:`, not a tab.** tmux 3.4 (xero) prints a tab in `tmux ls -F` output as `_`, which ran every column into one. Session names cannot hold `:`.
 
 Escape hatches: `NO_TMUX=1` skips the picker; `n` at the claude prompt runs it
 outside tmux.
+
+## Tab title on an ssh host
+
+tmux sends no title unless `set-titles` is on, and it is off by default. xero
+and wol have these lines, added by hand on 2026-12-16 (`--picker-only` does not
+touch `~/.tmux.conf`). On a new host, add them and run
+`tmux source-file ~/.tmux.conf`:
+
+```tmux
+set -g set-titles on
+set -g set-titles-string "#{?session_group,#{session_group},#S}"
+```
+
+If you ssh from inside a local tmux session, the tab keeps the local session's
+name: the outer tmux owns the title.
 
 ## Adding an ssh host
 
@@ -126,7 +143,8 @@ tools/dev-shell/setup-tmux-shell.sh
 
 and commit. New tabs pick it up; already-open ones do not.
 
-**For this machine only**: set the whole list in `~/.zshenv`, which zsh reads
+**For this machine only**, or for a tailnet name (this repo is public, so the
+tailnet suffix stays out of it; the MacBook lists xero's this way): set the whole list in `~/.zshenv`, which zsh reads
 before `~/.zshrc`. The picker only fills in its default when the array is not
 already set, so this replaces the list rather than adding to it - repeat the
 hosts you want to keep:

@@ -32,3 +32,4 @@
 - 2026-11-18: `LC_TMUX_PICKER=1` opts any other ssh client in (Termius sets it per host; sshd's `AcceptEnv LC_*` passes it). Keep it off the Termius host whose startup command is clawlight's `phone-attach.sh`.
 - 2026-11-18: iOS Termius did not send the variable (login env had no `LC_TMUX_PICKER`). Added `tpick` (picker on demand) for Termius's startup snippet instead.
 - 2026-11-18: startup snippets are paid in Termius, so dropped the client-side route: `--picker-only` now sets `TMUX_PICKER_ON_SSH=1`, and xero shows the picker on every interactive ssh login. `LC_TMUX_PICKER` removed; `tpick` kept for re-opening the menu.
+- 2026-12-16: iTerm tab title shows the tmux session name over ssh too: `set-titles` lines added by hand to `~/.tmux.conf` on xero and wol, checked by attaching over ssh and reading the title escape. xero's tailnet name added to the MacBook's `s) ssh` list through `~/.zshenv`, not the repo (public).
