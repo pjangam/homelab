@@ -5,7 +5,6 @@
 **Effort:** ~1 evening
 
 #### Open items
-- [ ] **Pramod:** read SMART once more after the clean scrub: `sudo smartctl -A /dev/sda | grep -i crc`; `CRC_Error_Count` (218) must still be 4. If it rises, reseat or return the cable
 - [ ] **Pramod, next planned shutdown:** fix the SSD to the board and tie its cable down, with the fan if wanted. It is still loose, and a nudge took `datapool` offline on 2026-12-14. **Never touch the SSD, its cable or a fan near it while xero is on**
 - [ ] **Pramod:** add a dust clean to the routine now that the case stays open (the blower pulls dust straight onto the board; last clean 2026-08-21)
 
@@ -63,3 +62,4 @@ qty | item | est | note
 - 2026-12-15: no SATA errors since the burst at 2026-12-14 19:38-19:39 (8 failed writes, link down to 3.0 Gbps). `tools/zfs/scrub_once.sh` written (user): a scrub at 02:00 that clears the counts only if clean. The user schedules it with sudo.
 - 2026-12-15: **SATA extension fitted**, xero back 20:49. Link 6.0 Gbps, 6GB written and read back over it with matching checksums and 0 link errors (SSD 63°C). `CRC_Error_Count` is **4**, the new baseline: it was 0 on 2026-12-14 afternoon, and the link reset 4 times at 19:38 that evening on the old connection.
 - 2026-12-16: scrub over the new cable clean: 24 min 33 s, 0 errors, 0 link errors; the old 8 write errors are cleared.
+- 2026-12-16: SMART re-read after the clean scrub: `SATA_CRC_Error_Count` 0, `CRC_Error_Count` still **4**. The new extension cable is good; only fixing the SSD and cable in place is left.
