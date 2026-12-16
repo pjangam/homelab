@@ -6,8 +6,7 @@
 
 #### Open items
 - [ ] **Together:** work through [`projects/hdd-backup/next-steps.md`](../projects/hdd-backup/next-steps.md) (stages 1-5 done; stage 6 waits for the S3 copy on 2027-01-01, then clean up)
-- [ ] **Pramod:** move the Takeout zip in `~/Downloads` to the HDD: `sudo projects/hdd-backup/move_to_hdd.sh ~/Downloads/takeout-20260625T094226Z-3-021.zip`
-- [ ] **Together, after that:** decide whether the zip can just be deleted
+- [ ] **Together:** decide whether the Takeout zip parked on the HDD (`backup/archive`, 0.7G) can just be deleted
 - [ ] **Pramod:** check the HDD's serial on WD's warranty page
 - [ ] **Together, after the first backup:** practice restore on another machine, and print the recovery steps (without the passphrase) to keep with the disk
 - [ ] **Together:** check the UPS margin against the watchdog's 10 min with the HDD attached, and watch SMART `Power-Off_Retract_Count`
@@ -89,3 +88,4 @@ Measured with `zfs list -r -o name,used,logicalused,copies datapool`; her size f
 - 2026-12-16: `datapool/recovered-media` destroyed (851M); both videos checked byte-identical in Immich first (SHA-1).
 - 2026-12-16: boot disk 78% -> 69% (35G free): unused Docker images (chromium, old Immich, Grafana and Prometheus versions) and the build cache deleted. `move_to_hdd.sh` written for files to park on the HDD, dry-tested only.
 - 2026-12-16: Immich's ML models (2G) moved from a Docker volume on the boot disk to `/datapool/immich-ml-cache`; checksums matched, a search model loaded from there, old volume deleted.
+- 2026-12-16: the Takeout zip is out of `~/Downloads`, parked on the HDD with `move_to_hdd.sh` (its first real run).
