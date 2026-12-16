@@ -314,7 +314,7 @@ sudo services/immich/split_regenerable.sh rollback
 | Date | Move | Why |
 |---|---|---|
 | 2026-11-10 | datapool to `/var/lib/immich-thumbs` (5.7G) | the SSD was short of space |
-| 2026-12-16 | back to datapool (13G), script ready | boot disk at 87%, SSD has 450G free |
+| 2026-12-16 | back to datapool (13G) | boot disk at 87%, SSD had 450G free |
 
 - **Where they are now:** `grep IMMICH_THUMBS_LOCATION .env`. Line present: boot disk. No line: datapool.
 - **Dry test:** `services/immich/test_move_thumbs.sh`.
