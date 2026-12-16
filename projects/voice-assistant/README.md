@@ -74,7 +74,11 @@ Why Speech-to-Phrase:
 - **Add or drop a word:** `EXTRA_WAKE_WORDS` in `docker-compose.yml` (and `--preload-model`), `docker compose up -d wake-proxy`.
 - **Rollback:** point openwakeword back at `127.0.0.1:10400:10400` and remove `wake-proxy`.
 - More wake words = more false wakes (each adds its own).
-- **Threshold 0.6** (`--threshold` on `openwakeword`, default 0.5) since 2026-12-12, after false "Hey Jarvis" wakes started music: living room 2026-12-11 18:02 ("play six days", after 32s of listening), bedroom 2026-12-12 07:40 ("play burn it down"). One setting for both rooms (one detector). If it starts missing you, step back to 0.55; if false wakes go on, `--trigger-level=2` (two frames in a row) is the next knob.
+- **Threshold 0.8** (`--threshold` on `openwakeword`, default 0.5) since 2026-12-16; 0.6 from 2026-12-12, after false wakes started music in both rooms. One setting for both rooms (one detector).
+  - **Why 0.8:** 27 saved wakes (2026-12-13 to 16) were scored with `score_wakes.sh` and transcribed. Only 3 clearly contain "Hey Jarvis", and those pass 0.8 at every frame alignment; at 0.85 one starts to slip. It should cut false wakes by about a third, not stop them.
+  - **If it misses you:** step back to 0.7.
+  - **The score depends on where the 80ms frames start:** the same clip can peak at 0.4 or 0.95, which is why a higher threshold alone cannot separate them. False wakes usually pass at only some alignments, real ones at all, so re-checking a wake at 8 alignments in `wake_proxy.py` is the next idea (kept the 3 real ones and stopped 23 of the other 24 offline, at 0.7).
+  - **Do not use `--trigger-level=2`:** the detector never resets its count, so two lookalike frames hours apart still add up to a wake.
 
 ### Debug recordings (on since 2026-12-12)
 
