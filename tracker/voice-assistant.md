@@ -10,7 +10,6 @@
 - [ ] **Pramod:** say whether "aggobai dhaggobai" was the try heard as "azad", "chali" or "kaun" on 2026-11-13 (bedroom)
 - [ ] **Pramod:** say whether the new wake threshold (0.8, 2026-12-16) misses "Hey Jarvis", from the usual spots in both rooms; if so it goes back to 0.7
 - [ ] **Claude, if the user says yes:** confirm "play ..." with the second recogniser before starting music, so unrelated talk does not start a song (README, "Unrelated talk starts a song")
-- [ ] **Pramod:** replace the HA token `speech-to-phrase` (`HA_TOKEN_SPEECH_TO_PHRASE` in `.env`): it was printed in a Claude chat on 2026-12-16
 - [ ] **Together, next voice session:** decide on the bare "pause/next/resume" forms
 - [ ] **Claude:** make `replay_recordings.sh` take the device id (the bedroom's is hard-coded)
 - [ ] **Together, later (idea, 2026-11-18):** next / previous / play-pause buttons on each satellite - planned in `scene-remote.md` (play 23, prev 13, next 14; GPIO16 now goes to white noise start)
@@ -150,3 +149,4 @@ The pipeline already answers in speech (Piper, `127.0.0.1:10200`), but the satel
 - 2026-12-16: false "Hey Jarvis" in the living room at 16:23:58, at threshold 0.6: an Instagram reel playing near the satellite, no wake word in it (user listened to the recording). Loud throughout (-5 to -16 dBFS), nothing recognised, nothing ran. Next knob if these go on: `--trigger-level=2`, offered to the user.
 - 2026-12-16: wake threshold 0.6 -> 0.8, from 27 saved recordings: 3 clearly have "Hey Jarvis", most of the rest do not. `--trigger-level=2` dropped (user: not a good experience; it also never resets its count). Clips kept in `~/archive/wake-tuning-2026-12`.
 - 2026-12-16: threshold 0.8 tested by the user in the living room: 6 wakes logged 18:47-18:49 (number of tries not known). A repeated "hey jarvis" then started a song ("play ayyayyo"), and unrelated talk started "hey you". "Hey jarvis" is now a phrase that does nothing; the rest is open. Re-checking a wake 8 times measured 6-12 s, dropped.
+- 2026-12-16: HA token for speech-to-phrase replaced by the user (now `speech-to-phrase-2`); the exposed one is deleted, checked.
