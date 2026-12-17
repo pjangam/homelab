@@ -56,7 +56,12 @@ floating on top of everything else via the browser's native Picture-in-Picture.
   session) as `session` in `/api/status`; the Pi's screensaver clock shows
   sessions as `label:session`. `claude-tmux-name.zsh`, sourced from `~/.zshrc`, also
   starts every Claude Code session inside tmux with `claude -n <tmux session>`,
-  so `/resume` shows the same name. The page
+  so `/resume` shows the same name.
+- **A `/rename` name wins over the tmux one.** `set-status.sh` reads the last
+  `custom-title` line of the session's transcript (`transcript_path` in the hook
+  input) and reports it as `session`. Remote Control sessions have no tmux pane,
+  so this is the only way they get a name past plain `homelab`.
+- The page
   shows `host/label: state` per session, and the
   floating card lists every session with its own colour, so you can tell *which* console needs you, not just that one
   does.

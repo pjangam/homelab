@@ -90,6 +90,16 @@ if [ -n "$tmux_pane" ]; then
   tmux_session="$(tmux -S "$tmux_socket" display-message -p -t "$tmux_pane" \
     '#{?session_group,#{session_group},#{session_name}}' 2>/dev/null)"
 fi
+# A name given with /rename wins over the tmux one. Remote Control sessions have
+# no tmux pane, so without this every phone session on this repo read as plain
+# `homelab`. Claude Code appends {"type":"custom-title","customTitle":...} to
+# the transcript on each rename; the last one is the current name.
+transcript="$(printf '%s' "$hook_input" | jq -r '.transcript_path // empty' 2>/dev/null)"
+if [ -n "$transcript" ] && [ -r "$transcript" ]; then
+  custom_title="$(grep -a '"type":"custom-title"' "$transcript" 2>/dev/null | tail -1 |
+    jq -r '.customTitle // empty' 2>/dev/null)"
+  [ -n "$custom_title" ] && tmux_session="$custom_title"
+fi
 
 # The claude process this hook belongs to. The server matches it against the
 # running ones focus-agent.sh reports, to tell a quiet session from a closed one.
