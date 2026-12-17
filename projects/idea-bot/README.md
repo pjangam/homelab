@@ -71,6 +71,7 @@ Headless runs use `--permission-mode dontAsk`: anything not on the list in `bot.
 | `test_pr_routing.py` | offline test: `#pr-watch` questions, follow-ups and failures go where they should |
 | `test_watchdog.py` | offline test of the watchdog, outage push and the secret-free agent env |
 | `*.puml` + `render_diagrams.sh` | the diagrams above (renders `.svg`/`.png`) |
+| `assets/banner.svg` + `render_banner.sh` | Discord profile banner (1360×480); upload `banner.png` in the Developer Portal → Bot → Banner |
 | `~/.config/idea-bot/env` | **secrets, not in git**: `DISCORD_TOKEN`, `IDEA_BOT_USER_ID`, `IDEA_BOT_CHANNEL_ID`; plus `IDEA_BOT_PR_CHANNEL_ID` (not secret) |
 | `~/.local/state/idea-bot/pr_threads.json` | `#pr-watch` thread → last PR filter, for follow-ups |
 | `~/.local/state/idea-bot/threads.json` | Discord thread → Claude session id, so thread replies resume the right session |
