@@ -36,6 +36,7 @@ Lets you start **new** Claude Code sessions on xero from the Claude app's **Code
 - **Only one server per folder.** Don't also run `claude remote-control` by hand in `~/code/homelab` (in tmux or SSH) while the unit runs.
 - **Prompts can't be answered by the unit.** "Enable Remote Control?", folder trust and spawn mode were answered once by hand and are saved. If a Claude update asks again, the log shows it stuck: stop the unit, run `claude remote-control` once in a terminal, answer, Ctrl+C, start the unit.
 - **Spawn mode is `same-dir`, not `worktree`:** worktrees create a branch per session, and this repo works on `main` only. Phone sessions share the checkout with every other session, as SSH sessions already do.
-- **Permission prompts go to the phone.** A session waiting on an approval you don't see just sits idle.
+- **Sessions skip permission prompts** (`--permission-mode bypassPermissions`, user 2026-12-17, the `--dangerously-skip-permissions` of Remote Control). Anything typed from the phone runs on xero unasked; the repo's `PreToolUse` hooks still run. Change the flag to `auto` for prompts on risky commands only.
+- **Every session is named `homelab`** (`--name homelab`). The user chose that over generated names (2026-12-17): rename each one in the app or with `/rename <name>`.
 - **No API-key env vars.** `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` or `CLAUDE_CODE_OAUTH_TOKEN` in the unit's environment stop it from starting.
 - **`claude` is a shell function in interactive zsh**; the unit calls `~/.local/bin/claude` directly.

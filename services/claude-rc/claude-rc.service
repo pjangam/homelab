@@ -12,7 +12,8 @@ Environment=OTEL_RESOURCE_ATTRIBUTES=purpose=remote-control
 # cut the router can come up after xero, so wait for Anthropic here.
 ExecStartPre=/bin/sh -c 'until curl -sS -o /dev/null --max-time 10 https://api.anthropic.com; do sleep 10; done'
 TimeoutStartSec=0
-ExecStart=%h/.local/bin/claude remote-control --name homelab --spawn same-dir
+# bypassPermissions = --dangerously-skip-permissions for every session it starts (user, 2026-12-17).
+ExecStart=%h/.local/bin/claude remote-control --name homelab --spawn same-dir --permission-mode bypassPermissions
 # A normal stop (SIGTERM) must not leave the unit "failed": healthcheck alarms on that.
 SuccessExitStatus=143 SIGTERM
 # always, not on-failure: the server exits by itself after ~10 min offline.
