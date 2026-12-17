@@ -30,6 +30,8 @@ How many tokens Claude Code used, and on what: homelab or other repos, your own 
 | Macs | each needs the setup below once; until then "total" means xero only |
 | Cloud sessions (Duet, claude.ai/code) | **never**: they run on Anthropic's machines, which don't read the local settings or reach the tailnet. See their usage in the app under Settings > Usage |
 
+- **Duet can't be added** (checked 2026-12-17): it runs Claude Code in an environment Duet manages, not one on the account, and has no telemetry settings. Variables set on the account's "Default" environment don't reach it.
+
 ### Add a Mac
 1. Connect Tailscale on the Mac.
 2. Run there:

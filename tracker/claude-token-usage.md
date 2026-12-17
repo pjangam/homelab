@@ -108,3 +108,4 @@
 - 2026-12-13: usage dashboard built for xero (user: "create report on grafana as per your suggested solution"). Checked: a test run's own count and the stored count matched exactly (31,749); ideas bot and incident runs show under their own names.
 - 2026-12-13: way in for the Macs built: one-line setup script served by xero, work split by client and task from `~/code/techspian/<client>/<task>` (user). Tested from xero through the tailnet address with a pretend folder, not yet on a Mac. Test data cleared.
 - 2026-12-15: first counts from the work Mac arrived, as "other" under a network-given hostname and with no client/task. The Mac now sends its own name, and the setup script prints the labels a new tab will have.
+- 2026-12-17: asked to count Duet too. Not possible: Duet runs in its own managed environment with no telemetry settings, and can't reach the tailnet. Its share is only in the app under Settings > Usage; README says so.
