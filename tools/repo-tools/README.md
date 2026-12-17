@@ -13,6 +13,7 @@ Scripts about this repo itself.
 | `check_open_items.sh [--staged]` | lists `tracker/` files missing or misusing the `#### Open items` checklist |
 | `fix_open_items.sh` | pre-commit: fixes the changed `tracker/` files into the Open items format (mechanical move, else headless `claude -p`) and re-stages; in a `git commit -- <paths>` it fixes the working tree and stops, so the commit is re-run; `OPEN_ITEMS_AUTOFIX=0` only reports |
 | `require_idea_dump.py` | Claude Code `PreToolUse` hook (`.claude/settings.json`): denies a main-session Write/Bash that creates a new Backlog/Parked file in `tracker/` and tells it to use the `idea-dump` agent; the agent itself (hook input `agent_type`) is let through. Test: `test_require_idea_dump.sh` |
+| `tool_call_counts.py` | counts Bash/MCP tool calls in the newest Claude Code transcripts (`[N=50]`), to pick read-only `permissions.allow` rules for `.claude/settings.json` |
 | `convert_apple_to_bitwarden.py` | one-off password export conversion |
 
 ## Before moving or renaming a file

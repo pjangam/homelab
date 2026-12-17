@@ -1,4 +1,37 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(journalctl --user *)",
+      "Bash(journalctl -u *)",
+      "Bash(journalctl -k *)",
+      "Bash(journalctl -t *)",
+      "Bash(journalctl --since *)",
+      "Bash(systemctl --user is-active *)",
+      "Bash(systemctl is-active *)",
+      "Bash(systemctl --user show *)",
+      "Bash(systemctl show *)",
+      "Bash(systemctl --user list-timers *)",
+      "Bash(systemctl list-timers *)",
+      "Bash(systemctl --user list-units *)",
+      "Bash(systemctl --user status *)",
+      "Bash(systemctl status *)",
+      "Bash(systemctl --user cat *)",
+      "Bash(systemctl --user --failed)",
+      "Bash(systemctl --failed)",
+      "Bash(zpool status *)",
+      "Bash(zpool list *)",
+      "Bash(zpool iostat *)",
+      "Bash(zpool get *)",
+      "Bash(zfs list *)",
+      "Bash(zfs get *)",
+      "Bash(tailscale status *)",
+      "Bash(crontab -l)",
+      "Bash(wpctl status)",
+      "Bash(wpctl get-volume *)",
+      "Bash(sensors *)",
+      "Bash(lsblk *)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
