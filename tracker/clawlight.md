@@ -1,15 +1,20 @@
 # Claw Light (clawlight.dev) - agent status indicator, software-only version
-**Status:** Done
+**Status:** Active
+**Priority:** P3
+**Cost:** ₹0
+**Effort:** ~1 evening
 
 #### Open items
 - [ ] **Together, at the 2019 MacBook:** pull, restart its focus agent and check the Claude processes it reports; until then its quiet sessions still drop after 30 minutes
 - [ ] **Pramod:** try the new floating card in a real browser (resizing, clicking a session)
 - [ ] **Pramod:** after 5+ idle hours, look whether the Session row is still on the page; `/usage` may print no reset time then, which would hide it
 - [ ] **Pramod, at home on the monitor:** ⌘-drag the menu bar dot to the far right, past Hidden Bar's `|` (beside the notch there is no room for it, and the app cannot place itself)
+- [ ] **Together, next time a Remote Control session is done:** archive it (not delete) and watch whether its row leaves the light within seconds; delete was tested 2026-12-17 and does
 - [ ] **Pramod:** use the [menu bar app](../clawlight/menubar/README.md) for a few days: click a session, try "Open at Login", and at home allow the local network prompt
 
 **Why:** a desk light that shows at-a-glance status for coding agent sessions (Claude Code, Opencode, Codex CLI, GitHub Copilot CLI) via color-coded signal - green for active work, red when input is needed - so a running session doesn't need active alt-tabbing to check on.
 **Outcome:** shipped 2026-09-02 as software only (`clawlight/`): a web page with a PiP "always on top" light, driven by Claude Code hooks, aggregating sessions across xero and the Macs. Jump to console added 2026-09-09; done and working end-to-end on both machines (2026-09-09). The Mac runs it from a git clone since 2026-09-16; a second Mac (`mbp19`) joined 2026-09-19. Hardware version not started (see "Possible future scope").
+**State:** reopened 2026-12-17 for the December follow-ups (usage limits, floating card, Mac menu bar app, session lifetime, Remote Control sessions): built and working on xero; what is left is trying them out on the Macs and one archive test (Open items). Set back to Done once the checklist is empty.
 
 #### What shipped
 No hardware - a web page (`clawlight/web/index.html`) served by `clawlight/server.py` on xero (port 8126, proxied at `/clawlight` by Caddy), showing green/red/gray states. "Always on top" is done via native video Picture-in-Picture (canvas → `captureStream()` → PiP), which works the same way on desktop Safari/Chrome and iOS Safari - one page covers both Mac and iOS, no OS-level always-on-top tooling needed. Confirmed floating and readable on both.
@@ -63,3 +68,4 @@ ESP32-C6, diffused RGB LED (3-lens beacon), USB-C powered, <0.5W. Open-source - 
 - 2026-12-15: quiet sessions no longer drop off the light (user noticed it on a long-waiting one): each machine reports which tmux panes have Claude running, and the server saves its session list across restarts. Replaces the September decision to leave the 30-minute timeout alone.
 - 2026-12-15: second review, of the session lifetime change; all six findings fixed. Sessions are now matched by the pid of their Claude process instead of tmux pane, a sleeping laptop is remembered for 14 days, and a prompt is pushed exactly once across sleep and restarts.
 - 2026-12-16: the menu bar dot came and went (user): macOS hides it when the bar is full, the app itself had run for 21 hours. Added ⌃⌥⌘L, and opening the app again, to show the card without the dot.
+- 2026-12-17: deleting a Remote Control (desktop app) session ends its process, fires `SessionEnd` and clears its row in seconds; README updated. Archive still to test.

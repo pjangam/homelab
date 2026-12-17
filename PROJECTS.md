@@ -2,7 +2,7 @@
 
 **Generated from `tracker/` by `tools/repo-tools/tracker.py index` - do not edit by hand.** One file per project lives in [`tracker/`](tracker/); how they work is in [`tracker/README.md`](tracker/README.md). The dashboard: `https://xero.<tailnet>/projects`.
 
-## 🟢 Active (25) · ₹20,239-₹27,319 + 5 unbudgeted
+## 🟢 Active (26) · ₹20,239-₹27,319 + 5 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -16,6 +16,7 @@
 | [Baby-cry alert via ntfy (replace SMS Shortcut)](tracker/baby-cry-alert.md) | P3 | ? | ? |
 | [Bhakti's Google Takeout into Immich](tracker/bhakti-takeout-immich.md) | P3 | ₹0 (disk counted in datapool storage headroom) | ~2 evenings |
 | [Claude Code token use: see what uses it, then use less](tracker/claude-token-usage.md) | P3 | ₹0 | ~1 evening (2-3h) |
+| [Claw Light (clawlight.dev) - agent status indicator, software-only version](tracker/clawlight.md) | P3 | ₹0 | ~1 evening |
 | [Clawlight jump-to-console from the iPhone (Termius -> ssh -> tmux attach)](tracker/clawlight-iphone-console.md) | P3 | ? | ? |
 | [Clock light (light the analog wall clock so it reads at night)](tracker/clock-light.md) | P3 | ₹0-600 | ~1-3 evenings (2-8h) |
 | [datapool storage headroom](tracker/datapool-headroom.md) | P3 | ₹16,999 (the backup HDD, bought) | ~2 weekends (HDD pool + syncoid, then the `copies=1` rewrite) |
@@ -95,7 +96,7 @@
 | [Kubernetes (k3s / minikube) instead of Docker Compose](tracker/kubernetes.md) | - |
 | [MacBook DNS keeps breaking - root cause closed out (OpenVPN Connect, at connect); no client-side cure](tracker/macbook-dns.md) | - |
 
-## ✅ Done (61)
+## ✅ Done (60)
 
 | Project | Actual cost |
 |---|---|
@@ -110,7 +111,6 @@
 | [A flashy colour for the toddler when she makes a noise](tracker/toddler-noise-colour.md) | - |
 | [Check if server RAM is expandable](tracker/xero-ram-expandable.md) | - |
 | [Claude Code and new iTerm tabs always land inside tmux](tracker/iterm-tabs-in-tmux.md) | - |
-| [Claw Light (clawlight.dev) - agent status indicator, software-only version](tracker/clawlight.md) | - |
 | [Clawlight in CarPlay (HA sensor)](tracker/clawlight-carplay.md) | - |
 | [Clawlight physical LED (Pi GPIO)](tracker/clawlight-pi-led.md) | - |
 | [Clean dust with a blower](tracker/dust-cleaning.md) | - |
