@@ -562,3 +562,8 @@ announces them over MQTT discovery, so HA creates the sensors by itself:
   used by `projects-ui` and other services in this repo.
 - **Outside tmux, listed doesn't mean alive.** `SessionEnd` only fires on a clean
   exit, so a closed terminal stays listed for up to 30 minutes.
+- **Remote Control / desktop-app sessions** (from `claude-rc`) are outside tmux and
+  show as `xero/homelab` with no tmux name, unreachable. Red there usually just
+  means the turn ended (`waiting`). **Deleting** the session in the desktop app
+  ends its process cleanly, fires `SessionEnd` and takes it off the light within
+  seconds (tested 2026-12-17). Leaving it open keeps it until the 30-minute prune.
