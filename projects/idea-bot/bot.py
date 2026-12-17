@@ -15,6 +15,12 @@ It also listens in #pr-watch (IDEA_BOT_PR_CHANNEL_ID): a question there about
 the user's GitHub PRs goes to projects/pr-watch/pr_query.py, a separate process
 with its own lock, and the answer lands in a thread. No idea-dump, no repo.
 
+And in #incidents (INCIDENTS_CHANNEL_ID), where Claude triage posts its
+diagnoses (projects/claude-auto-remediation), each post in its own thread: a
+reply there goes to reply_triage.sh, which resumes that triage session
+read-only and answers in the thread. A Discord "reply" to a post in the
+channel itself is answered in the post's thread too.
+
 Only messages from IDEA_BOT_USER_ID are acted on; everyone else is ignored.
 One idea run at a time (tracker commits must not race).
 
@@ -24,6 +30,8 @@ Config (environment, from ~/.config/idea-bot/env - never in the repo):
   IDEA_BOT_CHANNEL_ID  the #ideas channel ID (numeric)
 Optional:
   IDEA_BOT_PR_CHANNEL_ID  the #pr-watch channel ID; unset = no PR questions
+  INCIDENTS_CHANNEL_ID    the #incidents channel ID, from
+                       ~/.config/claude-triage/env; unset = replies ignored
   IDEA_BOT_REPO        repo the agent works in (default ~/code/homelab)
   IDEA_BOT_CLAUDE      claude binary (default ~/.local/bin/claude)
   IDEA_BOT_TIMEOUT     seconds per run (default 1800)
@@ -64,6 +72,9 @@ THREADS_FILE = STATE_DIR / "threads.json"  # thread id -> claude session id
 PR_THREADS_FILE = STATE_DIR / "pr_threads.json"  # thread id -> last PR filter
 PR_QUERY = Path(__file__).resolve().parent.parent / "pr-watch/pr_query.py"
 PR_TIMEOUT = 150  # seconds; pr_query.py has shorter limits of its own inside
+REPLY_TRIAGE = Path(__file__).resolve().parent.parent / "claude-auto-remediation/reply_triage.sh"
+REPLY_TIMEOUT = 1300  # a failed resume plus a fresh run, 600s each inside
+INCIDENT_CATCH_UP_DAYS = 1  # an answer about a days-old incident is noise
 OUTAGE_FILE = STATE_DIR / "outage.json"  # set when the watchdog restarts us
 STALE_SECONDS = int(os.environ.get("IDEA_BOT_STALE_MIN", "10")) * 60
 CATCH_UP_DAYS = 7  # how far back to look for unhandled messages
@@ -247,19 +258,46 @@ def chunks(text: str, size: int = 1900):
         text = text[cut:].lstrip("\n")
 
 
+async def run_reply_triage(thread_id: int, reply: str, context: str) -> tuple[bool, str]:
+    """Ask reply_triage.sh to answer a reply in an #incidents thread."""
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            str(REPLY_TRIAGE), env=claude_env(), stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+    except OSError as e:
+        return False, f"Could not start reply_triage.sh: {e}"
+    request = json.dumps({"thread": str(thread_id), "reply": reply,
+                          "context": context}).encode()
+    try:
+        out, err = await asyncio.wait_for(proc.communicate(request), REPLY_TIMEOUT)
+    except asyncio.TimeoutError:
+        proc.kill()
+        await proc.wait()
+        return False, "The triage reply took too long; nothing more from it."
+    try:
+        res = json.loads(out.decode().strip().splitlines()[-1])
+        return bool(res["ok"]), res["text"]
+    except (json.JSONDecodeError, IndexError, KeyError):
+        log.error("reply_triage exited %s: %s", proc.returncode, err.decode()[-1500:])
+        return False, "reply_triage.sh crashed; see `journalctl -t claude-triage`."
+
+
 class IdeaBot(discord.Client):
     def __init__(self, user_id: int, channel_id: int,
-                 pr_channel_id: int | None = None):
+                 pr_channel_id: int | None = None,
+                 incidents_channel_id: int | None = None):
         intents = discord.Intents.default()
         intents.message_content = True  # also enable it in the developer portal
         super().__init__(intents=intents)
         self.user_id = user_id
         self.channel_id = channel_id
         self.pr_channel_id = pr_channel_id
+        self.incidents_channel_id = incidents_channel_id
         self.threads = load_threads()
         self.pr_filters = load_threads(PR_THREADS_FILE)
         self.lock = asyncio.Lock()
         self.pr_lock = asyncio.Lock()  # apart from lock: an idea runs for minutes
+        self.incident_lock = asyncio.Lock()  # one triage reply at a time
         self.seen: set[int] = set()  # message ids taken in this process
         self.down_since: float | None = time.monotonic()  # not yet connected
         self.catching_up = False
@@ -324,18 +362,22 @@ class IdeaBot(discord.Client):
             return 0
         self.catching_up = True
         try:
-            channel = self.get_channel(self.channel_id)
-            if channel is None:
-                log.error("catch-up: channel %s not visible", self.channel_id)
-                return 0
-            after = datetime.now(timezone.utc) - timedelta(days=CATCH_UP_DAYS)
             missed = []
-            for ch in [channel, *channel.threads]:  # threads: active ones
-                async for m in ch.history(after=after, oldest_first=True, limit=200):
-                    if m.author.id == self.user_id and m.type in (
-                            discord.MessageType.default, discord.MessageType.reply) \
-                            and not self.handled(m):
-                        missed.append(m)
+            for channel_id, days in ((self.channel_id, CATCH_UP_DAYS),
+                                     (self.incidents_channel_id, INCIDENT_CATCH_UP_DAYS)):
+                if not channel_id:
+                    continue
+                channel = self.get_channel(channel_id)
+                if channel is None:
+                    log.error("catch-up: channel %s not visible", channel_id)
+                    continue
+                after = datetime.now(timezone.utc) - timedelta(days=days)
+                for ch in [channel, *channel.threads]:  # threads: active ones
+                    async for m in ch.history(after=after, oldest_first=True, limit=200):
+                        if m.author.id == self.user_id and m.type in (
+                                discord.MessageType.default, discord.MessageType.reply) \
+                                and not self.handled(m):
+                            missed.append(m)
             missed.sort(key=lambda m: m.created_at)
             log.info("catch-up: %d unhandled message(s)", len(missed))
             for m in missed:
@@ -362,6 +404,10 @@ class IdeaBot(discord.Client):
         if self.pr_channel_id and self.pr_channel_id in (
                 ch.id, getattr(ch, "parent_id", None)):
             await self.handle_pr(msg)
+            return
+        if self.incidents_channel_id and self.incidents_channel_id in (
+                ch.id, getattr(ch, "parent_id", None)):
+            await self.handle_incident(msg)
             return
         if isinstance(ch, discord.Thread) and ch.parent_id == self.channel_id:
             session = self.threads.get(str(ch.id))
@@ -403,6 +449,60 @@ class IdeaBot(discord.Client):
             except discord.DiscordException:
                 pass
 
+    async def handle_incident(self, msg):
+        """A reply about an incident: in its thread, as a Discord reply to the
+        post in the channel, or a new message in the channel (its own thread)."""
+        text = message_text(msg)
+        if not text:
+            return
+        quiet = discord.AllowedMentions.none()
+        try:
+            ch = msg.channel
+            moved = False
+            if isinstance(ch, discord.Thread):
+                thread = ch
+                post = await self.fetch_post(ch.parent, ch.id)
+            elif msg.reference and msg.reference.message_id:
+                post = await self.fetch_post(ch, msg.reference.message_id)
+                thread = msg.guild.get_thread(msg.reference.message_id)
+                if thread is None and post is not None:
+                    thread = await post.create_thread(
+                        name=(post.content.strip("* \n").splitlines() or ["incident"])[0][:95] or "incident")
+                moved = thread is not None
+                thread = thread or await msg.create_thread(name=text.splitlines()[0][:95])
+            else:
+                post = None
+                thread = msg.guild.get_thread(msg.id) or await msg.create_thread(
+                    name=text.splitlines()[0][:95] or "question")
+            context = post.content if post is not None else ""
+            if self.incident_lock.locked():
+                await thread.send("Queued behind another triage reply.")
+            async with self.incident_lock:
+                await msg.add_reaction("⏳")
+                if moved:
+                    await thread.send(f"Your reply in the channel, answered here:\n> {text[:300]}",
+                                      allowed_mentions=quiet)
+                async with thread.typing():
+                    ok, answer = await run_reply_triage(thread.id, text, context)
+                for part in chunks(answer):
+                    await thread.send(part, allowed_mentions=quiet)
+                await msg.remove_reaction("⏳", self.user)
+                await msg.add_reaction("✅" if ok else "❌")
+        except Exception:
+            log.exception("incident reply failed")
+            try:
+                await msg.add_reaction("❌")
+            except discord.DiscordException:
+                pass
+
+    @staticmethod
+    async def fetch_post(channel, message_id):
+        """The message a thread was started on, or a reply points to."""
+        try:
+            return await channel.fetch_message(message_id)
+        except (discord.DiscordException, AttributeError):
+            return None
+
     async def handle(self, msg, thread, template, session):
         text = message_text(msg)
         if not text:
@@ -442,9 +542,10 @@ def main():
         user_id = int(os.environ["IDEA_BOT_USER_ID"])
         channel_id = int(os.environ["IDEA_BOT_CHANNEL_ID"])
         pr_channel_id = int(os.environ.get("IDEA_BOT_PR_CHANNEL_ID") or 0) or None
+        incidents_id = int(os.environ.get("INCIDENTS_CHANNEL_ID") or 0) or None
     except (KeyError, ValueError) as e:
         sys.exit(f"missing or bad config {e}; see projects/idea-bot/README.md")
-    IdeaBot(user_id, channel_id, pr_channel_id).run(token, log_handler=None)
+    IdeaBot(user_id, channel_id, pr_channel_id, incidents_id).run(token, log_handler=None)
 
 
 if __name__ == "__main__":

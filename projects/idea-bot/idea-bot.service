@@ -7,6 +7,9 @@ EnvironmentFile=%h/.config/idea-bot/env
 # NTFY_HEALTH_TOKEN for the lost/back pushes; optional ("-"). bot.py strips
 # NTFY_* and DISCORD_* from the headless claude's environment.
 EnvironmentFile=-%h/code/homelab/.env.ntfy
+# INCIDENTS_CHANNEL_ID: answer replies in #incidents (claude-auto-remediation);
+# optional ("-"), without it replies there are ignored.
+EnvironmentFile=-%h/.config/claude-triage/env
 # ~/.local/bin is not on a user unit's PATH: without it the pre-push hook
 # cannot find gitleaks and pushes unscanned (happened on the first run).
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin

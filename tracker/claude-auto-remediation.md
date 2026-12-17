@@ -2,16 +2,18 @@
 **Status:** Active
 **Priority:** P2
 **Cost:** ₹0 (runs on the Claude subscription; each run spends plan allowance)
-**Effort:** ~4 evenings (10-13h) left for phases 1-2; phase 0 done 2026-12-13
+**Effort:** ~3 evenings (7-9h) left: phase 1, then phase 2's "apply" step; phase 0 done 2026-12-13, phase 2 replies 2026-12-17
 
 #### Open items
 - [ ] **Pramod:** confirm claude.ai Settings -> Usage has extra usage off (phase 0 is armed, so runs draw on the plan)
 - [ ] **Pramod:** review the phase 1 plan below before it is built
 - [ ] **Together, after the review:** pick the fixed list of fixes (used by phases 1 and 2)
+- [ ] **Pramod:** try a reply in an `#incidents` thread ("why?", "is it fixed?") and say if the answers help
+- [ ] **Claude, after phase 1:** let a Discord reply apply a fix from the fixed list (phase 2's "apply" step)
 - [ ] **Together, after a few weeks armed:** judge phase 0's real diagnoses (`~/.local/state/claude-triage/runs.log`); go on to phase 1 only if they are right
 
 **Why:** in the week to 2026-12-13 three failures each sat broken until a human noticed and asked Claude in an interactive session. The watchdogs detect well but can only do their one fixed action, so anything new loops or waits (user, 2026-12-13: "can we create hooks or something for claude to intervene and auto resolve and send ntfy").
-**State:** phase 0 built 2026-12-13 in [`projects/claude-auto-remediation/`](../projects/claude-auto-remediation/README.md): diagnose-only triage posted in Discord `#incidents`, **armed 2026-12-13**. `tinxy-watchdog` and `spotify-listed-watchdog` call it when their own fix failed. Phases 1-2 are not built.
+**State:** phase 0 built 2026-12-13 in [`projects/claude-auto-remediation/`](../projects/claude-auto-remediation/README.md): diagnose-only triage posted in Discord `#incidents`, **armed 2026-12-13**. `tinxy-watchdog` and `spotify-listed-watchdog` call it when their own fix failed. **Phase 2 replies built 2026-12-17:** each post gets its own thread, and the idea-bot answers replies there by resuming the triage session read-only. Phase 1 and phase 2's "apply a fix" step are not built.
 
 #### Feasibility: yes
 - **Known pattern, already running here twice.** `claude -p` headless with a tool allowlist runs on xero today in the idea-bot ([`idea-bot.md`](idea-bot.md): `claude -p --agent idea-dump`, `--permission-mode dontAsk`, subscription login) and in the commit hook (`tools/repo-tools/fix_open_items.sh`, Read/Edit only).
@@ -154,3 +156,10 @@ Nothing to buy: runs on xero with the existing Claude login, ntfy and HA token.
   - Phase 2 becomes "reply in Discord" instead of ntfy buttons. Not built: first see how phase 0 does.
 - 2026-12-13: phase 0 armed by the user. From here its real diagnoses are being judged.
 - 2026-12-15: Discord two-factor login is on (user: authenticator app already enabled), so that condition for phase 2 is met.
+- 2026-12-17: phase 2 replies built (user: "do both" - a thread per post, and replies answered).
+  - **Why:** a reply to an `#incidents` post did nothing, and replies sat loose in the channel, because the bot only listened in `#ideas` and `#pr-watch`.
+  - **Threads:** `post_incident.sh` opens a thread on each post and prints `discord thread <id>`; `run_triage.sh` keeps its session (no more `--no-session-persistence`, except the probe) and saves thread -> session in `~/.local/state/claude-triage/threads/`.
+  - **Replies:** the idea-bot routes `#incidents` (a thread reply, a Discord reply to a post, a new message) to `reply_triage.sh`. It resumes the session, or starts fresh with the post as context, under the same fence (`triage_lib.sh`, shared with `run_triage.sh`). It caps replies at 20 a day, and catch-up looks back 1 day.
+  - **Not built:** applying a fix from Discord. That needs phase 1's fixed list, which is not agreed yet. Replies say "open a session" instead.
+  - **Tests:** `test_post_incident.sh` 10/10, `test_reply_triage.sh` 16/16, `test_triage.sh` passes, `test_incident_routing.py`, `test_pr_routing.py` and `test_watchdog.py` pass. Fence probe re-run after the refactor: passed, 8 denials.
+  - **Live:** after the restart, catch-up answered the user's earlier reply in `#incidents` in a new thread. Fresh run, 18s, ~$0.14 at list rates. The thread's session was saved.

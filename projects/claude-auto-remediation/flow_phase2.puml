@@ -1,7 +1,7 @@
 @startuml flow_phase2
-' Planned: tracker/claude-auto-remediation.md, "Approval" option C.
+' tracker/claude-auto-remediation.md, "Approval" option C. Replies: reply_triage.sh.
 !include style.iuml
-title Phase 2 - reply in Discord to apply a fix (planned, not built)
+title Phase 2 - reply in Discord (replies built 2026-12-17; applying a fix planned)
 hide footbox
 
 participant "Watchdog" as W
@@ -12,18 +12,19 @@ actor "You" as Y
 
 W -> C : my fix did not work
 C -> C : diagnose, read-only
-C -> D : cause + proposed fix
+C -> D : cause + proposed fix,\nin its own thread
 D -> Y : notification
-alt you reply "fix it"
+alt you reply "fix it" (planned: needs phase 1's fixed list)
   Y -> B : reply in the thread
   B -> C : resume the **same** session
   C -> C : still broken?
   C -> C : apply the fix, if it is on the fixed list,\nthen check it worked
   C -> D : "Fixed" or "Tried, still broken"\nor "needs a Claude session"
-else you ask "why?" or "try X instead"
+else you ask "why?" or "check X" (built, read-only)
   Y -> B : reply in the thread
   B -> C : resume the same session
-  C -> D : answer
+  C -> C : look further, read-only
+  C -> D : answer in the thread
 else you do nothing
   note over C, B : nothing runs
 end

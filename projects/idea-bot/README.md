@@ -31,6 +31,16 @@ The same bot answers questions about your GitHub PRs there. It runs [`projects/p
 - **Haiku, no tools, no repo context** - none of the idea-dump permissions below apply.
 - **No catch-up:** questions sent while the bot was down are dropped.
 
+## Incident replies in `#incidents`
+
+Claude triage ([`claude-auto-remediation`](../claude-auto-remediation/README.md)) posts its diagnoses there, each in its own thread. The bot answers your replies.
+
+- **On when** `INCIDENTS_CHANNEL_ID` is set; the unit loads it from `~/.config/claude-triage/env`. Unset = off.
+- **Where:** a reply in a post's thread; a Discord "reply" to a post in the channel (answered in the post's thread, opened if missing); a new message in the channel (its own thread).
+- **What runs:** `projects/claude-auto-remediation/reply_triage.sh`, which resumes the triage session **read-only** (the triage fence, not the idea-dump permissions). It cannot apply fixes.
+- **Own lock**, so an idea run does not hold up a reply. Up to ~22 min (a failed resume plus a fresh run).
+- **Catch-up looks back 1 day** (`INCIDENT_CATCH_UP_DAYS`), not 7.
+
 ## Diagrams
 
 Every part and what talks to what (source `architecture.puml`):
@@ -66,9 +76,10 @@ Headless runs use `--permission-mode dontAsk`: anything not on the list in `bot.
 | File | What |
 |---|---|
 | `bot.py` | the bot (uv script, `discord.py`); `--probe` runs the Claude side without Discord |
-| `idea-bot.service` | `systemd --user` unit; also loads `.env.ntfy` for `NTFY_HEALTH_TOKEN` |
+| `idea-bot.service` | `systemd --user` unit; also loads `.env.ntfy` for `NTFY_HEALTH_TOKEN` and `~/.config/claude-triage/env` for `INCIDENTS_CHANNEL_ID` |
 | `list_unhandled.py` | dry run of the catch-up: which of your recent messages the bot has not handled. Read-only |
 | `test_pr_routing.py` | offline test: `#pr-watch` questions, follow-ups and failures go where they should |
+| `test_incident_routing.py` | offline test: `#incidents` replies (in a thread, a Discord reply, a new message) reach `reply_triage.sh` with the right thread and post |
 | `test_watchdog.py` | offline test of the watchdog, outage push and the secret-free agent env |
 | `*.puml` + `render_diagrams.sh` | the diagrams above (renders `.svg`/`.png`) |
 | `assets/banner.svg` + `render_banner.sh` | Discord profile banner (1360×480); upload `banner.png` in the Developer Portal → Bot → Banner |
@@ -108,11 +119,13 @@ Headless runs use `--permission-mode dontAsk`: anything not on the list in `bot.
 ## Operate
 
 ```sh
-systemctl --user restart idea-bot          # after editing bot.py
+systemctl --user daemon-reload && systemctl --user restart idea-bot   # after editing bot.py or the unit
 journalctl --user -u idea-bot -n 50        # what it did
 projects/idea-bot/bot.py --probe "..."     # run the Claude side by hand, same flags
 projects/idea-bot/list_unhandled.py        # what the next catch-up would process
 "$(ls -d ~/.cache/uv/environments-v2/bot-*/bin/python3 | head -1)" projects/idea-bot/test_watchdog.py
+"$(ls -d ~/.cache/uv/environments-v2/bot-*/bin/python3 | head -1)" projects/idea-bot/test_pr_routing.py
+"$(ls -d ~/.cache/uv/environments-v2/bot-*/bin/python3 | head -1)" projects/idea-bot/test_incident_routing.py
 ```
 
 ## Traps
