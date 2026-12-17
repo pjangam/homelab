@@ -69,3 +69,4 @@ ESP32-C6, diffused RGB LED (3-lens beacon), USB-C powered, <0.5W. Open-source - 
 - 2026-12-15: second review, of the session lifetime change; all six findings fixed. Sessions are now matched by the pid of their Claude process instead of tmux pane, a sleeping laptop is remembered for 14 days, and a prompt is pushed exactly once across sleep and restarts.
 - 2026-12-16: the menu bar dot came and went (user): macOS hides it when the bar is full, the app itself had run for 21 hours. Added ⌃⌥⌘L, and opening the app again, to show the card without the dot.
 - 2026-12-17: deleting a Remote Control (desktop app) session ends its process, fires `SessionEnd` and clears its row in seconds; README updated. Archive still to test.
+- 2026-12-17: a `/rename` name now shows on the light (user: phone sessions all read `homelab`). `set-status.sh` reads the last `custom-title` from the transcript; verified as `homelab:tester`.
