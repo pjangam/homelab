@@ -1,0 +1,23 @@
+[Unit]
+Description=Claude Code Remote Control: start sessions on xero from the phone/web (services/claude-rc)
+
+[Service]
+WorkingDirectory=%h/code/homelab
+# ~/.local/bin is not on a user unit's PATH; sessions spawned from here need
+# claude, uv and gitleaks (the pre-push hook) on it.
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Tags these sessions in the Claude usage dashboard (services/claude-usage).
+Environment=OTEL_RESOURCE_ATTRIBUTES=purpose=remote-control
+# After=network-online.target is a silent no-op in user units: after a power
+# cut the router can come up after xero, so wait for Anthropic here.
+ExecStartPre=/bin/sh -c 'until curl -sS -o /dev/null --max-time 10 https://api.anthropic.com; do sleep 10; done'
+TimeoutStartSec=0
+ExecStart=%h/.local/bin/claude remote-control --name homelab --spawn same-dir
+# A normal stop (SIGTERM) must not leave the unit "failed": healthcheck alarms on that.
+SuccessExitStatus=143 SIGTERM
+# always, not on-failure: the server exits by itself after ~10 min offline.
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=default.target
