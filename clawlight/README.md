@@ -336,6 +336,12 @@ A few consequences worth knowing:
   Needs `lsof` on the far machine, and only announces from Linux (it reads
   `/proc/<pid>/environ`); a macOS client is local and already handled
   directly.
+- **On the iPhone, Float can take two taps** - the page starts the hidden video
+  playing on load, but iOS can refuse that autoplay (Low Power Mode, Safari's
+  per-site Auto-Play setting, and Orion the same). The video then never gets a
+  frame, and PiP needs one. So the first tap starts the video ("Tap again to
+  float") and the second floats it. Before 2026-12-17 the button just stayed
+  greyed out.
 - **In Safari and iOS you can't click the PiP window** - it's a video frame, not
   a page (Chromium floats a real one, where you can). There, jumping
   happens from the actual page, which is also where an ntfy notification's

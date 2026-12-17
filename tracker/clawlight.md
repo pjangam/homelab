@@ -70,3 +70,4 @@ ESP32-C6, diffused RGB LED (3-lens beacon), USB-C powered, <0.5W. Open-source - 
 - 2026-12-17: deleting a Remote Control (desktop app) session ends its process, fires `SessionEnd` and clears its row in seconds; README updated. Archive still to test.
 - 2026-12-17: a `/rename` name now shows on the light (user: phone sessions all read `homelab`). `set-status.sh` reads the last `custom-title` from the transcript; verified as `homelab:tester`.
 - 2026-12-17: tested by the user on a real phone session: `/rename` shows on the light, and archiving a Remote Control session clears its row like delete does.
+- 2026-12-17: Float stayed greyed out on the iPhone (Safari and Orion). Not the card change: the September page failed the same way. iOS had refused the muted autoplay, so the hidden video never got a frame. Float now stays tappable; the first tap starts the video, the second floats it. Confirmed by the user in both browsers.

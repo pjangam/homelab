@@ -590,24 +590,34 @@ if (new URLSearchParams(window.location.search).has('card')) {
   video.play().catch(() => {}); // autoplay may be deferred; harmless either way
   drawCanvas(); // pushes the first frame now that videoTrack exists
 
-  floatBtn.disabled = true;
-  video.addEventListener('loadedmetadata', () => { floatBtn.disabled = false; }, { once: true });
-
+  // Autoplay can be refused (iOS Low Power Mode, Safari's per-site Auto-Play
+  // setting), and then the video never gets a frame. So the button stays
+  // enabled: a tap on a video that has not started starts it - a real tap is
+  // always allowed to - and the next tap floats it.
+  let pipBusy = false; // only one PiP request may be in flight; a second throws
   floatBtn.addEventListener('click', () => {
-    if (floatBtn.disabled) return; // a request is already in flight
+    if (pipBusy) return;
     if (document.pictureInPictureElement) {
       document.exitPictureInPicture().catch(() => {});
       return;
     }
-    // Only one PiP request may be in flight at a time - the browser throws if
-    // a second call overlaps the first. Disable the button for the duration.
-    floatBtn.disabled = true;
+    if (video.readyState < 1) {
+      floatBtn.textContent = 'Starting…';
+      video.addEventListener('loadedmetadata', () => { floatBtn.textContent = 'Tap again to float'; }, { once: true });
+      video.play().catch((e) => {
+        unsupportedEl.textContent = 'Could not start the video: ' + e.message;
+        unsupportedEl.hidden = false;
+      });
+      drawCanvas(); // push a frame for the now-playing video
+      return;
+    }
+    pipBusy = true;
     video.requestPictureInPicture()
       .catch((e) => {
         unsupportedEl.textContent = 'Could not start Picture-in-Picture: ' + e.message;
         unsupportedEl.hidden = false;
       })
-      .finally(() => { floatBtn.disabled = false; });
+      .finally(() => { pipBusy = false; });
   });
   video.addEventListener('leavepictureinpicture', () => {
     floatBtn.textContent = 'Float';
