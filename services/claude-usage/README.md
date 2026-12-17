@@ -13,7 +13,7 @@ How many tokens Claude Code used, and on what: homelab or other repos, your own 
 | `vcs_repository_name` | the git repo Claude ran in (`homelab`, ...); missing outside a repo | Claude Code |
 | `vcs_owner_name` | the repo's GitHub owner. Anything not `pjangam` counts as **work** | Claude Code |
 | `client`, `task` | from the folder: `~/code/techspian/<client>/<task>`. Also counts as **work** | `work-labels.zsh`, on the Macs |
-| `purpose` | `ideas-bot`, `pr-query`, `incidents`, `commit-hook`; missing = a session you started | `OTEL_RESOURCE_ATTRIBUTES` in `projects/idea-bot/bot.py`, `projects/pr-watch/pr_query.py`, `projects/claude-auto-remediation/run_triage.sh`, `tools/repo-tools/fix_open_items.sh` |
+| `purpose` | `ideas-bot`, `pr-query`, `incidents`, `commit-hook`, `remote-control`; missing = a session you started | `OTEL_RESOURCE_ATTRIBUTES` in `projects/idea-bot/bot.py`, `projects/pr-watch/pr_query.py`, `projects/claude-auto-remediation/run_triage.sh`, `tools/repo-tools/fix_open_items.sh`, `services/claude-rc/claude-rc.service` |
 | `machine` | a Mac's own name | `work-labels.zsh` |
 | `host_name` | the hostname; on a Mac it follows the network, so the dashboard prefers `machine` | Claude Code |
 | `query_source` | `main`, `subagent`, `auxiliary` (titles, summaries) | Claude Code |
@@ -28,6 +28,7 @@ How many tokens Claude Code used, and on what: homelab or other repos, your own 
 |---|---|
 | xero | yes, since 2026-12-13 |
 | Macs | each needs the setup below once; until then "total" means xero only |
+| Cloud sessions (Duet, claude.ai/code) | **never**: they run on Anthropic's machines, which don't read the local settings or reach the tailnet. See their usage in the app under Settings > Usage |
 
 ### Add a Mac
 1. Connect Tailscale on the Mac.
