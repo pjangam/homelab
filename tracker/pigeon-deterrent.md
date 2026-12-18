@@ -1,7 +1,7 @@
 # Pigeon deterrent: camera that recognises pigeons and squirts water (balcony railing/parapet)
 **Status:** Backlog
 **Priority:** P3
-**Cost:** ₹4,400-8,600
+**Cost:** ₹800-5,300 (₹2,300-4,100 with the recommended Tapo C100)
 **Effort:** ~3-4 weekends (20-30h)
 
 #### Open items
@@ -9,8 +9,10 @@
 - [ ] **Pramod:** say what is below the railing: can a little water fall there? (a no kills the water version)
 - [ ] **Pramod:** say whether a balcony net is acceptable; it is cheaper and works better, so the build is only worth it for the fun or the open view
 - [ ] **Pramod:** give read access to `gitlab.com/pjangam/hackathon_2024`, or paste its README and main script; it could not be read on 2026-12-18
+- [ ] **Pramod:** say whether a rain-sheltered spot or a window faces the railing, with power and Wi-Fi (decides indoor C100 or outdoor bullet)
+- [ ] **Pramod:** say whether an old phone is spare; it could be the trial camera for ₹0
 - [ ] **Claude, after the photos:** run them through a stock detector and report how many pigeons it finds
-- [ ] **Pramod, after the photo test passes:** buy the camera only; the water parts wait until phase 2 has logged real visits
+- [ ] **Pramod, after the photo test passes:** buy the camera only (Tapo C100 if the spot is sheltered); the water parts wait until phase 2 has logged real visits
 
 **Why:** pigeons roost on the balcony railing/parapet. On 2026-12-18 Pramod sent the Aisekar S1 Kickstarter through the idea bot and asked for the same thing aimed at pigeons instead of dogs and cats, building on his 2024 hackathon project.
 **State:** researched 2026-12-18, nothing built or bought. The earlier plan (PIR and valve, no recognition) is replaced: recognition is now wanted, and two of the old blockers look solvable (see "What changed").
@@ -36,7 +38,7 @@
 | Option | Cost | Verdict |
 |---|---|---|
 | **Balcony net** | ~₹15-30/sq ft fitted, ₹8-40 at the extremes ([NoBroker](https://www.nobrokerhood.com/blog/pigeon-net-for-balcony-installation/)); ~₹1,200-2,400 for an assumed 80 sq ft opening | **Best if the only goal is no pigeons.** Exclusion has the strongest evidence ([USDA](https://aphis.prod.usda.gov/sites/default/files/Bird-Dispersal-Techniques-WDM-Technical-Series.pdf)), needs no power. Costs the open view |
-| **Aisekar S1** | Kickstarter tiers from US$767 for one unit ([TopNice](https://topnice.com/project/aisekar-s1/)), before shipping and duty | **Rejected:** campaign closed 2026-11-22, and 10x or more the DIY cost |
+| **Aisekar S1** | Kickstarter tiers from US$767 for one unit ([TopNice](https://topnice.com/project/aisekar-s1/)), before shipping and duty | **Rejected:** campaign closed 2026-11-22, and many times the DIY cost |
 | Ultrasonic repeller | not priced | **Rejected:** studies found no effect on feral pigeons ([1988 trial](https://escholarship.org/uc/item/04f8f8x4)) |
 | PIR sprinkler (the old plan) | not priced | **Fallback:** simpler, but it would also squirt people |
 
@@ -56,8 +58,22 @@ camera --RTSP--> Frigate on xero --MQTT "bird"--> HA rules --> ESP32 --> MOSFET 
 - **Replace Rekognition with a local model.** It is a cloud call: it stops in an ISP outage, bills per image and sends balcony pictures out.
 - **Frigate over a custom script:** it does motion gating, the `bird` label, snapshots and MQTT already. Its [bird classification](https://docs.frigate.video/configuration/bird_classification) runs locally and can name species later.
 - **Fixed nozzle before pan/tilt.** Pigeons use the same railing, so aim once. Servos add the alignment work that overruns; add them only if one nozzle cannot cover the spots.
-- **Camera:** it must have RTSP, so mains powered. Tapo's wired cameras support it, its battery ones generally do not ([TP-Link](https://www.tp-link.com/us/support/faq/2680/)). C320WS is on that list; C510W was not seen on it, so confirm before buying.
-- **Rejected boards:** ESP32-CAM cannot run a useful detector itself; the wol Pi 3B has 1GB RAM and other jobs.
+- **Camera:** a cheap one, see "Camera options". It must stream RTSP to xero, so mains powered.
+- **Rejected board:** the wol Pi 3B as the detector, with 1GB RAM and other jobs.
+
+#### Camera options
+**A ₹4,000 camera is overkill for this job (Pramod, 2026-12-18).** It only has to see the railing in daylight; night vision and pan/tilt are not needed.
+
+| Option | Price | Verdict |
+|---|---|---|
+| Old phone running a camera app | ₹0 if one is spare | **Trial only:** heat and charging 24/7 make it a poor permanent camera. Not the baby monitor iPhone SE |
+| ESP32-CAM | ~₹560-850 ([Punoscho](https://punoscho.in/product/esp32-cam-board-with-2mp-camera/), [KSP](https://kspelectronics.in/product/esp32-cam-wifi-bluetooth-development-board-ov2640/)) | **Not recommended:** weaker picture, and users report trouble getting its MJPEG stream into Frigate ([HA thread](https://community.home-assistant.io/t/esp32-cam-with-frigate-getting-mjpeg-stream-working-with-frigate/515629)). It cannot run a useful detector itself |
+| **Tapo C100** (1080p, indoor, fixed) | ~₹1,499 ([Flipkart](https://www.flipkart.com/tp-link-tapo-c100-ip-wi-fi-1080p-2mp-home-smart-security-camera/p/itm9ee6ac0379424)) | **Recommended** if it can sit out of rain and sun, or inside a window. TP-Link says its wired Tapo cameras support RTSP ([FAQ](https://www.tp-link.com/us/support/faq/2680/)) |
+| Outdoor bullet: Maizic TwinView, JRONJ, Trueview 3MP | ~₹1,799 / ~₹2,250 / ~₹2,699 | **Only if it will get wet.** JRONJ is sold as ONVIF but its IP rating was not seen; the other two are listed IP66 but RTSP/ONVIF was not confirmed |
+| Tapo C510W / C320WS | ~₹3,599 / ~₹5,999 | **Rejected: overkill.** The first version of this file priced these |
+
+- **Prices** are from web search results on 2026-12-18, some undated; check them live.
+- **No zoom on the C100,** so it must sit fairly close to the railing. The photo test should copy its position.
 
 **Rules that decide whether it works**
 - **Never fire when a person is in view**, or when detection is stale. Children use balconies; add a physical off switch too.
@@ -70,7 +86,6 @@ camera --RTSP--> Frigate on xero --MQTT "bird"--> HA rules --> ESP32 --> MOSFET 
 #### Parts
 ```parts
 qty | item | est | note
-1 | Outdoor Wi-Fi camera with RTSP (Tapo C320WS or C510W) | 3600-6000 | online or electronics store; C510W ~3,599 on a price tracker (Oct 2026), C320WS ~5,999 retail; buy first
 1 | ESP32 dev board | 0-500 | check the drawer first: spares exist but other projects claim them
 1 | 12V diaphragm pump | 300-700 | local shop, estimate; after phase 2
 1 | nozzle and tubing | 100-300 | local, estimate; after phase 2
@@ -78,11 +93,20 @@ qty | item | est | note
 1 | logic-level MOSFET module and flyback diode | 50-150 | local, estimate
 1 | 12V 2A supply | 200-400 | local, estimate; check the pump's current first
 1 | weatherproof box and cable glands | 150-300 | local, estimate
+# Option 1 - Tapo C100, sheltered spot (recommended)
+1 | Tapo C100 Wi-Fi camera | 1500 | Flipkart ~1,499 or an electronics store; indoor model; buy first
+# Option 2 - outdoor bullet, if it will get wet
+1 | Outdoor Wi-Fi bullet camera with RTSP/ONVIF | 1800-2700 | online; confirm RTSP/ONVIF and IP66 before buying; buy first
+# Option 3 - old phone, trial only
+1 | Old phone and charger | 0 | only if one is spare
+# Option 4 - ESP32-CAM, not recommended
+1 | ESP32-CAM with OV2640 | 560-850 | online or local; weak picture, awkward stream
 ```
 
 #### Cost detail
-- **Header total:** everything above, ₹4,400-8,550 rounded up. Only the camera prices come from listings.
-- **Detection only (phases 1-2):** ₹3,600-6,000.
+- **Everything except the camera:** ₹800-2,550, all estimates.
+- **With the camera:** ₹2,300-4,050 on the C100, ₹2,600-5,250 on an outdoor bullet, ₹800-2,550 on an old phone. The header spans all of these, rounded up.
+- **Detection only (phases 1-2):** ₹0 on an old phone, ~₹1,500 on the C100, up to ₹2,700 on a bullet.
 - **Cheaper:** the photo test is ₹0. The net is about ₹1,200-2,400 and ends the project.
 
 #### Effort detail
@@ -107,3 +131,4 @@ qty | item | est | note
 #### Log
 - 2026-09-04: noted, as a PIR sensor and a valve with no image recognition.
 - 2026-12-18: Pramod sent the Aisekar S1 link and his hackathon repo through the idea bot. Rewritten around local pigeon recognition, budgeted, old blockers rechecked. The GitLab repo and the Kickstarter page could not be read.
+- 2026-12-18: Pramod: a ₹4,000 camera is overkill. Cheaper cameras compared, Tapo C100 recommended for a sheltered spot, C510W/C320WS dropped; the total fell from ₹4,400-8,600.
