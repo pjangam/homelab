@@ -2,7 +2,7 @@
 
 **Generated from `tracker/` by `tools/repo-tools/tracker.py index` - do not edit by hand.** One file per project lives in [`tracker/`](tracker/); how they work is in [`tracker/README.md`](tracker/README.md). The dashboard: `https://xero.<tailnet>/projects`.
 
-## 🟢 Active (26) · ₹20,239-₹27,319 + 5 unbudgeted
+## 🟢 Active (27) · ₹20,239-₹27,319 + 5 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -29,6 +29,7 @@
 | [OpenClaw (self-hosted always-on AI agent) - fenced trial](tracker/openclaw.md) | P3 | ₹0 if the claude-cli route counts as the Claude plan; otherwise extra usage (kept off, so the trial stops instead) | ~1 evening (3-4h) for a read-only trial |
 | [Peer-to-peer sensitive document sync (Syncthing) - Dropbox replacement](tracker/syncthing-doc-sync.md) | P3 | ? | ? |
 | [PR watch (Discord post when my GitHub PRs change)](tracker/pr-watch.md) | P3 | ₹0 | ~1-2 evenings (built 2026-11-30, running since 2026-12-01; questions added 2026-12-16) |
+| [spotifyd loses its Spotify session; the watchdog's restart cut the music](tracker/spotifyd-session-drops.md) | P3 | ₹0 | 1 evening (done); moving to a fixed release is minutes |
 | [Use xero's spare RAM](tracker/xero-spare-ram.md) | P3 | ? | ? |
 | [Vaultwarden on its own hostname (vault.<tailnet>)](tracker/vaultwarden-own-hostname.md) | P3 | ₹0 | ~1 evening left (re-point clients, retire the old name) |
 | [Voice assistant (HA Assist): Spotify, room replies, wake word](tracker/voice-assistant.md) | P3 | ₹40-120 (bedroom button) | ~1 evening |

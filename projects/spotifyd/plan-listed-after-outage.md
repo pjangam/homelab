@@ -36,6 +36,8 @@ Source: `listed_after_outage.puml`; re-render with `render_diagrams.sh` and comm
 - **Outage window: 60 minutes** - HA's spotcast sensor came back ~35 minutes after the internet that day, behind an HA restart, so 30 was too short.
 - **Internet check: ping** `1.1.1.1` / `8.8.8.8`. A lookup through the Pi-hole was rejected: it answers from its cache while the upstream is down.
 
+- **Playing music wins over both graces** (2026-12-18): a host that is playing is not restarted until the music stops, 60 minutes at most.
+
 ## Tests
 
 - `test_watchdog_spotify_listed.sh` (stubs the check, the restart, the internet check and `logger`):

@@ -29,7 +29,11 @@
 # repeated flapping (a one-off hang is fine to silently self-heal; restarting
 # every few minutes means something's actually wrong and needs a look).
 #
-# Run via cron every 5 minutes.
+# None of these restarts happens while spotifyd is playing (since 2026-12-18,
+# when a restart most likely cut a 17 min song): it waits for the music to
+# stop, for PLAYING_MAX_MIN at most so a stuck player can't block it forever.
+#
+# Run every 5 minutes: a systemd timer on xero (jobs.toml), cron on the Pi.
 set -uo pipefail
 
 STATE_DIR="$HOME/.cache/spotifyd-watchdog"
@@ -37,6 +41,9 @@ DOWN_SINCE_FILE="$STATE_DIR/down-since"
 RESTART_LOG="$STATE_DIR/restarts.log"
 DOWN_THRESHOLD_MIN=15
 SESSION_GRACE_MIN=5
+PLAYING_MAX_MIN="${PLAYING_MAX_MIN:-60}"
+PLAYING="${PLAYING:-$(dirname "$(readlink -f "$0")")/spotifyd_playing.sh}"
+DEFER_FILE="$STATE_DIR/restart-deferred" # "<pid> <unix time the wait started>"
 LOG_TAG="spotifyd-watchdog"
 
 # cron runs with no XDG_RUNTIME_DIR, so `systemctl --user` fails with
@@ -61,7 +68,27 @@ fi
 # spotifyd lines only exist in the system journal (readable through `adm`).
 journal=$(journalctl _PID="$pid" -o short-unix --no-pager 2>/dev/null)
 
+# The wait ends with the fault: any run that isn't deferring clears it, so a
+# later fault gets its own full PLAYING_MAX_MIN.
+deferring=false
+trap '$deferring || rm -f "$DEFER_FILE"' EXIT
+
 restart() { # reason
+  local dpid="" since="" now
+  now=$(date +%s)
+  if "$PLAYING" "$pid"; then
+    [ -f "$DEFER_FILE" ] && read -r dpid since < "$DEFER_FILE"
+    if [ "$dpid" != "$pid" ] || ! [[ "$since" =~ ^[0-9]+$ ]]; then
+      since=$now
+      echo "$pid $now" > "$DEFER_FILE"
+      logger -t "$LOG_TAG" "$1 (pid $pid) - music is playing, waiting up to ${PLAYING_MAX_MIN}m for it to stop"
+    fi
+    if [ $(( (now - since) / 60 )) -lt "$PLAYING_MAX_MIN" ]; then
+      deferring=true
+      exit 0
+    fi
+    logger -t "$LOG_TAG" "still playing after ${PLAYING_MAX_MIN}m - not waiting any longer"
+  fi
   logger -t "$LOG_TAG" "$1 (pid $pid) - restarting"
   systemctl --user restart spotifyd
   rm -f "$DOWN_SINCE_FILE"
@@ -109,11 +136,7 @@ now=$(date +%s)
 elapsed_min=$(( (now - down_since) / 60 ))
 
 if [ "$elapsed_min" -ge "$DOWN_THRESHOLD_MIN" ]; then
-  logger -t "$LOG_TAG" "spotifyd stuck for ${elapsed_min}m - restarting"
-  systemctl --user restart spotifyd
-  rm -f "$DOWN_SINCE_FILE"
-  date -Iseconds >> "$RESTART_LOG"
-  logger -t "$LOG_TAG" "spotifyd restarted"
+  restart "spotifyd stuck for ${elapsed_min}m"
 else
   logger -t "$LOG_TAG" "spotifyd stuck for ${elapsed_min}m (threshold ${DOWN_THRESHOLD_MIN}m) - waiting"
 fi

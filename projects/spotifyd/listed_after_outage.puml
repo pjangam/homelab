@@ -37,8 +37,13 @@ repeat :next host (xero, raspberrypi);
       elseif (restarted this host\nin the last 60 min?) then (yes)
         :skip (cooldown)\nhealthcheck alerts if it stays missing;
       else (no)
-        :restart spotifyd\n(xero locally, Pi over ssh);
-        :log restart, write last-restart;
+        #E3F2FD:spotifyd_playing.sh on that host\n(since 2026-12-18, in blue);
+        if (playing, and waited\nless than 60 min?) then (yes)
+          #E3F2FD:wait for the music to stop;
+        else (no)
+          :restart spotifyd\n(xero locally, Pi over ssh);
+          :log restart, write last-restart;
+        endif
       endif
   endif
 repeat while (more hosts?) is (yes)

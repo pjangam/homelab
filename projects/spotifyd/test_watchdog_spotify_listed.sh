@@ -12,7 +12,8 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 fails=0
-export STATE_DIR="$T/state" HOSTS="raspberrypi" CHECK="$T/check" RESTART_CMD="$T/restart" NET_CHECK="$T/net" TRIAGE="$T/triage" LOGGED_IN="$T/logged_in"
+export STATE_DIR="$T/state" HOSTS="raspberrypi" CHECK="$T/check" RESTART_CMD="$T/restart" NET_CHECK="$T/net" TRIAGE="$T/triage" LOGGED_IN="$T/logged_in" PLAYING_CMD="$T/playing"
+printf '#!/bin/sh\nexit $(cat %s/playing_rc)\n' "$T" > "$T/playing"; chmod +x "$T/playing"; echo 1 > "$T/playing_rc"
 printf '#!/bin/sh\nexit $(cat %s/login_rc)\n' "$T" > "$T/logged_in"; chmod +x "$T/logged_in"; echo 0 > "$T/login_rc"
 printf '#!/bin/sh\necho "$1" >> %s/triaged\n' "$T" > "$T/triage"; chmod +x "$T/triage"
 triaged() { [ -f "$T/triaged" ] && wc -l < "$T/triaged" || echo 0; }
@@ -79,5 +80,24 @@ expect "xero logged in but missing: escalates" "$(tail -1 "$T/triaged" 2>/dev/nu
 rm -rf "$STATE_DIR" "$T/triaged"; mkdir -p "$STATE_DIR"
 printf '#!/bin/sh\nexit 1\n' > "$T/restart"; age listed-missing-since-raspberrypi 16; run
 expect "failed restart escalates" "$(tail -1 "$T/triaged" 2>/dev/null)" "spotify-restart-failed-raspberrypi"
+
+# --- never cut a song (2026-12-18, fresh state) ---
+printf '#!/bin/sh\necho "$1" >> %s/restarted\n' "$T" > "$T/restart"
+D="$STATE_DIR/listed-deferred-since-raspberrypi"
+has() { [ -f "$1" ] && echo yes || echo no; }
+rm -rf "$STATE_DIR" "$T/triaged" "$T/restarted"; mkdir -p "$STATE_DIR"
+echo 0 > "$T/playing_rc"; age listed-missing-since-raspberrypi 90; age listed-last-restart-raspberrypi 61; run
+expect "missing but playing: waits, no escalation" "$(restarts)/$(triaged)/$(has "$D")" 0/0/yes
+age listed-deferred-since-raspberrypi 59; run
+expect "still playing after 59m: still waits" "$(restarts)" 0
+age listed-deferred-since-raspberrypi 61; run
+expect "still playing after 61m: restarts anyway, wait cleared" "$(restarts)/$(has "$D")" 1/no
+rm -f "$STATE_DIR"/listed-last-restart-*; age listed-deferred-since-raspberrypi 10; echo 1 > "$T/playing_rc"; run
+expect "music stopped: restarts, wait cleared" "$(restarts)/$(has "$D")" 2/no
+age listed-deferred-since-raspberrypi 10; echo 0 > "$T/rc"; run
+expect "listed again: wait cleared" "$(has "$D")" no
+rm -rf "$STATE_DIR" "$T/restarted"; mkdir -p "$STATE_DIR"
+echo 1 > "$T/rc"; echo 0 > "$T/playing_rc"; age internet-up-at 5; run
+expect "right after an outage: still waits for the music" "$(restarts)" 0
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }

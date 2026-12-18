@@ -12,6 +12,7 @@ enabled. The setup below is xero's, which is where it was first built.
 | **Boot race guard** | `wait_for_network.sh` (`-` prefixed in the unit, so a missed copy is silent) |
 | **Login keeper (xero)** | `keep_login.sh`, second `ExecStartPre`: copies `~/.cache/spotifyd/zeroconf/credentials.json` to `~/.config/spotifyd/login-backup/` when it changes, restores it when missing. Cannot help when Spotify revoked the login |
 | **Watchdog** | `watchdog_spotifyd.sh`, */5 on the Pi via `deploy_watchdog_pi.sh` |
+| **Is it playing?** | `spotifyd_playing.sh [pid]`: exit 0 while spotifyd has an audio stream open (ALSA device or PipeWire stream), 1 = no or can't tell. Both watchdogs ask it before a restart; on the Pi it is installed by `deploy_watchdog_pi.sh` |
 | **Is it advertising?** | `check_spotifyd_advertising.sh` (avahi over the LAN; `8 raspberrypi --remote` watches the Pi from xero) |
 | **Does Spotify still list it?** | `check_spotify_listed.sh <name>` (HA's spotcast devices sensor - catches the dead-websocket state where it advertises but the app can't see it) |
 | **Listed watchdog (xero cron, */5)** | `watchdog_spotify_listed.sh`: restarts xero's or the Pi's (over ssh) spotifyd when Spotify has lost it for 15min - **at once within 60min of the internet coming back** (since 2026-12-13; runs without internet are skipped) - once an hour at most; tested by `test_watchdog_spotify_listed.sh` The outage rule: `plan-listed-after-outage.md` (flow diagram `listed_after_outage.svg`, rendered by `render_diagrams.sh`). Since 2026-12-13 it escalates to `projects/claude-auto-remediation/triage.sh` when a restart fails, or when a device is still missing after an earlier restart (read-only Claude diagnosis in Discord `#incidents`; no-op if disarmed) - not when xero is logged out of Spotify, where the health check alert already gives the fix. |
@@ -22,6 +23,16 @@ enabled. The setup below is xero's, which is where it was first built.
 | **xero's speaker: reconnect on voice play** | `bt_speaker_mqtt.py` as `bt-speaker-mqtt.service` (`systemd --user`): HA publishes `bt_speaker_xero/connect`, it reconnects and answers on `bt_speaker_xero/state` |
 | **Build for the Pi** | `build_spotifyd_arm64.sh`, `build_spotifyd_on_pi.sh`, `install_raspotify_pi.sh` |
 | **xero: patched build for HA song clicks** | `build_spotifyd_webapi_fix.sh` (one core, stops at 85°C) then `install_spotifyd_xero.sh` (keeps `~/.local/bin/spotifyd.prev`) |
+
+### Trap: the connection to Spotify drops, and the watchdog's restart cut the song (2026-12-18)
+
+- **Symptom:** `Connection to server closed` in the log, then no new `Authenticated as`. Several times a day, on both hosts.
+- **Cause:** Spotify's server hangs up at librespot's 60-second keep-alive (20 of 20 drops on xero came a whole number of minutes after login). librespot 0.8.0 only notices when some event wakes its control loop, so it often never logs back in. Upstream: librespot PR [#1871](https://github.com/librespot-org/librespot/pull/1871), unmerged as of 2026-12-18. Not the network, not HA, not Spotcast.
+- **What cut the music:** most likely `watchdog_spotifyd.sh`, restarting a spotifyd that was still playing.
+- **Rule since then:** neither watchdog restarts a spotifyd that is playing. They re-check every 5 min and restart once the music stops or is paused, or after 60 min of waiting (`PLAYING_MAX_MIN`).
+- **While waiting:** app controls may not respond, the next song may not load, and after 30 min `healthcheck.sh` can alert "Spotify has forgotten ..." although no restart was tried yet.
+- **See it:** `journalctl -t spotifyd-watchdog -t spotify-listed-watchdog | grep waiting`
+- **After changing** `watchdog_spotifyd.sh` or `spotifyd_playing.sh`: run `deploy_watchdog_pi.sh`. xero runs them from the repo.
 
 ### Trap: clicking a song in HA's Spotify card gives "403 Restriction violated" (2026-11-29)
 
