@@ -38,7 +38,7 @@
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
 | [Pegboard backlight as the clawlight (leftover WS2812B on Pi GPIO13)](tracker/pegboard-backlight-clawlight.md) | P3 | ? | ? |
-| [Pigeon deterrent: camera that recognises pigeons and squirts water (balcony railing/parapet)](tracker/pigeon-deterrent.md) | P3 | ₹800-5,300 (₹2,300-4,100 with the recommended Tapo C100) | ~3-4 weekends (20-30h) |
+| [Pigeon deterrent: camera that recognises pigeons and squirts water (balcony railing/parapet)](tracker/pigeon-deterrent.md) | P3 | ₹800-5,300 (₹1,400-3,000 with the recommended ESP32-CAM sending photos) | ~3-4 weekends (20-30h) |
 | [xero OS: stay on Ubuntu 24.04 LTS, no 26.04 upgrade yet](tracker/xero-os-version.md) | P3 | ? | ? |
 | [ZFS mirror (real redundancy for datapool)](tracker/zfs-mirror.md) | P3 | ₹5,000-8,000 (second SSD) | ~1 evening |
 
