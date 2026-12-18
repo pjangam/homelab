@@ -8,7 +8,7 @@
 - [ ] **Pramod:** take 20-30 phone photos of pigeons on the railing, from where a camera could be mounted, in morning, noon and evening light - they decide whether a stock model is good enough
 - [ ] **Pramod:** say what is below the railing: can a little water fall there? (a no kills the water version)
 - [ ] **Pramod:** say whether a balcony net is acceptable; it is cheaper and works better, so the build is only worth it for the fun or the open view
-- [ ] **Pramod:** give read access to `gitlab.com/pjangam/hackathon_2024`, or paste its README and main script; it could not be read on 2026-12-18
+- [ ] **Pramod:** make the hackathon repo private again if its photos of people should not be public; it has been read and is not needed further
 - [ ] **Pramod:** say whether a rain-sheltered spot or a window faces the railing, with power and Wi-Fi (decides indoor C100 or outdoor bullet)
 - [ ] **Pramod:** say whether an old phone is spare; it could be the trial camera for ₹0
 - [ ] **Claude, after the photos:** run them through a stock detector and report how many pigeons it finds
@@ -54,12 +54,27 @@
 camera --RTSP--> Frigate on xero --MQTT "bird"--> HA rules --> ESP32 --> MOSFET --> 12V pump --> nozzle
 ```
 
-- **Reuse from the hackathon:** by Pramod's account it was half finished and used AWS Rekognition. The code was not read, so what can be reused is unknown.
+- **Reuse from the hackathon:** the rule idea, not the code. See "The 2024 hackathon project".
 - **Replace Rekognition with a local model.** It is a cloud call: it stops in an ISP outage, bills per image and sends balcony pictures out.
 - **Frigate over a custom script:** it does motion gating, the `bird` label, snapshots and MQTT already. Its [bird classification](https://docs.frigate.video/configuration/bird_classification) runs locally and can name species later.
 - **Fixed nozzle before pan/tilt.** Pigeons use the same railing, so aim once. Servos add the alignment work that overruns; add them only if one nozzle cannot cover the spots.
 - **Camera:** a cheap one, see "Camera options". It must stream RTSP to xero, so mains powered.
 - **Rejected board:** the wol Pi 3B as the detector, with 1GB RAM and other jobs.
+
+#### The 2024 hackathon project
+[gitlab.com/pjangam/hackathon_2024](https://gitlab.com/pjangam/hackathon_2024), read 2026-12-18 (source files only; not run). A Node.js command line tool: `train` a face, `do` adds a rule, `feed <camera> <image>` checks one image file.
+
+| Part | What is there | Use here |
+|---|---|---|
+| Rules ("do label pegon on sprinkler") | type, subject, action and resource in a local nedb file | **Keep the idea:** it becomes a Home Assistant automation |
+| Detection (`feed.js`) | AWS Rekognition labels, watching for `Pigeon`, plus a face search | Replaced by Frigate, locally |
+| Camera capture | none, image paths are typed in | Frigate |
+| Sprinkler or other action | none, it only writes an alert row | ESP32 and pump |
+| Ideas (`braindump.md`) | daily summaries, PIR-triggered camera | Daily visit count, useful in phase 2 |
+
+- **No code worth porting.** The rule lookup loops over array positions instead of label names, so a pigeon never matches its rule.
+- **Effort is unchanged:** the missing parts (camera, pump, mounting) are the bulk of the work.
+- **One pigeon picture** is in the repo (`images/pegon.jpeg`, not viewed). It does not replace the photos of the real railing.
 
 #### Camera options
 **A ₹4,000 camera is overkill for this job (Pramod, 2026-12-18).** It only has to see the railing in daylight; night vision and pan/tilt are not needed.
@@ -132,3 +147,4 @@ qty | item | est | note
 - 2026-09-04: noted, as a PIR sensor and a valve with no image recognition.
 - 2026-12-18: Pramod sent the Aisekar S1 link and his hackathon repo through the idea bot. Rewritten around local pigeon recognition, budgeted, old blockers rechecked. The GitLab repo and the Kickstarter page could not be read.
 - 2026-12-18: Pramod: a ₹4,000 camera is overkill. Cheaper cameras compared, Tapo C100 recommended for a sheltered spot, C510W/C320WS dropped; the total fell from ₹4,400-8,600.
+- 2026-12-18: Pramod made the hackathon repo public; read it. Its rule idea carries over, its code does not. Cost and effort unchanged.
