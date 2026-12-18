@@ -33,15 +33,16 @@
 | [Vaultwarden on its own hostname (vault.<tailnet>)](tracker/vaultwarden-own-hostname.md) | P3 | ₹0 | ~1 evening left (re-point clients, retire the old name) |
 | [Voice assistant (HA Assist): Spotify, room replies, wake word](tracker/voice-assistant.md) | P3 | ₹40-120 (bedroom button) | ~1 evening |
 
-## 🟡 Parked (3) · ₹5,000-₹8,000 + 2 unbudgeted
+## 🟡 Parked (4) · ₹5,800-₹13,300 + 2 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
 | [Pegboard backlight as the clawlight (leftover WS2812B on Pi GPIO13)](tracker/pegboard-backlight-clawlight.md) | P3 | ? | ? |
+| [Pigeon deterrent: camera that recognises pigeons and squirts water (balcony railing/parapet)](tracker/pigeon-deterrent.md) | P3 | ₹800-5,300 (₹2,300-4,100 with the recommended Tapo C100) | ~3-4 weekends (20-30h) |
 | [xero OS: stay on Ubuntu 24.04 LTS, no 26.04 upgrade yet](tracker/xero-os-version.md) | P3 | ? | ? |
 | [ZFS mirror (real redundancy for datapool)](tracker/zfs-mirror.md) | P3 | ₹5,000-8,000 (second SSD) | ~1 evening |
 
-## 💡 Backlog ideas (40) · 19 unbudgeted
+## 💡 Backlog ideas (39) · 19 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -73,7 +74,6 @@
 | [Old duplicity backup in Google Drive - keep or delete](tracker/old-duplicity-backup.md) | P3 | ? | ? |
 | [On-demand Bluetooth for xero's speaker (after the servo)](tracker/bt-speaker-on-demand.md) | P3 | ₹0 | ~1 evening (3-4h), after the servo build |
 | [Photo requests from a session to the phone, through the Discord idea-bot](tracker/phone-photo-requests.md) | P3 | ₹0 | ~1-2 evenings (4-7h) |
-| [Pigeon deterrent: camera that recognises pigeons and squirts water (balcony railing/parapet)](tracker/pigeon-deterrent.md) | P3 | ₹800-5,300 (₹2,300-4,100 with the recommended Tapo C100) | ~3-4 weekends (20-30h) |
 | [Replace Alfred Camera with a free, local baby monitor on the iPhone SE](tracker/baby-monitor-local.md) | P3 | ? | ? |
 | [Room presence sensor (ThirdReality R2, or an LD2410C radar on a voice satellite)](tracker/presence-sensor.md) | P3 | ₹500-700 (LD2410C on a satellite already in the room; the R2 itself would be ~₹8,500-11,000 with import and a Zigbee coordinator) | ~3 evenings (5-8h) |
 | [Shopping list display (touchscreen e-ink)](tracker/shopping-list-display.md) | P3 | ? | ? |

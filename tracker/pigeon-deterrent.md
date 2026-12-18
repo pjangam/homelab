@@ -1,21 +1,23 @@
 # Pigeon deterrent: camera that recognises pigeons and squirts water (balcony railing/parapet)
-**Status:** Backlog
+**Status:** Parked
 **Priority:** P3
 **Cost:** ₹800-5,300 (₹2,300-4,100 with the recommended Tapo C100)
 **Effort:** ~3-4 weekends (20-30h)
 
 #### Open items
-- [ ] **Pramod:** take 20-30 phone photos of pigeons on the railing, from where a camera could be mounted, in morning, noon and evening light - they decide whether a stock model is good enough
-- [ ] **Pramod:** say what is below the railing: can a little water fall there? (a no kills the water version)
-- [ ] **Pramod:** say whether a balcony net is acceptable; it is cheaper and works better, so the build is only worth it for the fun or the open view
+- [ ] **Pramod, if pigeons become frequent and a big problem:** reopen this, starting with "When picked up" below
 - [ ] **Pramod:** make the hackathon repo private again if its photos of people should not be public; it has been read and is not needed further
-- [ ] **Pramod:** say whether a rain-sheltered spot or a window faces the railing, with power and Wi-Fi (decides indoor C100 or outdoor bullet)
-- [ ] **Pramod:** say whether an old phone is spare; it could be the trial camera for ₹0
-- [ ] **Claude, after the photos:** run them through a stock detector and report how many pigeons it finds
-- [ ] **Pramod, after the photo test passes:** buy the camera only (Tapo C100 if the spot is sheltered); the water parts wait until phase 2 has logged real visits
 
 **Why:** pigeons roost on the balcony railing/parapet. On 2026-12-18 Pramod sent the Aisekar S1 Kickstarter through the idea bot and asked for the same thing aimed at pigeons instead of dogs and cats, building on his 2024 hackathon project.
-**State:** researched 2026-12-18, nothing built or bought. The earlier plan (PIR and valve, no recognition) is replaced: recognition is now wanted, and two of the old blockers look solvable (see "What changed").
+**State:** parked 2026-12-18 by choice, not blocked: Pramod finds the cost still too high unless pigeons become too frequent and a big problem. Researched, nothing built or bought. The earlier plan (PIR and valve, no recognition) is replaced: recognition is now wanted, and two of the old blockers look solvable (see "What changed").
+
+#### When picked up
+1. **Price a balcony net first.** It is likely the cheaper option and works better; build this only if a net is not acceptable.
+2. **Can a little water fall below the railing?** A no kills the water version.
+3. **Photo test, free:** 20-30 phone photos of pigeons from where the camera would sit, in morning, noon and evening light. Claude runs them through a stock detector.
+4. **Camera spot:** sheltered or behind a window, with power and Wi-Fi? Yes means the Tapo C100, no means an outdoor bullet.
+5. **Old phone spare?** It makes the detection trial ₹0.
+6. **Buy the camera only,** and the water parts after phase 2 has logged real visits. Recheck prices; these are from December 2026.
 
 #### Feasibility
 **Yes, it is a known build. The doubt is whether pigeons stay scared, not whether they can be detected.**
@@ -148,3 +150,4 @@ qty | item | est | note
 - 2026-12-18: Pramod sent the Aisekar S1 link and his hackathon repo through the idea bot. Rewritten around local pigeon recognition, budgeted, old blockers rechecked. The GitLab repo and the Kickstarter page could not be read.
 - 2026-12-18: Pramod: a ₹4,000 camera is overkill. Cheaper cameras compared, Tapo C100 recommended for a sheltered spot, C510W/C320WS dropped; the total fell from ₹4,400-8,600.
 - 2026-12-18: Pramod made the hackathon repo public; read it. Its rule idea carries over, its code does not. Cost and effort unchanged.
+- 2026-12-18: Pramod: cost is still too high, so not picked up unless pigeons become too frequent and a big problem. Parked; the open questions moved to "When picked up".
