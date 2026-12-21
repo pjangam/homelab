@@ -28,7 +28,10 @@ ver=${1:?usage: $0 vX.Y.Z | stop   (vX.Y.Z = IMMICH_VERSION in xero .env)}
 docker info >/dev/null 2>&1 || { echo "Docker is not running - start Docker Desktop / OrbStack first" >&2; exit 1; }
 
 docker rm -f "$NAME" >/dev/null 2>&1 || true
+# Same model revision as xero (.env MACHINE_LEARNING_MODEL_REVISION=main since v4,
+# whose default is v2): mixing revisions mixes embeddings (immich#33286).
 docker run -d --name "$NAME" --restart unless-stopped --cpus "$CPUS" \
+  -e MACHINE_LEARNING_MODEL_REVISION="${MODEL_REVISION:-main}" \
   -p 3003:3003 -v immich-ml-cache:/cache \
   "ghcr.io/immich-app/immich-machine-learning:$ver" >/dev/null
 echo "started $NAME ($ver, $CPUS CPUs); waiting for it to answer..."

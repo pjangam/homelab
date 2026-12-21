@@ -70,7 +70,7 @@ Remote ML on the 2019 MacBook clears it several times faster. On the Mac, from
 its clone of this repo (needs Docker Desktop or OrbStack; the version must
 match xero's):
 
-    services/immich/remote_ml_mac.sh v3.3.5    # starts the container, keeps the Mac awake
+    services/immich/remote_ml_mac.sh v4.0.0    # starts the container, keeps the Mac awake
 
 then on xero `services/immich/remote_ml.sh on` (Mac first, xero's own ML as the
 fallback, concurrency 6), `status` to check, and `off` plus
@@ -165,6 +165,18 @@ nothing is configured.
 2026-11-19: 3.4.1 -> 3.4.2 with `upgrade.sh` (snapshots `@pre-v3.4.2`). Bug fixes only;
 no compose or `example.env` changes, no new migrations. The ML image pull hit a ghcr
 rate limit during `--check`; a retry a few seconds later went through.
+
+2026-12-21: 3.4.3 -> 4.0.0 with `upgrade.sh` (snapshots `@pre-v4.0.0`).
+- **Migrations:** 13 in about a second, including `KeepClipModelForExistingInstances` (smart search stays on `ViT-B-32__openai`) and `InlineVectors`.
+- **ML models kept on `main`:** `MACHINE_LEARNING_MODEL_REVISION=main` in `.env`, because v4 defaults to `v2`.
+  - v2 is faster and uses less memory, but for `ViT-B-32__openai` its embeddings differ from v1's ([immich#33286](https://github.com/immich-app/immich/issues/33286), open), so switching means a full Smart Search re-run (MacBook, ~30-60 min).
+  - Revisit when that issue is closed. `remote_ml_mac.sh` passes the same revision (`MODEL_REVISION=` to override).
+- **Not taken from upstream's compose:**
+  - the `./cache:/cache` server mount (unused so far; reverse geocoding later)
+  - the valkey digest bump
+- **Postgres:** stayed on 14 for this step; moved to 19 separately (see "Postgres 14 -> 19").
+- **Script fixes:** `collage.py --upload` no longer sends `deviceAssetId`/`deviceId`, which v4 removed.
+- **Helmet headers on by default:** they block embedding Immich in a frame on another origin and custom map styles. We use neither.
 
 **v3 needs video metadata re-extracted.** 3.x stores video stream details in
 a new `asset_video` table, filled by metadata extraction. Videos extracted

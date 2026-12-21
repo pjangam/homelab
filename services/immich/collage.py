@@ -106,8 +106,7 @@ def upload(path, album):
     name = album["albumName"].replace(" ", "_") + "_collage.jpg"  # what assets() skips
     boundary = uuid.uuid4().hex
     now = datetime.now(timezone.utc).isoformat()
-    fields = {"deviceAssetId": f"collage-{name}-{now}", "deviceId": "collage.py",
-              "fileCreatedAt": now, "fileModifiedAt": now}
+    fields = {"fileCreatedAt": now, "fileModifiedAt": now}  # v4 removed deviceAssetId/deviceId
     body = b"".join(
         f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode()
         for k, v in fields.items())
