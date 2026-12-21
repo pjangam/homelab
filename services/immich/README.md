@@ -122,6 +122,25 @@ activity: 63°C under load, 51°C fifteen seconds after a pause.
      - **Deleting snapshots by hand:** `zfs destroy` takes one argument per dataset; list snapshots with commas: `sudo zfs destroy -nv datapool/immich-upload@pre-vA,pre-vB` (dry run), then without `-nv`.
      - **`dataset is busy`:** `immich_server` can hold a snapshot auto-mounted inside its container (`grep @pre- /proc/*/mountinfo`; the host's `mount` does not show it). `docker restart immich_server`, then destroy straight away (2026-11-19).
 
+### Postgres 14 -> 19
+
+`upgrade_pg.sh` moves the database to Postgres 19 with upstream's `-upgrade` image ([v4 migration guide](https://immich.app/blog/v4-migration)). Optional in v4, recommended: 14 is end-of-life, and v5 deprecates anything older than 18.
+
+- **Order:** Immich v4 first (`upgrade.sh`), checked in the web UI and the phone app. The script refuses on v3, which does not know VectorChord 1.5.
+- **Steps**, from a real terminal (sudo):
+  1. `services/immich/upgrade_pg.sh --check` shows the state and pulls both images. It changes nothing.
+  2. `services/immich/upgrade_pg.sh run` asks for `yes`, stops Immich, snapshots `datapool/immich-db@pre-pg19`, switches compose to the `-upgrade` image, waits for Postgres 19, then starts server and ML.
+  3. Spot-check: timeline, a few photos, smart search, people, phone app.
+  4. `services/immich/upgrade_pg.sh finish` pins the plain `19-vectorchord1.5.0` image (upstream's digest), offers to delete `14.bak` and removes the old images. Commit `docker-compose.yml`.
+  5. Problem at any point: `services/immich/upgrade_pg.sh rollback`.
+- **What the `-upgrade` image does** (its `major-upgrade.sh`, read 2026-12-21):
+  - The compose volume stays at the pre-18 path `/var/lib/postgresql/data`, so the new cluster goes in `/datapool/immich-db/19`. The plain 19 image finds it there too. Do not change the mount line.
+  - It drops `vchord` from the old cluster, runs `pg_upgrade`, then moves the old files into `/datapool/immich-db/14.bak`. Immich v4 recreates the extension and rebuilds the vector indexes on start.
+- **Traps:**
+  - **`14.bak` is not a rollback:** its vector extension has been dropped. `@pre-pg19` is the rollback.
+  - **Rollback copies the snapshot back, not `zfs rollback -r`:** `-r` would destroy the newer `@bk-*` snapshots that `projects/hdd-backup/` sends from.
+  - **The next `upgrade.sh` deletes `@pre-pg19`** along with the other `@pre-*` snapshots. That is fine once 19 has run for a while.
+
 2026-10-09: 2.7.5 -> 3.3.1 went through 2.7.5 on the
 `ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0` image first,
 because 3.0 dropped pgvecto.rs; the 2.7.5 server migrated the indexes to
