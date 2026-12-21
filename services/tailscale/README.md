@@ -25,7 +25,7 @@ binwiederhier/ntfy#1009).
 - **Next minor:** Diun alerts on ntfy `homelab-updates` when the next even (stable) minor tag appears. Odd minors are `unstable-*` tags. Then change the anchor's `image:` and its Diun regex, and recreate the sidecars **by name**: `docker compose up -d albums-tailscale ha-tailscale ntfy-tailscale photos-tailscale vault-tailscale`. Never a bare `docker compose up -d`, which also starts `openclaw-tailscale` before its auth key exists.
 - **Recreating a sidecar recreates its app:** `ntfy`, `albums-gallery` and `wishlist` restart with theirs.
 - **Tailscale SSH stays off:** it lives in each sidecar's state volume, not the image. Check after a bump: `docker exec <sidecar> tailscale debug prefs | grep RunSSH`.
-- **Not ours, deprecated:** `hp-cruisebound-webhook-tailscale` (and `hp-cruisebound-webhook-receiver`) belong to `~/code/hotelplanner-cruisebound-webhook-test`, a HotelPlanner UAT webhook capture with its own compose file. Not in use since 2026-10-14; marked deprecated 2026-12-21 but still running and Funnelled until torn down. Left on `:latest`, not bumped. Teardown steps are in that folder's `README.md`.
+- **Not ours, deprecated:** `hp-cruisebound-webhook-tailscale` (and `hp-cruisebound-webhook-receiver`) belong to `~/code/hotelplanner-cruisebound-webhook-test`, a HotelPlanner UAT webhook capture with its own compose file. Not in use since 2026-10-14; marked deprecated and stopped 2026-12-21 (`docker compose down`, state volume kept, so `docker compose up -d` there brings it back). Bring-back and teardown steps are in that folder's `README.md`.
 
 **Gotchas that have bitten:** these need `TS_AUTHKEY`, because `containerboot`
 hard-deadlines `tailscale up` at 60s and an interactive login loses that race,
