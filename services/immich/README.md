@@ -179,6 +179,12 @@ rate limit during `--check`; a retry a few seconds later went through.
   - the `./cache:/cache` server mount (unused so far; reverse geocoding later)
   - the valkey digest bump
 - **Postgres:** stayed on 14 for this step; moved to 19 separately (see "Postgres 14 -> 19").
+
+2026-12-21: Postgres 14 -> 19 with `upgrade_pg.sh` (snapshot `@pre-pg19`; `14.bak` deleted).
+- **Now:** `postgres:19-vectorchord1.5.0` (upstream's v4.0.0 digest), `vchord` 1.5.0, `vector` 0.8.1.
+- **Indexes:** v4 rebuilt `clip_index` (39,645 rows) and `face_index` (69,986) on start; the server took ~3.5 min to turn healthy.
+- **Hiccup:** the first `run` restart-looped on crash recovery (see the "Stop Postgres cleanly first" trap); recovered by hand, no data lost.
+- **Harmless v4 log error:** `duplicate key ... plugin_name_uq` (`immich-plugin-core`) at every start, before and after the move; a startup race between v4's API and microservices workers.
 - **Script fixes:** `collage.py --upload` no longer sends `deviceAssetId`/`deviceId`, which v4 removed.
 - **Helmet headers on by default:** they block embedding Immich in a frame on another origin and custom map styles. We use neither.
 
