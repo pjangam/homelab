@@ -19,6 +19,14 @@ binwiederhier/ntfy#1009).
 - `ha/`, `ntfy/`, `photos/`, `vault/` (Vaultwarden, since 2026-11-30), `openclaw/` (2026-12-05) - the rendered configs in use. `albums/` is
   gitignored: it carries the secret album path.
 
+**Version: pinned to the stable minor tag (`v1.106`), not `latest`** (2026-12-21).
+- **Why:** Tailscale's Docker `latest`/`stable` tags lag. On 2026-12-21 they were still 1.104.7 (last moved 2026-11-12) with v1.106.6 out, so Watchtower kept re-pulling an old image.
+- **Patches:** Watchtower follows `v1.106.x` on Sundays.
+- **Next minor:** Diun alerts on ntfy `homelab-updates` when the next even (stable) minor tag appears. Odd minors are `unstable-*` tags. Then change the anchor's `image:` and its Diun regex, and recreate the sidecars **by name**: `docker compose up -d albums-tailscale ha-tailscale ntfy-tailscale photos-tailscale vault-tailscale`. Never a bare `docker compose up -d`, which also starts `openclaw-tailscale` before its auth key exists.
+- **Recreating a sidecar recreates its app:** `ntfy`, `albums-gallery` and `wishlist` restart with theirs.
+- **Tailscale SSH stays off:** it lives in each sidecar's state volume, not the image. Check after a bump: `docker exec <sidecar> tailscale debug prefs | grep RunSSH`.
+- **Not ours:** `hp-cruisebound-webhook-tailscale` belongs to `~/code/hotelplanner-cruisebound-webhook-test` and its own compose file.
+
 **Gotchas that have bitten:** these need `TS_AUTHKEY`, because `containerboot`
 hard-deadlines `tailscale up` at 60s and an interactive login loses that race,
 restarts, and leaves an orphan machine record squatting the DNS name. And a

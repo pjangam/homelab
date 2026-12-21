@@ -10,7 +10,18 @@
 # cert itself inside the container's state volume, unlike the static files in
 # certs/ that Caddy serves with auto_https off and that nothing rotates.
 x-tailscale-sidecar: &tailscale-sidecar
-  image: tailscale/tailscale:latest
+  # On the stable minor, not :latest - Tailscale's Docker latest/stable tags can lag
+  # (still 1.104.7 on 2026-12-21 with v1.106.6 out). Watchtower follows 1.106.x
+  # patches; Diun alerts on the next stable minor (even numbers; odd minors are
+  # unstable-* tags): bump this tag then. services/tailscale/README.md
+  image: tailscale/tailscale:v1.106
+  labels:
+    diun.enable: "true"
+    diun.watch_repo: "true"
+    diun.notify_on: new
+    diun.sort_tags: semver
+    diun.max_tags: "5"
+    diun.include_tags: '^v1\.106$$;^v1\.(1[0-9][02468]|[2-9][0-9][02468])$$'
   restart: unless-stopped
 
 x-tailscale-sidecar-env: &tailscale-sidecar-env
