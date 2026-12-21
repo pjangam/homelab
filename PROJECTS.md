@@ -43,7 +43,7 @@
 | [xero OS: stay on Ubuntu 24.04 LTS, no 26.04 upgrade yet](tracker/xero-os-version.md) | P3 | ? | ? |
 | [ZFS mirror (real redundancy for datapool)](tracker/zfs-mirror.md) | P3 | ₹5,000-8,000 (second SSD) | ~1 evening |
 
-## 💡 Backlog ideas (39) · 19 unbudgeted
+## 💡 Backlog ideas (40) · 19 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -62,6 +62,7 @@
 | [Ganapati 2027: counter-rotating spiral discs (kinetic backdrop)](tracker/ganapati-2027-spiral-discs.md) | P3 | ? | ? |
 | [Ganapati 2027: solar system / general relativity decoration](tracker/ganapati-2027-solar-system.md) | P3 | ? | ? |
 | [Homelab health LED (Pi GPIO) - the whole healthcheck as one light](tracker/health-led.md) | P3 | ? | ? |
+| [Immich upkeep after the v4 upgrade](tracker/immich-upkeep.md) | P3 | ₹0 | ~1 evening (3-4h, most of it the Smart Search re-run on the MacBook) |
 | [In-wall smart switch (Tinxy replacement, phase 2)](tracker/smart-switch-in-wall.md) | P3 | ₹0-1,700 (reflash an installed Tinxy ₹0, test unit ~₹1,200; DIY 4-switch board ~₹1,600-1,700) | ~1 evening (reflash test) to ~2 weekends (DIY box) |
 | [Local character chat (a character.ai of our own, no cloud LLM)](tracker/local-character-chat.md) | P3 | ₹0 (trial on the Mac we have; a GPU box later is budgeted in machine-upgrades) | ~2 evenings (4-6h) |
 | [Local Qwen (Ollama) delegation experiment](tracker/local-qwen-delegation.md) | P3 | ? | ? |
