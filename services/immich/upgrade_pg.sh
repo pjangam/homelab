@@ -41,7 +41,7 @@ D=$(sed -n 's/^DB_DATABASE_NAME=//p' .env)
 ver=$(sed -n 's/^IMMICH_VERSION=//p' .env)
 
 say() { printf '%s\n' "$*"; }
-die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+die() { printf 'ERROR: %s\n' "$@" >&2; exit 1; }
 
 compose_image() { sed -n 's/^    image: \(ghcr\.io\/immich-app\/postgres:.*\)$/\1/p' docker-compose.yml; }
 set_image() {
@@ -68,7 +68,9 @@ wait_pg() {
     rc=$(docker inspect -f '{{.RestartCount}}' immich_postgres 2>/dev/null || echo 0)
     if [[ $st != running || $rc -gt 0 ]]; then
       docker logs --tail 60 immich_postgres 2>&1 || true
-      die "immich_postgres is $st (restarts: $rc). Nothing else was started. Roll back: services/immich/upgrade_pg.sh rollback"
+      die "immich_postgres is $st (restarts: $rc). Nothing else was started. Read the log above first:" \
+        "'The old cluster failed to start' after 'not properly shut down' is crash recovery over pg_ctl's 60s;" \
+        "see Traps in services/immich/README.md. Otherwise: services/immich/upgrade_pg.sh rollback"
     fi
     (( n % 12 == 0 )) && docker logs --since 60s immich_postgres 2>&1 | tail -3
     sleep 5
@@ -132,7 +134,8 @@ case $mode in
     read -rp "Upgrade Postgres 14 -> 19 now? Type yes: " ok
     [[ $ok == yes ]] || { say "Not upgraded."; exit 1; }
 
-    docker compose stop immich-server immich-machine-learning database
+    docker compose stop immich-server immich-machine-learning
+    docker compose stop -t 180 database   # a clean shutdown: crash recovery outlasts the upgrade's 60s pg_ctl wait
     sudo zfs snapshot "$ds@$snap"
     say "Snapshot $ds@$snap taken."
     set_image "$imgup"
@@ -157,6 +160,7 @@ case $mode in
     [[ $(compose_image) == "$imgup" ]] || die "docker-compose.yml is not on the -upgrade image; see --check"
     [[ $(pg_num) == 19* ]] || die "Postgres 19 is not answering"
     set_image "$img19"
+    docker compose stop -t 180 database
     docker compose up -d database
     wait_pg 19
     docker restart immich_server >/dev/null
@@ -179,7 +183,8 @@ case $mode in
     say "docker-compose.yml. Other snapshots, including hdd-backup's @bk-*, are kept."
     read -rp "Roll back to Postgres 14? Type yes: " ok
     [[ $ok == yes ]] || { say "Not rolled back."; exit 1; }
-    docker compose stop immich-server immich-machine-learning database
+    docker compose stop immich-server immich-machine-learning
+    docker compose stop -t 180 database
     sudo rsync -aHAX --delete "$mnt/.zfs/snapshot/$snap/" "$mnt/"
     set_image "$img14"
     # Put the original comment back.

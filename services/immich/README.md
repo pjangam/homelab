@@ -139,6 +139,10 @@ activity: 63°C under load, 51°C fifteen seconds after a pause.
 - **Traps:**
   - **`14.bak` is not a rollback:** its vector extension has been dropped. `@pre-pg19` is the rollback.
   - **Rollback copies the snapshot back, not `zfs rollback -r`:** `-r` would destroy the newer `@bk-*` snapshots that `projects/hdd-backup/` sends from.
+  - **Stop Postgres cleanly first** (hit on 2026-12-21). Compose's default 10s stop killed Postgres 14. The `-upgrade` image then had to replay ~40 min of WAL (v4's `InlineVectors` migration) before upgrading, gave up after `pg_ctl`'s 60s, and the container restart-looped, each retry starting the replay over.
+    - **Fix:** stop the loop (`docker compose stop database`), run the 14 image once on the dataset with `--network none` until `pg_isready` (~140s here), `docker stop -t 300` it, then `docker compose up -d database`.
+    - **Prevention:** the script now stops the database with `-t 180`, and compose has `stop_grace_period: 3m` on it.
+    - **No harm done:** nothing upgrades until the old cluster starts.
   - **The next `upgrade.sh` deletes `@pre-pg19`** along with the other `@pre-*` snapshots. That is fine once 19 has run for a while.
 
 2026-10-09: 2.7.5 -> 3.3.1 went through 2.7.5 on the
