@@ -118,6 +118,18 @@ Run `new_machine_setup.sh` then complete these manual steps:
 3. **Tailscale** — `sudo tailscale up` and follow the auth URL, then re-run the script so `tailscale cert` can generate the SSL cert for Caddy. The script will prompt for your tailnet's domain suffix (e.g. `tailXXXXX.ts.net`, shown in the Tailscale admin console) on first run and save it to `.env` as `TAILNET_SUFFIX`.
 4. **Reboot** — required for the C-state GRUB fix to take effect (N5105 machines only)
 
+#### Don't skip VLC
+
+`new_machine_setup.sh` installs `vlc-bin` + `vlc-plugin-base` (headless `cvlc`, no GUI). It looks optional on a server, but two `systemd --user` units on xero run it, and both fail quietly without it:
+
+| Unit | What breaks without VLC | Reinstall the unit with |
+|---|---|---|
+| `voice-reply-vlc` | the living-room voice assistant goes mute: no spoken replies or tones (`binary_sensor.living_room_voice_replies` off, healthcheck alerts after 15 min) | `projects/voice-assistant/install_voice_reply.sh xero` |
+| `media-vlc` | "xero speaker" stops playing anything in HA: Radio Browser, voice clips, the Media panel | `services/media-vlc/install.sh xero` |
+
+- **Why VLC:** one long-running player that is told what to play over a socket, so a reply does not pay ~1 s of start-up, and HA has a built-in integration for it (`vlc_telnet`).
+- **Skipped it during a restore (2026-12):** install the packages, then re-run both install scripts above. The wol Pi needs VLC too (bedroom replies and "bedroom speaker"); its install scripts take `pi`.
+
 ---
 
 ## Git hooks (leak scanning)

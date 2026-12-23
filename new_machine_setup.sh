@@ -18,6 +18,12 @@ sudo apt install -y net-tools copyq gnupg rclone fzf zsh thefuck gh
 # spotifyd before it starts.
 sudo apt install -y sox alsa-utils playerctl
 
+# VLC (cvlc) - two always-running systemd --user players on xero, neither
+# optional (Readme.md "New Machine Setup"): voice-reply-vlc speaks the voice
+# assistant's replies, media-vlc is HA's "xero speaker". vlc-plugin-base
+# carries the pulse output both use. Only the headless parts, no GUI.
+sudo apt install -y vlc-bin vlc-plugin-base
+
 # Extend unattended-upgrades (already running twice daily via
 # apt-daily.timer/apt-daily-upgrade.timer) to also cover the Docker and
 # Tailscale apt repos, which aren't in Ubuntu's own archive and so aren't
