@@ -12,7 +12,8 @@ rewrites two events, passing everything else through unchanged:
 - `detection` from openwakeword: name dumbledore -> the name HA asked for
 
 So "Dumbledore" wakes the satellites exactly as "Hey Jarvis" does. Logs one
-line per detection with the word that was really heard. No satellite flashing:
+line per detection with the word that was really heard, and saves the 10s
+before it as a clip (clips.py). No satellite flashing:
 the boards only stream audio; wake words are detected here on xero.
 EXTRA_WAKE_WORDS (comma-separated, default "dumbledore") must be preloaded
 by the openwakeword container. Runs in the wake-proxy container
@@ -21,7 +22,12 @@ by the openwakeword container. Runs in the wake-proxy container
 import asyncio
 import json
 import os
+import sys
 import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import clips  # noqa: E402
 
 LISTEN = int(os.environ.get("LISTEN_PORT", "10400"))
 UPSTREAM = os.environ.get("UPSTREAM", "openwakeword:10400")
@@ -68,10 +74,15 @@ async def handle(c_reader, c_writer):
         c_writer.close()
         return
     asked = {"names": None}  # what HA asked for on this connection
+    ring = clips.Ring()  # last 10s sent to openwakeword, saved on a detection
 
     async def client_to_upstream():
         while ev := await read_event(c_reader):
-            hdr, data, raw, _ = ev
+            hdr, data, raw, payload = ev
+            if hdr["type"] == "audio-start":
+                ring.start(data.get("rate", 16000), data.get("width", 2), data.get("channels", 1))
+            elif hdr["type"] == "audio-chunk":
+                ring.add(payload)
             if hdr["type"] == "detect" and data.get("names"):
                 asked["names"] = list(data["names"])
                 names = asked["names"] + [w for w in EXTRA if w not in asked["names"]]
@@ -91,6 +102,10 @@ async def handle(c_reader, c_writer):
                     log(f"heard {heard!r}")
             c_writer.write(raw)
             await c_writer.drain()
+            if hdr["type"] == "detection":  # after forwarding, so the wake is not delayed
+                path = clips.save("1-wake", data.get("name") or "unknown", ring.pcm(), ring.fmt, log)
+                if path:
+                    log(f"saved {path}")
 
     # Either side hanging up ends both (same as stt_fallback.py).
     tasks = [asyncio.ensure_future(client_to_upstream()), asyncio.ensure_future(upstream_to_client())]

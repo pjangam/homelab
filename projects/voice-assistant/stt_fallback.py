@@ -17,6 +17,7 @@ not English, so it is only trusted to name one of our songs (benchmark
 
 Never makes things worse: no model yet, a model error, a Spotify error -> the
 empty transcript goes through as it would have. Logs one line per fallback.
+Saves every command's audio as a clip named by its transcript (clips.py).
 Runs in the stt-fallback container (docker-compose.yml); see README.md.
 """
 import asyncio
@@ -30,6 +31,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
+import clips  # noqa: E402
 import devanagari_match as dm  # noqa: E402
 import spotify_library as lib  # noqa: E402
 
@@ -172,6 +174,7 @@ async def handle(c_reader, c_writer):
     async def upstream_to_client():
         while ev := await read_event(u_reader):
             hdr, data, raw, payload = ev
+            said = data.get("text") or ""
             if (hdr["type"] == "transcript" and not (data.get("text") or "").strip()
                     and model is not None and audio["pcm"]):
                 try:
@@ -184,8 +187,13 @@ async def handle(c_reader, c_writer):
                     text = ""
                 if text:
                     raw = encode(hdr, {**data, "text": text})
+                    said = text
             c_writer.write(raw)
             await c_writer.drain()
+            if hdr["type"] == "transcript":  # after the answer, so HA never waits on the disk
+                path = clips.save("2-command", said, bytes(audio["pcm"]), audio["fmt"], log)
+                if path:
+                    log(f"saved {path}")
 
     # One request per connection (HA opens a new one each time). Either side
     # hanging up ends both: the client leaving after its transcript, or

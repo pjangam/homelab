@@ -430,8 +430,12 @@ services:
     environment:
       - UPSTREAM=speech-to-phrase:10300
       - MODEL_DIR=/model
+      - CLIPS_OWNER=1000:1000
+      - TZ=IST-5:30  # clip names in local time; POSIX form, alpine has no tzdata
     volumes:
       - indicconformer-cache:/model
+      # voice clips, 3 days (projects/voice-assistant/clips.py); in no backup
+      - /home/pramod/voice-clips:/clips
       - ./projects/voice-assistant:/app/projects/voice-assistant:ro
       - ./HOMEASSISTANT_CONFIG/.storage:/app/HOMEASSISTANT_CONFIG/.storage:ro
     command: ["python", "-u", "/app/projects/voice-assistant/stt_fallback.py"]
@@ -495,7 +499,10 @@ services:
     environment:
       - UPSTREAM=openwakeword:10400
       - EXTRA_WAKE_WORDS=
+      - CLIPS_OWNER=1000:1000
+      - TZ=IST-5:30  # clip names in local time; POSIX form, alpine has no tzdata
     volumes:
+      - /home/pramod/voice-clips:/clips
       - ./projects/voice-assistant:/app/projects/voice-assistant:ro
     command: ["python", "-u", "/app/projects/voice-assistant/wake_proxy.py"]
     healthcheck:

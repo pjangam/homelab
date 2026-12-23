@@ -87,7 +87,20 @@ Why Speech-to-Phrase:
 - **Done:** "hey jarvis" is itself a phrase that does nothing (`voice_wake_word_repeated`). Catches a clean repeat only.
 - **Idea:** before a "play ..." runs, have `stt_fallback.py` confirm it with its second recogniser (IndicConformer). Adds ~1-3 s to songs only.
 
-### Debug recordings (on since 2026-12-12)
+### Voice clips (since 2026-12-23) - use these first
+
+| What | Where |
+|---|---|
+| Saved by | `wake_proxy.py` (the 10s before each detection) and `stt_fallback.py` (each command), through `clips.py` - they see every byte HA sends to openwakeword and Speech-to-Phrase |
+| Files | `~/voice-clips/<YYYY-MM-DD>/<HHMMSS>-1-wake-<word>.wav` and `<HHMMSS>-2-command-<transcript>.wav` on **xero**, local time |
+| Kept | 3 days (`CLIPS_KEEP_DAYS`), pruned by the proxies on each save. In no backup |
+| Satellite | not in the name: match the time to `tools/ha-diag/pipeline_runs.py` (`satellite_id`) |
+| Play | `pw-play ~/voice-clips/<day>/<file>.wav` (xero's speaker) |
+
+- **Why not HA's recording:** HA's writer thread quits for good after 5s with no audio (`queue.get(timeout=5)`, `assist_pipeline/run.py`). One WiFi hiccup and the rest of the run, wake and command included, is never written; the cleanup then deletes the half-run. That lost the 2026-12-23 10:21 false wake ("play lagi aaj sawan ki").
+- **A clip never blocks the pipeline:** saved after the answer is forwarded; a failed save is only logged.
+
+### Debug recordings (on since 2026-12-12; lossy, see above)
 
 | What | Where |
 |---|---|
@@ -236,7 +249,7 @@ white noise, AC.
   for a future "play anything" (results: "Choosing the speech-to-text" above).
 - `spotify_devanagari_search.py` - does Spotify search find our Marathi songs
   from Devanagari titles (read-only; 2026-11-15: 21/27).
-- `stt_fallback.py` - the `stt-fallback` Wyoming proxy ("Marathi fallback" above).
+- `stt_fallback.py` - the `stt-fallback` Wyoming proxy ("Marathi fallback" above); saves command clips.
 - `devanagari_match.py` - Devanagari transcript -> one of our songs, or nothing.
 - `Dockerfile.indicconformer` + `build_indicconformer_image.sh` - the local
   `indicconformer` image (stt-fallback and the bench).
@@ -284,7 +297,8 @@ white noise, AC.
   are preloaded too; dumbledore was live next to hey_jarvis 2026-11-16 to 2026-12-07 (dropped for false wakes)
   (see "Two wake words"). The pipeline's `WAKE_WORD_ID` in `setup_assist.py`
   stays `hey_jarvis`; add `--debug` to openwakeword to see detections.
-- `wake_proxy.py` - the `wake-proxy` container: several wake words live at once.
+- `wake_proxy.py` - the `wake-proxy` container: several wake words live at once; saves wake clips.
+- `clips.py` - saves wake/command clips to `~/voice-clips`, 3 days ("Voice clips" above).
 - `wyoming_wake.py` - streams a WAV to a Wyoming wake-word server, prints what it detects.
 - `check_stt.sh` + `stt_probe.wav` - sends a saved "turn off the AC" clip
   (Piper's voice) through speech-to-text. Run every 15 min by
