@@ -1,15 +1,16 @@
-# VLC on xero as a Home Assistant media player ("xero speaker"): HA's VLC
-# integration (vlc_telnet) drives it over telnet on loopback, and it plays
-# through PipeWire's default sink - the Bluetooth speaker. services/media-vlc/README.md
-# Installed by install.sh; password in ~/.config/media-vlc.env (not in git).
+# VLC as a Home Assistant media player ("xero speaker", "bedroom speaker"): HA's VLC
+# integration (vlc_telnet) drives it over telnet, and it plays
+# through the host's speaker (xero: Bluetooth, Pi: headphone jack). services/media-vlc/README.md
+# Installed by install.sh (xero or pi), which fills in RUN_SH; settings in
+# ~/.config/media-vlc.env (not in git).
 [Unit]
-Description=VLC media player for Home Assistant (xero speaker)
+Description=VLC media player for Home Assistant (room speaker)
 After=pipewire-pulse.service
 Wants=pipewire-pulse.service
 
 [Service]
 EnvironmentFile=%h/.config/media-vlc.env
-ExecStart=%h/code/homelab/services/media-vlc/run.sh
+ExecStart=RUN_SH
 Restart=always
 RestartSec=3
 

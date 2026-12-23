@@ -974,6 +974,8 @@ views:
         navigation_path: areas-bedroom
     - type: media-control
       entity: media_player.spotify_pramod
+    - type: media-control
+      entity: media_player.bedroom_speaker
     - heading_style: subtitle
       type: heading
       heading: Living Room

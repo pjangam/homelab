@@ -387,6 +387,16 @@ blurb = "The ones nobody thinks of as endpoints until they break."
   note = "Loopback only, password in ~/.config/media-vlc.env. systemd --user media-vlc. services/media-vlc/README.md"
 
   [[group.endpoint]]
+  name = "bedroom speaker (VLC telnet on the wol Pi, media-vlc)"
+  proto = "tcp"
+  host = "192.168.1.124"
+  port = 4212
+  connect = "HA: media_player.bedroom_speaker (Media panel > play on 'bedroom speaker')"
+  desc = "An always-running VLC on the wol Pi that Home Assistant drives as a media player, out of the bedroom speaker's headphone jack."
+  who = "Home Assistant's VLC integration (vlc_telnet) on xero."
+  note = "LAN, password in the Pi's ~/.config/media-vlc.env. systemd --user media-vlc on the Pi. services/media-vlc/README.md"
+
+  [[group.endpoint]]
   name = "Speech-to-text proxy (Wyoming STT, stt-fallback)"
   proto = "tcp"
   host = "127.0.0.1"
