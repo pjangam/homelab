@@ -639,6 +639,21 @@ views:
       name:
         type: entity
   badges: []
+- type: sections
+  title: Devices
+  path: devices
+  icon: mdi:cellphone
+  sections:
+  - type: grid
+    cards:
+    - type: tile
+      entity: sensor.pramods_iphone_battery_level
+    - type: tile
+      entity: sensor.pramods_iphone_battery_state_2
+    - type: tile
+      entity: sensor.work_mac_internal_battery_level
+    - type: tile
+      entity: sensor.work_mac_internal_battery_state
 - title: Devices
   path: other-devices
   subview: false
@@ -959,6 +974,14 @@ views:
         navigation_path: areas-bedroom
     - type: media-control
       entity: media_player.spotify_pramod
+    - heading_style: subtitle
+      type: heading
+      heading: Living Room
+      tap_action:
+        action: navigate
+        navigation_path: areas-living_room
+    - type: media-control
+      entity: media_player.xero_speaker
   - type: grid
     column_span: 2
     cards:
@@ -989,18 +1012,3 @@ views:
     cards:
     - type: heading
       heading: New section
-- type: sections
-  title: Devices
-  path: devices
-  icon: mdi:cellphone
-  sections:
-  - type: grid
-    cards:
-    - type: tile
-      entity: sensor.pramods_iphone_battery_level
-    - type: tile
-      entity: sensor.pramods_iphone_battery_state_2
-    - type: tile
-      entity: sensor.work_mac_internal_battery_level
-    - type: tile
-      entity: sensor.work_mac_internal_battery_state

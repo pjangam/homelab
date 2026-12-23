@@ -69,6 +69,7 @@ wol-sender Pi or the Mac; they move into the layout above in a later session.
 | [`claude-rc`](services/claude-rc/README.md) | Claude Code Remote Control: start Claude sessions on xero from the phone or claude.ai, always on |
 | [`grafana`](services/grafana/README.md) | graphs of everything xero and the Pi do |
 | [`immich`](services/immich/README.md) | self-hosted photos |
+| [`media-vlc`](services/media-vlc/README.md) | VLC on xero as HA's "xero speaker": radio and Media panel out of the Bluetooth speaker |
 | [`mosquitto`](services/mosquitto/README.md) | the MQTT broker every local integration uses |
 | [`node-exporter`](services/node-exporter/README.md) | host metrics on both machines, plus the ZFS textfile |
 | [`nodered`](services/nodered/README.md) | the flow engine (runs on the Pi) |

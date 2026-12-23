@@ -377,6 +377,16 @@ blurb = "The ones nobody thinks of as endpoints until they break."
   note = "Read-only, LAN only. services/node-exporter/deploy_pi.sh"
 
   [[group.endpoint]]
+  name = "xero speaker (VLC telnet, media-vlc)"
+  proto = "tcp"
+  host = "127.0.0.1"
+  port = 4212
+  connect = "HA: media_player.xero_speaker (Media panel > play on 'xero speaker')"
+  desc = "An always-running VLC on xero that Home Assistant drives as a media player: Radio Browser, voice clips and anything else in the Media panel, out of the Bluetooth speaker."
+  who = "Home Assistant's VLC integration (vlc_telnet)."
+  note = "Loopback only, password in ~/.config/media-vlc.env. systemd --user media-vlc. services/media-vlc/README.md"
+
+  [[group.endpoint]]
   name = "Speech-to-text proxy (Wyoming STT, stt-fallback)"
   proto = "tcp"
   host = "127.0.0.1"
