@@ -95,7 +95,7 @@ Why Speech-to-Phrase:
 | Files | `~/voice-clips/<YYYY-MM-DD>/<HHMMSS>-1-wake-<word>.wav` and `<HHMMSS>-2-command-<transcript>.wav` on **xero**, local time |
 | Kept | 3 days (`CLIPS_KEEP_DAYS`), pruned by the proxies on each save. In no backup |
 | Satellite | not in the name: match the time to `tools/ha-diag/pipeline_runs.py` (`satellite_id`) |
-| Play | `pw-play ~/voice-clips/<day>/<file>.wav` (xero's speaker) |
+| Play | HA: Stats dashboard > **Voice clips** button (Media panel, `media_dirs: voice_clips` in `configuration.yaml`, read-only mount in `docker-compose.yml`), plays in the browser/phone. On xero's speaker: `pw-play ~/voice-clips/<day>/<file>.wav` |
 
 - **Why not HA's recording:** HA's writer thread quits for good after 5s with no audio (`queue.get(timeout=5)`, `assist_pipeline/run.py`). One WiFi hiccup and the rest of the run, wake and command included, is never written; the cleanup then deletes the half-run. That lost the 2026-12-23 10:21 false wake ("play lagi aaj sawan ki").
 - **A clip never blocks the pipeline:** saved after the answer is forwarded; a failed save is only logged.

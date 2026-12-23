@@ -358,6 +358,8 @@ services:
       # HOMEASSISTANT_CONFIG so HA's backups skip them; pruned by
       # projects/voice-assistant/prune_recordings.py (3 days)
       - /home/pramod/voice-recordings:/voice_recordings
+      # Voice clips for HA's Media panel (configuration.yaml media_dirs)
+      - /home/pramod/voice-clips:/voice_clips:ro
       - /etc/localtime:/etc/localtime:ro
       - /run/dbus:/run/dbus:ro
     restart: unless-stopped
