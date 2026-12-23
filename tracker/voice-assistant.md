@@ -10,7 +10,8 @@
 - [ ] **Claude, if the user says yes:** find out why "aggobai dhaggobai" is missed: 12-12 17:00 worked, 12-13 11:25 twice matched nothing (IndicConformer heard "आपले अगो बाायड हग्गो बड")
 - [ ] **Pramod:** keep trying it by voice; say "<title> by <artist>" when a short title is misheard, and report titles that still fail
 - [ ] **Pramod:** say whether "aggobai dhaggobai" was the try heard as "azad", "chali" or "kaun" on 2026-11-13 (bedroom)
-- [ ] **Pramod:** say whether the new wake threshold (0.8, 2026-12-16) misses "Hey Jarvis", from the usual spots in both rooms; if so it goes back to 0.7
+- [ ] **Pramod:** say whether the 0.9 wake threshold (trial, 2026-12-23) misses "Hey Jarvis" from the usual spots in both rooms; if so it goes back to 0.8
+- [ ] **Claude:** measure a fast alignment check in `wake_proxy.py` (re-score the last ~1.5 s at a few frame offsets after a detection, under 1 s); if it fits, build it and drop the threshold back to 0.8
 - [ ] **Claude, if the user says yes:** confirm "play ..." with the second recogniser before starting music, so unrelated talk does not start a song (README, "Unrelated talk starts a song")
 - [ ] **Together, next voice session:** decide on the bare "pause/next/resume" forms
 - [ ] **Claude:** make `replay_recordings.sh` take the device id (the bedroom's is hard-coded)
@@ -21,7 +22,6 @@
 - [ ] **Pramod:** say when to turn spoken replies back on (`input_boolean.voice_replies_enabled`, off in both rooms since 2026-12-07 at Pramod's request; the wake word pauses no music while it is off)
 - [ ] **Together, an evening:** bedroom night reply level by ear on its tile (78 for now; ~75-82), and hear a bedroom reply next to music and white noise (plan step 0)
 - [ ] **Pramod:** buy a 12mm push button and wire it to the bedroom board (GPIO23 to GND); the living room's works since 2026-11-18
-- [ ] **Pramod:** say if "Hey Jarvis" starts getting missed after the threshold went 0.5 -> 0.6 (2026-12-12)
 - [ ] **Claude, before the reflash:** wiring guide for the play button (`circuit-diagram`), GPIO23 to GND on both boards
 - [ ] **Together, a night with white noise on:** 10 x "Hey Jarvis" from the bed to see whether the wake word gets through the hiss (0 of 77 wake-ups in 8 days did)
 - [ ] **Claude:** update both boards' `docs/hardware.md` entries (GPIOs, firmware)
@@ -56,6 +56,7 @@ qty | item | est | note
 The pipeline already answers in speech (Piper, `127.0.0.1:10200`), but the satellites have no way to play it, so today a command only shows on the LED. Adding a MAX98357A + small speaker per board gives spoken replies and confirmation tones. It goes on its own I2S bus (the ESP32 has two), not shared with the mic: LRC GPIO26, BCLK GPIO27, DIN GPIO22 - all free and none of them strapping pins - with VIN to 5V, GND, and SD left unconnected (amp on). Firmware: a second `i2s_audio` bus, an `i2s_audio` speaker, and `speaker:` on `voice_assistant`; ESPHome mutes the mic while the reply plays, so the board does not hear itself. Not wired or flashed yet.
 
 #### Log
+- **2026-12-23:** another false wake, 10:58 living room, heard "nevermind" (did nothing); peaked 0.89. Wake threshold 0.8 -> 0.9 as a trial. The healthcheck's STT probe no longer leaves a clip.
 - **2026-12-23 (later):** voice clips browsable in HA (Media panel `voice_clips`, Stats dashboard button). New `services/media-vlc`: VLC on xero as `media_player.xero_speaker`, so Radio Browser and the clips can play on the Apollo from HA (Media players view). Voice replies play over it, not paused. Same for the bedroom: `media_player.bedroom_speaker`, VLC on the wol Pi out of the jack (shares it with spotifyd and replies via dmix).
 - **2026-12-23:** 10:21 false wake in the living room: Speech-to-Phrase turned the noise after the wake into "play lagi aaj sawan ki" and Spotify started. HA's debug recording had nothing to play: its writer thread quits after 5s with no audio (a WiFi gap), so the run was never written and the cleanup deleted the half-file. The two proxies now save the clips themselves to `~/voice-clips` (10s before each wake + each command, 3 days, `clips.py`). Kept on the BiWin boot SSD (user: there was a reason not to move it to the Kingston).
 - 2026-12-13: false wakes since the 0.6 threshold (12-12 11:40 to 12-13 14:00), judged from transcripts: 11 wake-ups, 4 real, 2 probably retries, 5 probably false (12-12 14:00, 20:48; 12-13 09:09, 10:23 bedroom, 12:11), none overnight, none ran a command. Threshold left alone.

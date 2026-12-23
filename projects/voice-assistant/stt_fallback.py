@@ -49,6 +49,15 @@ IC_THREADS = int(os.environ.get("IC_THREADS", "0"))
 
 model = None  # set by load_model() in the background
 
+# check_stt.sh (healthcheck, every 15 min) posts stt_probe.wav to HA's STT API,
+# which forwards the whole file, header included: not a command, so no clip.
+try:
+    import wave
+    with wave.open(str(Path(__file__).parent / "stt_probe.wav")) as _w:
+        PROBE = _w.readframes(_w.getnframes())
+except Exception:  # noqa: BLE001
+    PROBE = None
+
 
 def log(msg):
     print(time.strftime("%Y-%m-%d %H:%M:%S"), msg, flush=True)
@@ -190,7 +199,8 @@ async def handle(c_reader, c_writer):
                     said = text
             c_writer.write(raw)
             await c_writer.drain()
-            if hdr["type"] == "transcript":  # after the answer, so HA never waits on the disk
+            if (hdr["type"] == "transcript"  # after the answer, so HA never waits on the disk
+                    and not (PROBE and bytes(audio["pcm"]).endswith(PROBE))):
                 path = clips.save("2-command", said, bytes(audio["pcm"]), audio["fmt"], log)
                 if path:
                     log(f"saved {path}")
