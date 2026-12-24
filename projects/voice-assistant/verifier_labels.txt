@@ -1,0 +1,6 @@
+# Labels for train_verifier.sh: which logged wake windows were a real "Hey Jarvis".
+# One range per line, local time (IST):  positive|skip  <from>  <to>  # who, where
+# - positive: real "Hey Jarvis" said in that range (recording sessions).
+# - skip: leave out (e.g. someone testing, or unsure).
+# Everything else in ~/voice-windows is treated as not-real, except wakes whose
+# command clip in ~/voice-clips was a real command (left out automatically).

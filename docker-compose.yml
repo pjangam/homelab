@@ -477,6 +477,15 @@ services:
       - "127.0.0.1:10401:10400"
     volumes:
       - ./projects/voice-assistant/wakewords:/custom:ro
+      - ./projects/voice-assistant/wake_verifier.py:/verify/wake_verifier.py:ro
+      - /home/pramod/voice-windows:/windows
+    # The stock server plus a per-home verifier and a log of scored windows
+    # (projects/voice-assistant/wake_verifier.py, train_verifier.sh)
+    entrypoint: ["/usr/src/.venv/bin/python3", "/verify/wake_verifier.py", "--uri", "tcp://0.0.0.0:10400"]
+    environment:
+      - VERIFY_MODE=on  # "log" to only log what the verifier would reject
+      - WINDOW_OWNER=1000:1000
+      - TZ=IST-5:30
     command:
       - --preload-model=hey_jarvis
       - --preload-model=andromeda

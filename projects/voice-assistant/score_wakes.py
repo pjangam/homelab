@@ -2,10 +2,12 @@
 """Score saved wake recordings with the live wake model, frame by frame (80ms).
 Runs inside the openwakeword container, see score_wakes.sh. Prints one line per
 run, for 8 frame alignments, sorted: the peak score, and how many frames in a
-row pass 0.5. <name>-wake.wav is the audio up to the wake, <name>-stt.wav what came
+row pass 0.5
+(ROW_AT=0.9 to count a different level). <name>-wake.wav is the audio up to the wake, <name>-stt.wav what came
 straight after; they are joined, because a wake file stops at the first frame
 that passed.
 """
+import os
 import sys
 import wave
 from pathlib import Path
@@ -41,5 +43,6 @@ for wake in sorted(Path(sys.argv[1]).glob("*-wake.wav")):
     # The score depends on where the 80ms frames start, so try 8 starts.
     runs = [scores(audio[o * 2:]) for o in range(0, 1280, 160)]
     peaks = sorted(max(r) for r in runs)
-    rows = sorted(run_length(r, .5) for r in runs)
-    print(f"{name}\tpeaks " + " ".join(f"{p:.2f}" for p in peaks) + "\trow>.5 " + " ".join(map(str, rows)), flush=True)
+    t = float(os.environ.get("ROW_AT", ".5"))
+    rows = sorted(run_length(r, t) for r in runs)
+    print(f"{name}\tpeaks " + " ".join(f"{p:.2f}" for p in peaks) + f"\trow>{t} " + " ".join(map(str, rows)), flush=True)

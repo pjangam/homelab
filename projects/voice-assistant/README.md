@@ -75,11 +75,35 @@ Why Speech-to-Phrase:
 - **Rollback:** point openwakeword back at `127.0.0.1:10400:10400` and remove `wake-proxy`.
 - More wake words = more false wakes (each adds its own).
 - **Threshold 0.9** (`--threshold` on `openwakeword`, default 0.5) since 2026-12-23, a trial: the 10:58 false wake that day peaked 0.89 (`score_wakes.sh`: 0.39-0.89 across alignments, 3 of 8 over 0.8). 0.8 from 2026-12-16, 0.6 from 2026-12-12, after false wakes started music in both rooms. One setting for both rooms (one detector).
-  - **If real wakes get missed at 0.9:** back to 0.8; the alignment check below is the real fix.
+  - **If real wakes get missed at 0.9:** back to 0.8. The real fix is the verifier below; once it is on, the threshold goes back to 0.8.
   - **Why 0.8:** 27 saved wakes (2026-12-13 to 16) were scored with `score_wakes.sh` and transcribed. Only 3 clearly contain "Hey Jarvis", and those pass 0.8 at every frame alignment; at 0.85 one starts to slip. It should cut false wakes by about a third, not stop them.
   - **Re-checking at 8 alignments is too slow on xero** (6-12 s, 2026-12-16), so a live check on that is not usable. Re-measured 2026-12-23 with `bench_wake_recheck.sh`, models kept loaded: the wake model is ~0.01 s, the shared feature extractor (melspectrogram + embedding) ~0.8 s per alignment for 2 s of audio, whatever the tail length - so even one extra alignment adds ~1 s to every real wake, 4 add ~3.5 s. Run `score_wakes.sh` when nobody is using voice: it loads the CPU.
   - **The score depends on where the 80ms frames start:** the same clip can peak at 0.4 or 0.95, which is why a higher threshold alone cannot separate them. False wakes usually pass at only some alignments, real ones at all, and needing all 8 alignments kept the 3 real ones and stopped 23 of the other 24 offline, at 0.7.
   - **Do not use `--trigger-level=2`:** the detector never resets its count, so two lookalike frames hours apart still add up to a wake.
+
+### Wake verifier (built 2026-12-24, waiting for training samples)
+
+False wakes keep coming from conversation and phone media with no "Hey Jarvis" in them, and they score as high as real ones (4 of 5 on 2026-12-23/24 peaked 0.92-1.00), so no threshold separates them. openWakeWord's answer is a per-home **verifier**: a logistic regression on the same 16x96 embedding window the wake model just scored, trained on this house's real "Hey Jarvis" vs its false wakes. It runs on embeddings already computed: no added delay.
+
+| Piece | What |
+|---|---|
+| `wake_verifier.py` | `openwakeword`'s entrypoint (compose `entrypoint:`): the image's stock server, its handler subclassed. Checks each wake against `wakewords/verifiers/<word>.json`, and logs every frame scoring over 0.3 |
+| `~/voice-windows/<day>.f32` + `.csv` | that log: the exact window (1536 float32) + time, score, verifier score, decision (`below`, `pass`, `verified`, `rejected`, `would-reject`). Kept 60 days, capped 20k rows a day. The training data |
+| `mark_training.sh start "who" / stop` | brackets a session of real "Hey Jarvis"; `stop` appends a `positive` range to `verifier_labels.txt` |
+| `verifier_labels.txt` | real ("positive") and "skip" time ranges. Everything else counts as not-real, except wakes followed by a real command clip (left out) |
+| `train_verifier.sh [--write]` | trains in the container, prints a cross-validated report (real accepted / false accepted per verifier threshold); `--write` installs the model and restarts `openwakeword` |
+
+Steps (in order):
+1. Record: `mark_training.sh start "<who>, <room>"`, each person says "Hey Jarvis" ~20 times near the satellite, a few seconds apart, from different spots and volumes, then `mark_training.sh stop`.
+2. `train_verifier.sh`: read the report. It needs 10+ real events; it picks the highest verifier threshold that keeps 95% of real ones and lists the false wakes it would still let through.
+3. `train_verifier.sh --write`; check `docker logs openwakeword | grep verifier` shows it loaded.
+4. Watch a few days (`grep -c rejected ~/voice-windows/*.csv`, real wakes in `~/voice-clips`), then lower `--threshold` back to 0.8 and retrain with `WAKE_THRESHOLD=0.8` (the default).
+
+- **Shadow mode:** `VERIFY_MODE=log` in compose logs `would-reject` without blocking.
+- **Off:** delete `wakewords/verifiers/hey_jarvis.json` and `docker restart openwakeword` (stock behaviour); or remove the compose `entrypoint:` for the stock server.
+- **Someone gets ignored:** another session for them (step 1), retrain.
+- **Image updates:** the entrypoint imports the stock handler; if `docker logs openwakeword` shows an import error after an update, remove `entrypoint:` until fixed.
+- **Bootstrap negatives:** the 2026-12 archive (minus the 12-16 18:4x test session, mixed real and test) and the false wakes in `~/voice-clips` before the log began, scored offline at 4 alignments.
 
 ### Unrelated talk starts a song (open, 2026-12-16)
 
@@ -300,6 +324,7 @@ white noise, AC.
 - `wake_proxy.py` - the `wake-proxy` container: several wake words live at once; saves wake clips.
 - `clips.py` - saves wake/command clips to `~/voice-clips`, 3 days ("Voice clips" above).
 - `wyoming_wake.py` - streams a WAV to a Wyoming wake-word server, prints what it detects.
+- `wake_verifier.py`, `train_verifier.sh` + `.py`, `mark_training.sh`, `verifier_labels.txt` - the wake verifier ("Wake verifier" above).
 - `bench_wake_recheck.sh` + `.py` - times re-scoring a saved wake clip at several frame offsets (the post-detection check idea), inside the openwakeword container.
 - `check_stt.sh` + `stt_probe.wav` - sends a saved "turn off the AC" clip
   (Piper's voice) through speech-to-text. Run every 15 min by

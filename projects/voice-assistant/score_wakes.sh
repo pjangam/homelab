@@ -11,4 +11,4 @@ trap 'docker exec openwakeword rm -rf /tmp/score' EXIT
 docker exec openwakeword sh -c 'rm -rf /tmp/score /tmp/w; mkdir /tmp/score'
 docker cp "$dir" openwakeword:/tmp/score/clips >/dev/null
 docker cp "$here/score_wakes.py" openwakeword:/tmp/score/ >/dev/null
-docker exec openwakeword nice -n 15 /usr/src/.venv/bin/python /tmp/score/score_wakes.py /tmp/score/clips
+docker exec -e ROW_AT="${ROW_AT:-.5}" openwakeword nice -n 15 /usr/src/.venv/bin/python /tmp/score/score_wakes.py /tmp/score/clips
