@@ -2,7 +2,7 @@
 # One-shot, runs ON the wol Pi: wait for xero to go down, leave it off for N
 # minutes, then wake it with the usual sender (wol-xero-sender.sh: a packet
 # every 20s until xero has been up for 2 min, 20 min at most).
-# For clearing hardware that a quick off/on does not reset (the Bluetooth chip,
+# Made for the stuck Bluetooth chip, but only unplugging xero cleared that (
 # projects/spotifyd/README.md Traps). If xero answers again during the wait
 # (a Wi-Fi blip on the Pi, or it was started by hand) it goes back to watching.
 #

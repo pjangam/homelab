@@ -11,7 +11,7 @@ white noise, spotifyd, the GPIO buttons and the second Pi-hole. Still under
 | | |
 |---|---|
 | `update_wol_sender.sh` | install/update the boot-time WoL sender (`ssh wol-sender bash -s < …`). It waits for the router to answer and resends until xero is up - the earlier fixed `sleep 3` and 3-packet versions both fired before the router had booted |
-| `wake_after_off.sh [minutes]` | one-shot on the Pi: waits for xero to go down, leaves it off for 10 min, then wakes it. For hardware a quick off/on does not reset. Start it, then `sudo shutdown -h now` on xero: `scp scripts/wol-sender/wake_after_off.sh pramod@192.168.1.124:~/ && ssh pramod@192.168.1.124 'systemd-run --user --collect --unit wake-xero-after-off ~/wake_after_off.sh 10'`. Cancel: `systemctl --user stop wake-xero-after-off` on the Pi |
+| `wake_after_off.sh [minutes]` | one-shot on the Pi: waits for xero to go down, leaves it off for 10 min, then wakes it. Give a minute argument to change that. It does not replace unplugging: the stuck Bluetooth chip survived 10 min off (2026-12-27). Start it, then `sudo shutdown -h now` on xero: `scp scripts/wol-sender/wake_after_off.sh pramod@192.168.1.124:~/ && ssh pramod@192.168.1.124 'systemd-run --user --collect --unit wake-xero-after-off ~/wake_after_off.sh 10'`. Cancel: `systemctl --user stop wake-xero-after-off` on the Pi |
 | `persist_wol_setting.sh` | keep xero's NIC WoL flag across reboots |
 | `wol_listener.py` | run **on xero** with sudo: confirms the Pi's packet is valid and arrives, without shutting xero down for a real wake test |
 
