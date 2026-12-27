@@ -11,6 +11,7 @@ SSD temperature, TLS cert expiry
 ([`projects/certs-backup/check_certs.sh`](../certs-backup/README.md)), Tailscale login expiry on
 the servers (`check_tailscale_expiry.py`: alerts 14 days before, 3 days before and on expiry; since 2026-12-13), Tinxy switches still down after
 [tinxy-watchdog](../tinxy-watchdog/README.md) restarted Home Assistant (since 2026-12-13) and
+whether xero's Bluetooth chip is crash-looping or has taken the USB controller down (`check_bluetooth_drops.sh`, urgent; since 2026-12-27),
 whether each room's spoken voice-reply bridge is online (more than 15 min off alerts, [`projects/voice-assistant/`](../voice-assistant/README.md#spoken-replies-and-play-button-since-2026-11-18)),
 whether the white noise and volume MQTT bridges are online (retained `whitenoise/available`, `volume/available` on the wol Pi, `volume_xero/available` on xero, read from the broker; tile "Homelab Audio Bridges", alert after two runs offline or missing; since 2026-11-28), and
 whether the MirAIe AC is actually usable (only while the "AC health alerts" switch in HA is on)
@@ -25,6 +26,7 @@ once per outage.
 | `verify_healthcheck_entities.sh` | does HA really hold what we published? Closes the "a monitor that cannot report its own failure" gap |
 | `add_stats_dashboard_tile.py` | add a tile over HA's websocket API, no HA restart (idempotent, snapshots the dashboard first) |
 | `check_tailscale_expiry.py` | Linux tailnet nodes whose 180-day login is running out, or xero itself logged out. Run it by hand any time; `TS_WARN_DAYS=100` looks further ahead. Nodes with key expiry disabled never show. Tests: `test_tailscale_expiry.py` |
+| `check_bluetooth_drops.sh` | alerts on 5+ Bluetooth drops or hangs in 3 min, or a dead USB controller, with the command that protects the backup HDD. Single drops stay quiet. Run it by hand any time: no output means healthy. Tests: `test_bluetooth_drops.sh` |
 | `test_cpu_temp_check.sh`, `test_ssd_temp_check.sh`, `test_healthcheck_dashboard_verify.sh` | tests |
 | `test_audio_bridges_check.sh` | runs the audio-bridge block alone against the live broker; `--fake` proves the alarm path on throwaway topics (no mail, real bridges untouched) |
 

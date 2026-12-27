@@ -172,6 +172,11 @@ while IFS= read -r ts_line; do
 done < <("$SCRIPT_DIR/projects/healthcheck/check_tailscale_expiry.py")
 [ -n "$ts_problem" ] && problems+=("$ts_problem")
 
+# Bluetooth chip crash loop, or the USB controller it takes down (since
+# 2026-12-27, when that cost the backup HDD and went unnoticed for 2 hours).
+bt_problem=$("$SCRIPT_DIR/projects/healthcheck/check_bluetooth_drops.sh")
+[ -n "$bt_problem" ] && problems+=("$bt_problem")
+
 # Tinxy switches (since 2026-12-13): tinxy-watchdog reloads, then restarts HA,
 # but only ever wrote to the journal, so a night of useless restarts went
 # unannounced (2026-12-07). It writes this file when Tinxy is still down 10 min
