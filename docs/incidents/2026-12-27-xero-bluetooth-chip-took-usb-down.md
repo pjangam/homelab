@@ -66,6 +66,17 @@ No report found of 7.0.0-56 breaking Bluetooth. Closest, none an exact match:
 | [Launchpad 2164852](https://bugs.launchpad.net/ubuntu/+source/linux-hwe-7.0/+bug/2164852) | Bluetooth broke in 7.0.0-30, one version back fixed it. MediaTek chip |
 | [Red Hat 2521504](https://bugzilla.redhat.com/show_bug.cgi?id=2521504) | TP-Link UB500 (RTL8761BU) dongle in a USB reset loop. Fix is in Ubuntu's 7.0.0-42 and later |
 
+## Would a newer Ubuntu help? (checked 2026-12-29)
+
+| | xero, 24.04 | 26.04 LTS | 26.10 |
+|---|---|---|---|
+| Kernel | 7.0.0-56 | 7.0.0-56, the same | 7.3 |
+| This chip's firmware | newest upstream (`ibt-hw-37.8.10`, release `BT_StonePeak_D1_REL_67_1278`, same hash) | nothing newer exists | nothing newer exists |
+
+- **26.04: no reason to expect a change.** Only BlueZ and PipeWire are newer, and they do not run the chip's reset.
+- **26.10: could differ,** but it is a short-support release and there is no report of 7.3 fixing this chip.
+- The wider upgrade decision (stay on 24.04) is in [`tracker/xero-os-version.md`](../../tracker/xero-os-version.md).
+
 ## What was tried
 
 | Tried | Result |
