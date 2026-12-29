@@ -10,7 +10,7 @@
 - [ ] **Pramod, last:** decide which projects, keys and clients to shut down
 
 **Why:** user, 2026-12-29: "I also want to understand more on google cloud projects. keep this in backlog to understand how we are using google cloud, how billing work, is auto debit allowed, what data is exposed etc."
-**State:** docs read 2026-12-29, billing page shows no billing account (user, 2026-12-29); the rest not looked at yet. Not blocked, just not urgent.
+**State:** docs read 2026-12-29, one billing account, closed, ₹0 in the last 30 days (user, 2026-12-29); the rest not looked at yet. Not blocked, just not urgent.
 
 #### What we know
 - **One project exists,** made in June 2026 so rclone could copy Google Photos to Immich.
@@ -36,7 +36,7 @@
 | # | Look at | Question | Answer |
 |---|---|---|---|
 | 1 | Project picker, All tab; repeat for each Google account | Which projects exist, and what is each for? | |
-| 2 | Billing > Account management ([linked projects](https://docs.cloud.google.com/billing/docs/how-to/view-linked)) | Is there a billing account? Free trial or paid? Which projects are linked? | **None listed** on the account checked (user, 2026-12-29). Still to check: other Google accounts, and that no filter hides closed ones |
+| 2 | Billing > Account management ([linked projects](https://docs.cloud.google.com/billing/docs/how-to/view-linked)) | Is there a billing account? Free trial or paid? Which projects are linked? | **One, Closed,** ₹0 in the last 30 days (user, 2026-12-29). Still to check: any balance or past charge, linked projects, other Google accounts |
 | 3 | Billing > Payment method, Transactions | Is a card or UPI saved? Any past charge? Is auto-reload on? | |
 | 4 | Billing > Budgets & alerts | If billing is on: is there a small alert, and does a spend cap fit? | |
 | 5 | APIs & Services > Enabled APIs | What is on, and does anything need it? | |
@@ -67,4 +67,4 @@ Menu names are from memory and may have moved.
 - **Never commit** project IDs, client IDs, emails or keys here; this repo is public.
 
 #### Log
-- 2026-12-29: billing page checked by the user: "No rows to display".
+- 2026-12-29: billing page checked by the user: empty with the default filter; cleared, it shows one closed account with ₹0 spend.
