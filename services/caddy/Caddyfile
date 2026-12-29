@@ -57,7 +57,8 @@ xero.{$TAILNET_SUFFIX} {
     }
 
     # Claude Code's token counts from the Macs (services/claude-usage/README.md).
-    # Tailnet addresses only, and only two things: POST new counts (the store
+    # Only the Macs listed in .env (CLAUDE_USAGE_MACS, their tailnet IPs separated
+    # by spaces; unset = nobody but xero), and only two things: POST new counts (the store
     # can't be read from here; Grafana does that) and fetch the two
     # Mac setup files; @@env "TAILNET_SUFFIX"@@ in them is filled in on the way out.
     @claude_usage path /claude-usage/*
@@ -65,7 +66,7 @@ xero.{$TAILNET_SUFFIX} {
         @push {
             method POST
             path /claude-usage/v1/metrics
-            remote_ip 100.64.0.0/10
+            remote_ip {$CLAUDE_USAGE_MACS:127.0.0.1}
         }
         handle @push {
             rewrite * /api/v1/otlp/v1/metrics
@@ -73,7 +74,7 @@ xero.{$TAILNET_SUFFIX} {
         }
         @setup {
             path /claude-usage/setup-mac.sh /claude-usage/work-labels.zsh
-            remote_ip 100.64.0.0/10
+            remote_ip {$CLAUDE_USAGE_MACS:127.0.0.1}
         }
         handle @setup {
             uri strip_prefix /claude-usage

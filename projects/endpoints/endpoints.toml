@@ -231,7 +231,7 @@ blurb = "Things a browser opens. Everything under xero is behind Caddy on one ho
   host = "xero.{tailnet}"
   port = 443
   connect = "curl -fsS https://xero.{tailnet}/claude-usage/setup-mac.sh | bash"
-  desc = "Run that once on a Mac and its Claude Code sessions report token counts to xero (POST /claude-usage/v1/metrics). Tailnet addresses only; the stored numbers can't be read here."
+  desc = "Run that once on a Mac and its Claude Code sessions report token counts to xero (POST /claude-usage/v1/metrics). Only the Macs listed in CLAUDE_USAGE_MACS (.env) get in, so add a new Mac there first; the stored numbers can't be read here."
   who = "Claude Code on a Mac that ran the setup."
   note = "services/claude-usage/README.md, Add a Mac."
 

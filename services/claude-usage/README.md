@@ -33,7 +33,7 @@ How many tokens Claude Code used, and on what: homelab or other repos, your own 
 - **Duet can't be added** (checked 2026-12-17): it runs Claude Code in an environment Duet manages, not one on the account, and has no telemetry settings. Variables set on the account's "Default" environment don't reach it.
 
 ### Add a Mac
-1. Connect Tailscale on the Mac.
+1. Connect Tailscale on the Mac. On xero, add its address (`tailscale status`) to `CLAUDE_USAGE_MACS` in `.env` (addresses separated by spaces), then `docker compose up -d --no-deps caddy`.
 2. Run there:
    ```bash
    curl -fsS https://xero.<tailnet>/claude-usage/setup-mac.sh | bash
@@ -44,7 +44,8 @@ How many tokens Claude Code used, and on what: homelab or other repos, your own 
 - **Undo:** the same line ending in `| bash -s -- --off`.
 - **What it changes:** the settings below in `~/.claude/settings.json` (old file kept as `settings.json.bak-usage`), and one line in `~/.zshrc` that loads `~/.claude/work-labels.zsh`.
 - **What leaves the Mac:** counts, repo, client and task names, the machine name, the Claude account's email. **On an employer's Mac, check that is allowed first.**
-- **The way in:** Caddy's `/claude-usage/` (tailnet addresses only) accepts new counts and serves the two setup files. The stored numbers can't be read there.
+- **The way in:** Caddy's `/claude-usage/` (only the Macs in `CLAUDE_USAGE_MACS`; everyone else gets a 404) accepts new counts and serves the two setup files. The stored numbers can't be read there.
+- **A Mac's counts stop:** check its Tailscale address is still in `CLAUDE_USAGE_MACS`; it changes if the Mac is re-added to the tailnet.
 - **Offline:** counts made while the Mac can't reach xero may be lost.
 
 ### The settings
