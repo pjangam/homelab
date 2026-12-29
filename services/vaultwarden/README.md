@@ -15,10 +15,13 @@ syncing is probably still set to it - log out, set the self-hosted server URL to
 the new name, log in. History:
 [`tracker/vaultwarden-own-hostname.md`](../../tracker/vaultwarden-own-hostname.md).
 
-- **The old "never move it" reason no longer holds:** it was that changing
-  `DOMAIN` invalidates WebAuthn/passkey 2FA, but no two-step login is set up
-  (checked 2026-11-30). Passkeys stored *in* the vault for other sites do not
-  depend on this hostname. The move is finished, so 2FA can be added now.
+- **Two-step login is on since 2026-12-29** (authenticator app), bound to the
+  final hostname. Passkeys stored *in* the vault for other sites do not depend
+  on this hostname.
+- **`bw` (Bitwarden's command-line client) on xero** is used only by hand and by
+  `new_machine_setup.sh`; no scheduled job needs it. It is still set to the
+  retired name, so before its next use:
+  `bw logout && bw config server https://vault.<tailnet> && bw login`
 
 ## Signups
 
