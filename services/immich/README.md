@@ -54,6 +54,16 @@ an urgent ntfy push and keeps Immich stopped, across reboots, until re-armed:
 Watch it with `journalctl --user -u immich-load-guard -f`. `test_load_guard.sh`
 runs it against fake readings and a fake docker.
 
+## API keys
+
+No scheduled job uses one, so none is kept for your account (since 2026-12-29). For a one-off run of `ml_backlog.sh`, `remote_ml.sh`, `collage.py`, `upload_files.sh` or `upload_from_takeout.sh`:
+
+1. Immich -> Account Settings -> API Keys: make a key with only the permissions the script needs.
+2. Add it to `.env` as `IMMICH_API_KEY=...`.
+3. Run the script, then delete the key in Immich and the line in `.env`.
+
+Without it these scripts stop or are refused (401). Per-user import keys (`IMMICH_API_KEY_<USER>`) follow the same rule: delete once that import is checked.
+
 ## ML backlog
 
 Immich runs face detection and smart search on new uploads by itself, but
