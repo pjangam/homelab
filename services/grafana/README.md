@@ -1,8 +1,8 @@
 # Grafana + Prometheus
 
 Graphs of everything xero and the wol Pi do, at
-**https://xero.&lt;tailnet&gt;/grafana/** (tailnet only, through Caddy). Anyone
-who can reach it can view; editing needs the `admin` login, password
+**https://xero.&lt;tailnet&gt;/grafana/** (tailnet only, through Caddy). Needs
+a login since 2026-12-29, viewing included: user `admin`, password
 `GRAFANA_ADMIN_PASSWORD` in `.env`. Set up 2026-10-11 because HA's dashboards
 show one series at a time.
 
@@ -109,7 +109,7 @@ that return no data.
   (on-call/alerting), not a dashboard viewer: it asks for
   `/a/grafana-irm-app/mobile-app-connection`, which needs the IRM plugin and
   Grafana Cloud.
-- A Safari "Add to Home Screen" shortcut to `/grafana/` also works, no login.
+- A Safari "Add to Home Screen" shortcut to `/grafana/` also works, after logging in.
 
 ## Network usage (per device)
 

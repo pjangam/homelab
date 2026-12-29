@@ -11,4 +11,5 @@
 - Overhead ~10% of one core, ~0.7GB RAM.
 
 #### Log
+- 2026-12-29: login required for viewing too (user); anonymous access off. GrafLens keeps its own token; `shot_grafana.sh` logs in with the admin password from `.env`.
 - 2026-10-11: asked for, and running the same day.

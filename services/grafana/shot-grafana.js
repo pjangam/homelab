@@ -5,7 +5,12 @@ const { chromium } = require('playwright-core');
   const browser = await chromium.launch({ executablePath: '/ms-playwright/chromium_headless_shell-1187/chrome-linux/headless_shell' });
   // The container's POSIX locale makes Chromium report en-US@posix, which
   // Grafana's Intl.NumberFormat rejects at boot - a real browser never does.
-  const page = await browser.newPage({ viewport: { width: 1600, height: 4200 }, locale: 'en-US' });
+  // Grafana needs a login; it accepts basic auth on every request.
+  const auth = Buffer.from(`admin:${process.env.GRAFANA_ADMIN_PASSWORD}`).toString('base64');
+  const page = await browser.newPage({
+    viewport: { width: 1600, height: 4200 }, locale: 'en-US',
+    extraHTTPHeaders: { Authorization: `Basic ${auth}` },
+  });
   let bad = 0;
   for (const uid of process.argv.slice(2)) {
     await page.goto(`http://127.0.0.1:3000/grafana/d/${uid}?from=now-1h&to=now`, { waitUntil: 'networkidle' });
