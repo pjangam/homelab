@@ -1,0 +1,16 @@
+# xero only. Keeps the built-in Bluetooth chip (Intel 7265, USB 8087:0a2a) off:
+# it hangs, and its reset loop can take the whole USB controller down, backup
+# HDD included. Why: README.md (Traps). Install: install_builtin_bluetooth_off.sh
+[Unit]
+Description=Keep xero's faulty built-in Bluetooth chip off (projects/spotifyd)
+ConditionPathExists=/sys/bus/usb/devices/1-0:1.0/usb1-port1/disable
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# An empty port is fine: the stuck chip often fails to show up. Any OTHER device
+# there (a replaced card) fails the unit instead of being switched off.
+ExecStart=/bin/sh -c 'id=$$(cat /sys/bus/usb/devices/1-1/idVendor /sys/bus/usb/devices/1-1/idProduct 2>/dev/null | tr -d "\\n"); case "$$id" in ""|80870a2a) echo 1 > /sys/bus/usb/devices/1-0:1.0/usb1-port1/disable ;; *) echo "port 1-1 holds $$id, not the Intel chip: left on"; exit 1 ;; esac'
+
+[Install]
+WantedBy=multi-user.target
