@@ -149,7 +149,8 @@ log = "vault-old-host-usage.log"
 name = "backup-homeassistant"
 host = "xero"
 desc = "Copies HA's backups to Dropbox, keeps the newest few"
-on_calendar = "*-*-* 03:00:00"
+# After HA's own backup (04:45-05:40), so Dropbox gets the same day's (2026-12-29).
+on_calendar = "*-*-* 06:00:00"
 command = "projects/certs-backup/backup_homeassistant.sh"
 log = "backup.log"
 network = true
