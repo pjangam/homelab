@@ -43,12 +43,13 @@
 | [xero OS: stay on Ubuntu 24.04 LTS, no 26.04 upgrade yet](tracker/xero-os-version.md) | P3 | ? | ? |
 | [ZFS mirror (real redundancy for datapool)](tracker/zfs-mirror.md) | P3 | ₹5,000-8,000 (second SSD) | ~1 evening |
 
-## 💡 Backlog ideas (42) · 18 unbudgeted
+## 💡 Backlog ideas (43) · 18 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
 | [Automatic plant watering (balcony)](tracker/plant-watering.md) | P1 | ? | ? |
 | [Remote controlled curtains](tracker/curtains.md) | P1 | ₹1,800-8,200 | ~2 weekends (10-14h) |
+| [Clawlight: review what a message can do, then decide on sender tokens](tracker/clawlight-message-review.md) | P2 | ₹0 | ~2 evenings (4-6h); ~1 weekend more (6-10h) only if tokens are wanted |
 | [Speaker power slider: servo to switch the Apollo One on and off](tracker/speaker-power-servo.md) | P2 | ₹200-300 | ~2-3 evenings (4-7h) |
 | [xero cooling on the Skadis pegboard](tracker/xero-pegboard-cooling.md) | P2 | ? | ? |
 | [Automatic pour-over coffee (dose by weight, timed spiral pour, bell at the end)](tracker/pour-over-coffee.md) | P3 | ₹3,500-6,500 | ~4-6 weekends (30-45h) |
