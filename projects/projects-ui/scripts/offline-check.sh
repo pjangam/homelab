@@ -31,7 +31,7 @@ REPO=$(cd "$HERE/../../.." && pwd)
 
 rm -rf "$OUT_DIR" && mkdir -p "$OUT_DIR"
 docker rm -f "$NAME" >/dev/null 2>&1 || true
-docker run -d --name "$NAME" -p "127.0.0.1:$PORT:80" -v "$REPO:/data:ro" "$IMAGE" >/dev/null
+docker run -d --name "$NAME" -p "127.0.0.1:$PORT:80" -v "$REPO/tracker:/data/tracker:ro" "$IMAGE" >/dev/null
 cleanup() { docker unpause "$NAME" >/dev/null 2>&1 || true; docker rm -f "$NAME" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 

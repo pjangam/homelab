@@ -8,8 +8,10 @@ backed up encrypted by
 [`projects/certs-backup/backup_vaultwarden.sh`](../../projects/certs-backup/README.md).
 
 Served at **`https://vault.<tailnet>/`** only (the `vault-tailscale` sidecar, own
-auto-renewing cert; `DOMAIN` matches it), plus plain `http://192.168.1.123:8080`
-on the LAN. The old `https://xero.<tailnet>/` was retired on 2026-12-29: its root
+auto-renewing cert; `DOMAIN` matches it), plus plain
+`http://127.0.0.1:8080` on xero itself (closed to the LAN since 2026-12-29: no TLS).
+If Tailscale is down: `ssh -L 8080:127.0.0.1:8080 xero`, then open
+`http://localhost:8080`. The old `https://xero.<tailnet>/` was retired on 2026-12-29: its root
 now opens the endpoint index and `/api`, `/identity` 404. A client that stops
 syncing is probably still set to it - log out, set the self-hosted server URL to
 the new name, log in. History:

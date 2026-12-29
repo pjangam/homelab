@@ -29,6 +29,8 @@ projects/lan-gateway/device-names
 # than chase each producer's naming.
 *.gpg
 security_findings*.md
+# Saved DNS query logs (browsing history); this repo is public
+dnslogs*
 command.txt
 __pycache__/
 esp32/wol_on_boot/src/secrets.h

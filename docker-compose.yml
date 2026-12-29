@@ -319,7 +319,8 @@ services:
     container_name: vaultwarden
     restart: unless-stopped
     ports:
-      - "8080:80"  # access at http://<LAN-IP>:8080
+      # xero only: plain http, so not for the LAN. Clients use https://vault.<tailnet>.
+      - "127.0.0.1:8080:80"
     volumes:
       - ./vw-data:/data
     environment:
@@ -654,9 +655,9 @@ services:
         max-file: "3"
     restart: unless-stopped
 
-  # Read-only dashboard view of PROJECTS.md - React app built at image-build
-  # time, PROJECTS.md itself mounted read-only so edits show up on refresh
-  # without rebuilding the image. LAN-only, same pattern as pihole/vaultwarden.
+  # Read-only dashboard view of tracker/ - React app built at image-build
+  # time, tracker/ itself mounted read-only so edits show up on refresh
+  # without rebuilding the image.
   projects-ui:
     build:
       context: ./projects/projects-ui
@@ -672,10 +673,10 @@ services:
     ports:
       - "8125:80"  # access at http://<LAN-IP>:8125
     volumes:
-      # Whole repo root, read-only - nginx.conf only actually serves
-      # /PROJECTS.md from it (see projects/projects-ui/nginx.conf for why this is a
-      # directory mount rather than a single-file one).
-      - .:/data:ro
+      # Only tracker/, the one folder nginx.conf serves. Until 2026-12-29 the
+      # whole repo root was mounted, so nginx could read vw-data and HA's
+      # secrets.yaml. A directory, not single files: see nginx.conf.
+      - ./tracker:/data/tracker:ro
 
   # Wishlist of expensive purchases (projects/wishlist/README.md). Stock python
   # image, stdlib-only server, no build: the code is bind-mounted read-only and

@@ -47,7 +47,7 @@ blurb = "Things a browser opens. Everything under xero is behind Caddy on one ho
   url = "https://vault.{tailnet}/"
   desc = "Password manager, on its own tailnet name via the vault-tailscale sidecar with its own auto-renewing cert."
   who = "Bitwarden apps, browser extensions and the web vault. Signups are disabled; existing accounts only."
-  note = "Also on the LAN at http://192.168.1.123:8080 with no TLS. Backed up nightly to Dropbox by projects/certs-backup/backup_vaultwarden.sh. The old https://xero.{tailnet}/ address was retired on 2026-12-29."
+  note = "Port 8080 answers on xero itself only (127.0.0.1, no TLS). Backed up nightly to Dropbox by projects/certs-backup/backup_vaultwarden.sh. The old https://xero.{tailnet}/ address was retired on 2026-12-29."
 
   [[group.endpoint]]
   name = "Projects dashboard"
