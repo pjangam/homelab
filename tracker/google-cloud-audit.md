@@ -10,14 +10,14 @@
 - [ ] **Pramod, last:** decide which projects, keys and clients to shut down
 
 **Why:** user, 2026-12-29: "I also want to understand more on google cloud projects. keep this in backlog to understand how we are using google cloud, how billing work, is auto debit allowed, what data is exposed etc."
-**State:** docs read 2026-12-29, account not looked at yet. Not blocked, just not urgent.
+**State:** docs read 2026-12-29, billing page shows no billing account (user, 2026-12-29); the rest not looked at yet. Not blocked, just not urgent.
 
 #### What we know
 - **One project exists,** made in June 2026 so rclone could copy Google Photos to Immich.
 - **No longer used that way:** the photos came in through Google Takeout files. The project's OAuth client was deleted and rclone's Google remote removed on 2026-12-29.
 - **The project was kept** so the client can be restored for 30 days, to about 2027-01-28 ([Google: restore a client](https://support.google.com/cloud/answer/15549257)).
 - **No other use found** of that client on xero, in Home Assistant or on the Pi. Backups go to Dropbox and AWS S3.
-- **Not known:** other projects, billing accounts or payment methods, enabled APIs, other keys, clients or service accounts, who has access.
+- **Not known:** other projects, saved payment methods, enabled APIs, other keys, clients or service accounts, who has access.
 
 #### Short answers from Google's docs
 | Question | Answer |
@@ -36,7 +36,7 @@
 | # | Look at | Question | Answer |
 |---|---|---|---|
 | 1 | Project picker, All tab; repeat for each Google account | Which projects exist, and what is each for? | |
-| 2 | Billing > Account management ([linked projects](https://docs.cloud.google.com/billing/docs/how-to/view-linked)) | Is there a billing account? Free trial or paid? Which projects are linked? | |
+| 2 | Billing > Account management ([linked projects](https://docs.cloud.google.com/billing/docs/how-to/view-linked)) | Is there a billing account? Free trial or paid? Which projects are linked? | **None listed** on the account checked (user, 2026-12-29). Still to check: other Google accounts, and that no filter hides closed ones |
 | 3 | Billing > Payment method, Transactions | Is a card or UPI saved? Any past charge? Is auto-reload on? | |
 | 4 | Billing > Budgets & alerts | If billing is on: is there a small alert, and does a spend cap fit? | |
 | 5 | APIs & Services > Enabled APIs | What is on, and does anything need it? | |
@@ -65,3 +65,6 @@ Menu names are from memory and may have moved.
   - A restored project needs billing linked again by hand.
 - **The June project** is the first candidate, once we are sure the old client is not needed back.
 - **Never commit** project IDs, client IDs, emails or keys here; this repo is public.
+
+#### Log
+- 2026-12-29: billing page checked by the user: "No rows to display".
