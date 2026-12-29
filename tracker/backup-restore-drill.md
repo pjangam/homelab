@@ -5,7 +5,7 @@
 **Effort:** ~1 evening
 
 #### Open items
-- [ ] **Pramod:** confirm HA's backup encryption key is saved somewhere that survives losing xero
+- [ ] **Pramod:** copy the secrets onto paper, HA's backup encryption key first (it is only on xero): [`paper-recovery-sheet.md`](../projects/certs-backup/paper-recovery-sheet.md)
 - [ ] **Pramod:** decide whether to move the HA upload from 03:00 to after HA's ~05:00 backup (Dropbox is a day behind)
 - [ ] **Claude:** set Status to Done once the two items above are settled
 
@@ -22,3 +22,4 @@
 - 2026-12-29: wrote `restore_drill.sh` (Dropbox download, decrypt, database checks, boot in network-less containers) and `test_restore_drill.sh`. Fake-backup tests pass.
 - 2026-12-29: first real run. Vaultwarden (2026-12-29 backup) passed: database intact, 1 user, 135 items, boots. HA (2026-12-28 backup) decrypted, recorder intact, 29 config entries / 41 devices / 577 entities, but two checks failed, both drill gaps: no `/voice_clips` in the throwaway container, and the empty temp file counted as bad JSON. Fixed both; a scratch copy of the live YAML boots without recovery mode.
 - 2026-12-29: HA re-run passed every check (2026-12-28 backup): restored with HA's own code, config and recorder intact, boots without recovery mode and serves its web UI. Integrations that need the network were not tested.
+- 2026-12-29: HA's backup key confirmed to be only on xero (`.env` and HA itself). Wrote the list of secrets to put on paper.

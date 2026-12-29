@@ -41,6 +41,7 @@ cat restore-drill.log                                    # last result, no secre
 - **Decrypted data** stays in a mode-700 folder in `/tmp` (RAM) and is deleted on exit.
 - **Not covered:** logging in to the restored vault with the master password, and HA integrations that need the network.
 - **Trap:** folders that `docker-compose.yml` mounts from outside HA's config (`/voice_clips`, `/voice_recordings`) are not in the backup, and HA drops to recovery mode when `/voice_clips` is missing. A new one named in `configuration.yaml` must be added to the script; in a real recovery, bring HA up through this repo's compose file.
+- **Secrets on paper:** [`paper-recovery-sheet.md`](paper-recovery-sheet.md) lists what to copy off xero by hand.
 - **After editing it:** `./projects/certs-backup/test_restore_drill.sh` runs it on fake backups.
 
 ## TLS certificates (Caddy-served names)

@@ -106,6 +106,6 @@ nice -n 19 ionice -c3 python3 -I services/immich/verify_takeout.py ~/takeout-ver
 
 ## Separate, any time
 
-- [ ] Passphrases on paper, away from xero and the disk: HDD pool, `BACKUP_PASSPHRASE`, Vaultwarden master password, Dropbox and AWS logins with 2FA recovery codes
+- [ ] Passphrases on paper ([list](../certs-backup/paper-recovery-sheet.md)), away from xero and the disk: HDD pool, `BACKUP_PASSPHRASE`, Vaultwarden master password, Dropbox and AWS logins with 2FA recovery codes
 - [ ] HDD serial on WD's warranty page
 - [ ] Practice restore from the HDD on another machine
