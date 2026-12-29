@@ -521,7 +521,7 @@ blurb = "The ones nobody thinks of as endpoints until they break."
   connect = "smb://192.168.1.123/phone-uploads"
   desc = "File drop zone (phone uploads, photos) on datapool/phone-uploads. Logins: phoneupload or bhakti. Everything written lands owned by uid 1000 whichever login wrote it."
   who = "The phone, offloading video to free up storage."
-  note = "Tailnet entry below. Port 139 is published too, for older clients. The smb:// link opens Finder on a Mac and the Files app on iOS. Login and paths: services/samba/README.md."
+  note = "Tailnet entry below. The smb:// link opens Finder on a Mac and the Files app on iOS. Login and paths: services/samba/README.md."
 
   [[group.endpoint]]
   name = "phone-uploads (SMB, tailnet)"

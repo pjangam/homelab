@@ -1,0 +1,56 @@
+# Users, options and shares of the samba container (crazymax/samba).
+# ${...} comes from the container's environment, set in docker-compose.yml from
+# .env; no password belongs in this file. Read at start: after a change run
+# `docker compose up -d --force-recreate samba`, then services/samba/test_samba.sh.
+auth:
+  - user: ${SAMBA_USER}
+    group: smb
+    uid: 1000
+    gid: 1000
+    password: ${SAMBA_PASSWORD}
+  - user: bhakti
+    group: smb
+    uid: 1001
+    gid: 1000
+    password: ${SAMBA_PASSWORD_BHAKTI}
+
+# Added after the image's own [global] lines; the later line wins.
+global:
+  # Files land owned by uid 1000 (pramod) whoever logged in.
+  - "force user = ${SAMBA_USER}"
+  - "force group = smb"
+  - "map to guest = never"
+  - "usershare allow guests = no"
+  - "server min protocol = SMB2_10"
+  # Deleted files go to .deleted/ in the same share.
+  - "vfs objects = catia fruit recycle streams_xattr"
+  - "recycle:repository = .deleted"
+  - "recycle:keeptree = yes"
+  - "recycle:versions = yes"
+  - "recycle:maxsize = 0"
+  # Not the image's `veto: no` list: that one also hides ._* files.
+  - "veto files = /.apdisk/.DS_Store/.TemporaryItems/.Trashes/desktop.ini/ehthumbs.db/Network Trash Folder/Temporary Items/Thumbs.db/"
+  - "delete veto files = yes"
+
+share:
+  - name: phone-uploads
+    comment: iPhone video drop zone
+    path: /share
+    readonly: no
+    guestok: no
+    validusers: ${SAMBA_USER} bhakti
+  # Upload side of the public albums (services/albums/README.md). Read-write
+  # here; albums-gallery serves each album read-only.
+  - name: albums
+    comment: Photo albums shared via Funnel
+    path: /albums
+    readonly: no
+    guestok: no
+    validusers: ${SAMBA_USER}
+  # Scans, PDFs, paperwork (datapool/documents, copies=2).
+  - name: documents
+    comment: Documents
+    path: /documents
+    readonly: no
+    guestok: no
+    validusers: ${SAMBA_USER} bhakti

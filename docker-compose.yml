@@ -823,39 +823,34 @@ services:
     depends_on:
       - albums-gallery
 
+  # SMB shares phone-uploads, albums and documents (services/samba/README.md).
+  # Users, shares and options are in services/samba/config.yml; passwords come
+  # from .env. Replaced the abandoned dperson/samba on 2026-12-29.
   samba:
-    image: dperson/samba
+    image: crazymax/samba:latest
     container_name: samba
     restart: unless-stopped
     ports:
-      - "139:139"
       - "445:445"
     environment:
-      # Files land on disk owned by smbuser regardless of which login
-      # authenticated - this is what actually controls on-disk uid/gid,
-      # not the uid/gid fields on the -u flag below (those only set the
-      # phoneupload login's own uid in the container's /etc/passwd).
-      USERID: 1000
-      GROUPID: 1000
+      TZ: Asia/Kolkata
+      CONFIG_FILE: /config/config.yml
+      # The image's default list has no tailnet range (100.64.0.0/10).
+      SAMBA_HOSTS_ALLOW: 127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10
+      SAMBA_WIDE_LINKS: "no"   # never follow a link out of a share
+      SAMBA_USER: ${SAMBA_USER}
+      SAMBA_PASSWORD: ${SAMBA_PASSWORD}
+      SAMBA_PASSWORD_BHAKTI: ${SAMBA_PASSWORD_BHAKTI}
+    # Users are rebuilt from config.yml on every start, so nothing to keep: a
+    # volume here would hold on to removed users.
+    tmpfs:
+      - /data
     volumes:
+      # The folder, not the file: git replaces files, a file mount goes stale.
+      - ./services/samba:/config:ro
       - ${PHONE_UPLOADS_LOCATION}:/share
       - ${ALBUMS_LOCATION}:/albums
       - ${DOCUMENTS_LOCATION}:/documents
-    command:
-      - "-p"
-      - "-u"
-      - "${SAMBA_USER};${SAMBA_PASSWORD};1000;1000;1000"
-      - "-u"
-      - "bhakti;${SAMBA_PASSWORD_BHAKTI}"
-      - "-s"
-      - "phone-uploads;/share;yes;no;no;${SAMBA_USER},bhakti;;;iPhone video drop zone"
-      # Upload side of the public albums (services/albums/README.md). Read-write
-      # here; albums-gallery serves each album read-only.
-      - "-s"
-      - "albums;/albums;yes;no;no;${SAMBA_USER};;;Photo albums shared via Funnel"
-      # Documents (scans, PDFs, paperwork) on datapool/documents, copies=2.
-      - "-s"
-      - "documents;/documents;yes;no;no;${SAMBA_USER},bhakti;;;Documents"
 
   # Peer-to-peer sync of the same documents share (services/syncthing/README.md).
   # Host networking so LAN discovery (UDP 21027 broadcast) works; sync on

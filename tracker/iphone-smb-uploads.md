@@ -11,4 +11,5 @@
 - Confirmed the container is healthy and the share config (`valid users = phoneupload`, `read only = No`) is correct; connects from iOS via Files app → Connect to Server → `smb://192.168.1.123`.
 
 #### Log
+- 2026-12-29: container replaced: `dperson/samba` (last built 2020) → `crazymax/samba`, same shares and logins, port 139 dropped. Config is now `services/samba/config.yml`. User: SMB is hardly used now, mostly Syncthing.
 - 2026-07-31: first real batch - 53 large video files uploaded and moved off the phone, all verified non-corrupt via `ffprobe`.
