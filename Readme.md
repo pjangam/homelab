@@ -278,6 +278,7 @@ Full write-ups live in [`docs/incidents/`](docs/incidents/), one file per incide
 - [`2026-07-23-getty-tty1-crash-loop.md`](docs/incidents/2026-07-23-getty-tty1-crash-loop.md) — `getty@tty1` crash-looped after a reboot changed the console video mode; a hardcoded TTY font choice stopped fitting. Includes a corrected theory ruling this out as the cause of the same-day white-noise bug
 - [`2026-09-04-tls-cert-renewal-silently-broken.md`](docs/incidents/2026-09-04-tls-cert-renewal-silently-broken.md) — the monthly `tailscale cert` cron produced no effect for 3 months and was found 5 days from expiry; `sudo` cannot run from this crontab, the `&&`-chain sent the error to unread cron mail, and `tailscale cert` without `--min-validity` returns the cached cert rather than renewing
 - [`2026-11-06-router-2.4ghz-wifi-stall.md`](docs/incidents/2026-11-06-router-2.4ghz-wifi-stall.md) — every Wi-Fi device offline for 7 min while wired xero stayed up; the Airtel router's 2.4GHz radio stalled (channel 10, B+G+N, TKIP), fixed to channel 11 / G+N / AES. Settings and diagnosis steps in [`docs/wifi.md`](docs/wifi.md)
+- [`2026-12-27-xero-bluetooth-chip-took-usb-down.md`](docs/incidents/2026-12-27-xero-bluetooth-chip-took-usb-down.md) — xero's soldered Intel Bluetooth chip crash-looped and killed the only USB controller, backup HDD included; chip now kept off at every boot. Suspects (kernel 7.0, chip, HDD), what was tried, when to try again
 
 ---
 

@@ -46,7 +46,9 @@ enabled. The setup below is xero's, which is where it was first built.
 
 Running spotifyd as a Spotify Connect daemon — no GUI needed.
 
-### xero's speaker is Bluetooth (since 2026-11-14)
+### xero's speaker over Bluetooth (2026-11-14 to 2026-12-28, off since)
+
+**Off now:** xero's Bluetooth chip is faulty and kept off, so sound goes to the USB audio adapter (AUX). Why, and what was tried: [incident 2026-12-27](../../docs/incidents/2026-12-27-xero-bluetooth-chip-took-usb-down.md). The setup below is how it worked, and applies again if Bluetooth returns.
 
 | | |
 |---|---|
@@ -72,7 +74,7 @@ Traps:
   - **Off for good:** `sudo projects/spotifyd/install_builtin_bluetooth_off.sh` (`builtin-bluetooth-off.service` turns off only the chip's port, at every boot). `--undo` turns it back on. If some other device ever appears on that port, the unit fails on purpose instead of switching it off: run `--undo`.
   - **It cannot be replaced:** the module is soldered to the board (M.2 1216, see `docs/images/xero/board-underside.jpg`).
   - **The speaker is on AUX;** xero falls back to its USB audio adapter by itself. A USB dongle would work but shares xero's only USB controller with the backup HDD, which matters more (user, 2026-12-29).
-  - **What did not fix it:** a restart, 10 min off, HA's scan disabled, turning the port off and on. Unplugging xero ~10s did, for 20 hours (hung again 2026-12-28 14:51).
+  - **Suspects, what was tried, community reports, when to try again:** [incident 2026-12-27](../../docs/incidents/2026-12-27-xero-bluetooth-chip-took-usb-down.md). Only unplugging xero ~10s freed the chip, for ~20 hours.
   - **Looping now?** The health check alerts within ~15 min (`projects/healthcheck/check_bluetooth_drops.sh`; run it by hand, no output = healthy). It does not notice a chip that hangs and goes quiet.
   - **HA's Bluetooth integration is disabled** (2026-12-27): it scanned for BLE devices nonstop on `hci0` and nothing in HA used it. Not the cause, the chip hung again without it, but leave it off: it would do the same to a dongle.
 - **Short sounds were swallowed** (until 2026-11-18): PipeWire suspends an idle sink after 5s, and waking the Bluetooth stream ate the first ~1-2s, so a spoken reply came out as a blip. Step 4's file also sets `session.suspend-timeout-seconds = 0` on `bluez_output.*`. Check: `pw-dump <sink id> | grep '"state"'` reads `idle` (not `suspended`) after the first sound.

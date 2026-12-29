@@ -2,7 +2,7 @@
 
 **Generated from `tracker/` by `tools/repo-tools/tracker.py index` - do not edit by hand.** One file per project lives in [`tracker/`](tracker/); how they work is in [`tracker/README.md`](tracker/README.md). The dashboard: `https://xero.<tailnet>/projects`.
 
-## 🟢 Active (27) · ₹20,239-₹27,319 + 5 unbudgeted
+## 🟢 Active (28) · ₹20,239-₹27,319 + 5 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -13,6 +13,7 @@
 | [Discord idea bot: send ideas to idea-dump from the phone](tracker/idea-bot.md) | P2 | ₹0 | ~1 evening (2-3h) |
 | [Hands-free Claude in the car (Siri -> HA Assist -> Claude)](tracker/car-claude.md) | P2 | ~₹500 API credit to start (pay per use; short spoken questions are cheap) | 1 evening (credit, re-run the setup script, build and test the Shortcut) |
 | [Jobs dashboard in Grafana](tracker/jobs-dashboard.md) | P2 | ₹0 (software only) | ~3 evenings left (scrub/TRIM, phases 2-4) |
+| [xero's speaker over Bluetooth instead of AUX](tracker/xero-bluetooth-speaker.md) | P2 | ₹0 | ~1 evening |
 | [Baby-cry alert via ntfy (replace SMS Shortcut)](tracker/baby-cry-alert.md) | P3 | ? | ? |
 | [Backup restore drill](tracker/backup-restore-drill.md) | P3 | ₹0 | ~1 evening |
 | [Bhakti's Google Takeout into Immich](tracker/bhakti-takeout-immich.md) | P3 | ₹0 (disk counted in datapool storage headroom) | ~10 minutes left, after the S3 run |
@@ -101,7 +102,7 @@
 | [Kubernetes (k3s / minikube) instead of Docker Compose](tracker/kubernetes.md) | - |
 | [MacBook DNS keeps breaking - root cause closed out (OpenVPN Connect, at connect); no client-side cure](tracker/macbook-dns.md) | - |
 
-## ✅ Done (61)
+## ✅ Done (60)
 
 | Project | Actual cost |
 |---|---|
@@ -162,7 +163,6 @@
 | [wol Pi health monitoring](tracker/pi-health.md) | - |
 | [wol Pi under-voltage: official 5.1V supply](tracker/pi-under-voltage.md) | - |
 | [xero boot SSD health check](tracker/xero-boot-ssd-health.md) | - |
-| [xero's speaker over Bluetooth instead of AUX](tracker/xero-bluetooth-speaker.md) | - |
 | [ZFS `copies=2` on Immich datasets](tracker/zfs-copies-2.md) | - |
 | [ZFS `sync=always` on Immich datasets](tracker/zfs-sync-always.md) | - |
 | [ZFS corruption on `datapool` fully resolved](tracker/zfs-datapool-corruption.md) | - |
