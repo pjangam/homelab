@@ -2,7 +2,7 @@
 
 **Generated from `tracker/` by `tools/repo-tools/tracker.py index` - do not edit by hand.** One file per project lives in [`tracker/`](tracker/); how they work is in [`tracker/README.md`](tracker/README.md). The dashboard: `https://xero.<tailnet>/projects`.
 
-## 🟢 Active (27) · ₹20,239-₹27,319 + 5 unbudgeted
+## 🟢 Active (28) · ₹20,239-₹27,319 + 5 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -14,6 +14,7 @@
 | [Hands-free Claude in the car (Siri -> HA Assist -> Claude)](tracker/car-claude.md) | P2 | ~₹500 API credit to start (pay per use; short spoken questions are cheap) | 1 evening (credit, re-run the setup script, build and test the Shortcut) |
 | [Jobs dashboard in Grafana](tracker/jobs-dashboard.md) | P2 | ₹0 (software only) | ~3 evenings left (scrub/TRIM, phases 2-4) |
 | [Baby-cry alert via ntfy (replace SMS Shortcut)](tracker/baby-cry-alert.md) | P3 | ? | ? |
+| [Backup restore drill](tracker/backup-restore-drill.md) | P3 | ₹0 | ~1 evening |
 | [Bhakti's Google Takeout into Immich](tracker/bhakti-takeout-immich.md) | P3 | ₹0 (disk counted in datapool storage headroom) | ~2 evenings |
 | [Claude Code token use: see what uses it, then use less](tracker/claude-token-usage.md) | P3 | ₹0 | ~1 evening (2-3h) |
 | [Claw Light (clawlight.dev) - agent status indicator, software-only version](tracker/clawlight.md) | P3 | ₹0 | ~1 evening |
@@ -43,7 +44,7 @@
 | [xero OS: stay on Ubuntu 24.04 LTS, no 26.04 upgrade yet](tracker/xero-os-version.md) | P3 | ? | ? |
 | [ZFS mirror (real redundancy for datapool)](tracker/zfs-mirror.md) | P3 | ₹5,000-8,000 (second SSD) | ~1 evening |
 
-## 💡 Backlog ideas (41) · 19 unbudgeted
+## 💡 Backlog ideas (40) · 18 unbudgeted
 
 | Project | Priority | Cost | Effort |
 |---|---|---|---|
@@ -52,7 +53,6 @@
 | [Speaker power slider: servo to switch the Apollo One on and off](tracker/speaker-power-servo.md) | P2 | ₹200-300 | ~2-3 evenings (4-7h) |
 | [xero cooling on the Skadis pegboard](tracker/xero-pegboard-cooling.md) | P2 | ? | ? |
 | [Automatic pour-over coffee (dose by weight, timed spiral pour, bell at the end)](tracker/pour-over-coffee.md) | P3 | ₹3,500-6,500 | ~4-6 weekends (30-45h) |
-| [Backup restore drill](tracker/backup-restore-drill.md) | P3 | ? | ? |
 | [Big wall display (HUB75 LED matrix) - clock, and whatever else is worth a glance](tracker/hub75-wall-display.md) | P3 | ? | ? |
 | [Charge-limit the baby monitor iPhone SE with the smart plug](tracker/baby-monitor-charge-limit.md) | P3 | ₹50-400 (a socket for the box, a USB adapter if none spare) | ~2 evenings (box rewire, Shortcuts + HA watchdog, one timed discharge) |
 | [Clawlight small low-power display (reuse of the Pi clock screensaver)](tracker/clawlight-small-display.md) | P3 | ? | ? |

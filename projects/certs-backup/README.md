@@ -20,6 +20,28 @@ checks their freshness, which is what catches a backup that stopped running.
 `test_backup_restart_guard.sh` covers the restart guard.
 
 
+### Restore drill
+
+`restore_drill.sh` downloads the newest Vaultwarden and HA backups from Dropbox,
+restores them into a scratch folder and checks they work. Run it from a real
+terminal on xero:
+
+```bash
+cd ~/code/homelab
+./projects/certs-backup/restore_drill.sh                 # both; or add: vaultwarden | homeassistant
+cat restore-drill.log                                    # last result, no secrets in it
+```
+
+| Asks for | Opens | Where it comes from |
+|---|---|---|
+| `BACKUP_PASSPHRASE` | Vaultwarden backup | remembered |
+| HA backup encryption key | HA backup | HA UI: Settings > System > Backups. **A different secret.** |
+
+- **Production is untouched:** it reads Dropbox only, and the restored copies boot with `--network none`, so a second HA cannot reach MQTT, devices or the cloud.
+- **Decrypted data** stays in a mode-700 folder in `/tmp` (RAM) and is deleted on exit.
+- **Not covered:** logging in to the restored vault with the master password, and HA integrations that need the network.
+- **After editing it:** `./projects/certs-backup/test_restore_drill.sh` runs it on fake backups.
+
 ## TLS certificates (Caddy-served names)
 
 `xero.<tailnet>` is served by Caddy from static files in `certs/`, renewed by
