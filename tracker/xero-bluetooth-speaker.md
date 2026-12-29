@@ -5,8 +5,8 @@
 **Effort:** ~1 evening
 
 #### Open items
-- [ ] **Pramod:** say when to start the AUX setup (chosen 2026-12-29, not right away)
-- [ ] **Claude, when Pramod says so:** build the AUX plan below
+- [ ] **Pramod:** move things so the AUX cable reaches from xero's audio adapter to the speaker, then say "start the AUX setup". If xero itself has to move, shut it down first (its SSD is loose)
+- [ ] **Claude, once the cable is in place:** build the AUX plan below
 - [ ] **Together, after it is built:** put the speaker on AUX once, leave it a night with no music, check it is still awake. If it slept: Bluetooth transmitter on the audio adapter (not priced)
 - [ ] **Claude, after xero's next restart:** check `builtin-bluetooth-off.service` ran at boot
 
