@@ -5,13 +5,12 @@
 **Effort:** ~1 evening
 
 #### Open items
-- [ ] **Pramod:** re-run the HA half in a real terminal on xero: `./projects/certs-backup/restore_drill.sh homeassistant` (HA's backup encryption key only)
 - [ ] **Pramod:** confirm HA's backup encryption key is saved somewhere that survives losing xero
 - [ ] **Pramod:** decide whether to move the HA upload from 03:00 to after HA's ~05:00 backup (Dropbox is a day behind)
-- [ ] **Claude:** read `restore-drill.log` after the run, record the result here and close
+- [ ] **Claude:** set Status to Done once the two items above are settled
 
 **Why:** Vaultwarden and HA config are backed up daily to Dropbox via rclone, but the restore path has never actually been tested - only that the upload step succeeds. "Untested backups aren't backups."
-**State:** Vaultwarden backup restored and verified. HA backup decrypts and its database is intact; its boot check needs one re-run after a drill fix. Never restore over production. How to run it: [`projects/certs-backup/README.md`](../projects/certs-backup/README.md).
+**State:** both backups restored from Dropbox and verified on 2026-12-29. Two follow-up decisions are left. Never restore over production. How to run it: [`projects/certs-backup/README.md`](../projects/certs-backup/README.md).
 
 #### Findings
 - **Two secrets, not one:** `BACKUP_PASSPHRASE` opens the Vaultwarden backup only. HA encrypts its own backups with its own key; without that key the HA backup is useless.
@@ -22,3 +21,4 @@
 #### Log
 - 2026-12-29: wrote `restore_drill.sh` (Dropbox download, decrypt, database checks, boot in network-less containers) and `test_restore_drill.sh`. Fake-backup tests pass.
 - 2026-12-29: first real run. Vaultwarden (2026-12-29 backup) passed: database intact, 1 user, 135 items, boots. HA (2026-12-28 backup) decrypted, recorder intact, 29 config entries / 41 devices / 577 entities, but two checks failed, both drill gaps: no `/voice_clips` in the throwaway container, and the empty temp file counted as bad JSON. Fixed both; a scratch copy of the live YAML boots without recovery mode.
+- 2026-12-29: HA re-run passed every check (2026-12-28 backup): restored with HA's own code, config and recorder intact, boots without recovery mode and serves its web UI. Integrations that need the network were not tested.
