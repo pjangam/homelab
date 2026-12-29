@@ -49,7 +49,8 @@ safe, xero's sound goes to the USB audio adapter (AUX).
 | Backup HDD | Not the start; cannot rule out a small effect | 5 faults before it arrived. 1 of 7 since came within a minute of a backup. No over-current logged |
 | HA's Bluetooth scan | **Not needed** | Chip failed with it disabled |
 | `bt_speaker_reconnect.sh` every minute | **No** | Asks bluetoothd for status in ~0.06 s, does not touch the chip when connected (checked at 9 drops) |
-| USB power saving | **No** | Already off (`/etc/udev/rules.d/50-usb-autosuspend.rules`) |
+| USB power saving (autosuspend) | **Very unlikely** | `btusb` asks for it by default (`enable_autosuspend=Y`), but since 2026-06-11 `/etc/udev/rules.d/50-usb-autosuspend.rules` sets every USB device's delay to -1, which blocks it (all present devices read -1000 on 12-29; the chip itself was off by then). Audio was streaming at 9 of 10 drops, so it was not idle either |
+| Wi-Fi power saving, move to Ethernet | Unlikely | The Ethernet-first setup (`99-wifi-failover`) dates from 2026-07-22, four months before the first fault. `wifi.powersave = 3` is Ubuntu's default from 2022 and only covers the Wi-Fi half |
 | Heat | Unlikely | 55°C at the first drop on 12-27, no throttling logged |
 
 **Separate and unexplained:** the speaker itself reconnected 571 times on 2026-12-06 and
@@ -119,4 +120,4 @@ journalctl _TRANSPORT=kernel --no-pager -o short-iso --since 2026-11-01 \
 ## When to try the built-in chip again
 
 - **Trigger:** a kernel or firmware update that names this chip (7265, `8087:0a2a`) or an Intel Bluetooth reset loop.
-- **First build a cut-off** that turns the port off within seconds of a loop (not built). Then `install_builtin_bluetooth_off.sh --undo`, unplug xero ~10 s, and watch for 2-3 weeks: faults have been up to 13 days apart.
+- **First build a cut-off** that turns the port off within seconds of a loop (not built). Add `options btusb enable_autosuspend=n` in `/etc/modprobe.d/btusb.conf` too: free, though probably redundant here. Then `install_builtin_bluetooth_off.sh --undo`, unplug xero ~10 s, and watch for 2-3 weeks: faults have been up to 13 days apart.
