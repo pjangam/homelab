@@ -1,6 +1,6 @@
 # container-updates
 
-How xero's containers stay on the latest versions: **Watchtower** applies updates that don't need a person, and **Diun** sends a notification for the ones that do. Both run on xero from the root `docker-compose.yml`. They have no files of their own, so this README is the only thing in this folder.
+How xero's containers stay on the latest versions: **Watchtower** applies updates that don't need a person, and **Diun** sends a notification for the ones that do. Both run on xero from the root `docker-compose.yml`. The wol Pi has neither: `update_pi.sh` does its containers (below).
 
 ## Which mechanism covers which image
 
@@ -17,6 +17,22 @@ Each image's tag decides the mechanism:
 
 - **Why not let Watchtower do everything:** it only re-pulls the tag a container already has. It never moves `v3.3.5` to `v3.4.1`, so pinned images would sit on old versions forever with no warning. That happened to Immich.
 - **Why Immich stays pinned:** a release can run database migrations that can't be undone, and some releases need compose changes. `upgrade.sh` takes a ZFS snapshot first; an update by Watchtower at 04:00 wouldn't. See `services/immich/README.md`.
+
+## The wol Pi
+
+`update_pi.sh` runs on xero every Sunday 11:17 IST (job `pi-containers`, log `pi-containers.log`) and works over ssh. The Pi has 1 GB of RAM, so no Watchtower there.
+
+| Container | Tag | Recreated by |
+|---|---|---|
+| `pihole`, `nebula-sync` | `latest` | `services/pihole-secondary/deploy_pi.sh` |
+| `node-red` | `latest` | `scripts/wol-sender/start_nodered_on_pi.sh` |
+| `node-exporter` | `v1` | `services/node-exporter/deploy_pi.sh` |
+
+- **Only what has a new image** is touched, one group at a time, each checked from xero (DNS answers and blocks, the web page or metrics load).
+- **A failed check puts the old image back** (`rollback/<name>:prev` on the Pi), sends an ntfy alert and exits 1. The next Sunday tries again.
+- **Pi-hole is skipped** if xero's Pi-hole is not answering, so the house keeps DNS.
+- **By hand:** `services/container-updates/update_pi.sh --check` lists what is new; without `--check` it updates.
+- **Not covered:** the Pi's operating system.
 
 ## The two containers
 

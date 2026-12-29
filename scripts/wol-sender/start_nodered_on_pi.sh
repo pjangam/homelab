@@ -10,6 +10,9 @@
 # No sudo needed - pramod is in the docker group on this Pi.
 set -euo pipefail
 
+# Replaces the running container; everything it keeps is in node-red-data.
+# Updates: services/container-updates/update_pi.sh, weekly from xero.
+docker rm -f node-red >/dev/null 2>&1 || true
 docker run -d \
   --name node-red \
   --restart unless-stopped \

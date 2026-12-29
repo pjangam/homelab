@@ -26,8 +26,10 @@ SYNC_CRON="${SYNC_CRON:-0 */6 * * *}"
 [[ -f "$ENV_FILE" ]] || { echo "missing $ENV_FILE - run deploy_pi.sh from xero" >&2; exit 1; }
 mkdir -p "$DATA"
 
-docker pull -q pihole/pihole:latest
-docker pull -q ghcr.io/lovelaze/nebula-sync:latest
+if [[ -z "${NO_PULL:-}" ]]; then # set by services/container-updates/update_pi.sh
+  docker pull -q pihole/pihole:latest
+  docker pull -q ghcr.io/lovelaze/nebula-sync:latest
+fi
 docker rm -f nebula-sync pihole >/dev/null 2>&1 || true
 
 # Settings forced by FTLCONF_ variables are read-only in Pi-hole v6, so the

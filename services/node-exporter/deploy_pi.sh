@@ -11,12 +11,12 @@
 set -euo pipefail
 
 PI="pramod@192.168.1.124"
-IMAGE="prom/node-exporter:v1.12.1"
+IMAGE="prom/node-exporter:v1"
 
-ssh "$PI" bash -s -- "$IMAGE" <<'REMOTE'
+ssh "$PI" "NO_PULL=${NO_PULL:-} bash -s -- $IMAGE" <<'REMOTE'
 set -euo pipefail
 image=$1
-docker pull -q "$image"
+[ -n "${NO_PULL:-}" ] || docker pull -q "$image"
 docker rm -f node-exporter >/dev/null 2>&1 || true
 docker run -d --name node-exporter --restart unless-stopped \
   --net host --pid host -v /:/host:ro,rslave \

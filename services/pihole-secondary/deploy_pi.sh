@@ -33,4 +33,4 @@ fi
 
 ssh -o BatchMode=yes "$PI" "mkdir -p $PI_DIR"
 scp -q "$REPO/services/pihole-secondary/run_containers.sh" "$PI:$PI_DIR/"
-ssh -o BatchMode=yes "$PI" "bash $PI_DIR/run_containers.sh"
+ssh -o BatchMode=yes "$PI" "NO_PULL=${NO_PULL:-} bash $PI_DIR/run_containers.sh"

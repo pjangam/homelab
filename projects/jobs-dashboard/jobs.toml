@@ -214,3 +214,13 @@ command = "projects/miraie-ac/renew_miraie_login.sh"
 log = "miraie-login-renew.log"
 ok_codes = [2]
 network = true
+
+[[job]]
+name = "pi-containers"
+host = "xero"
+desc = "Updates the wol Pi's containers (Pi-hole, nebula-sync, Node-RED, node-exporter), with rollback"
+# After Watchtower's Sunday run (04:00 UTC = 09:30 IST), so both Pi-holes are never replaced together
+on_calendar = "Sun *-*-* 11:17:00"
+command = "services/container-updates/update_pi.sh"
+log = "pi-containers.log"
+network = true
