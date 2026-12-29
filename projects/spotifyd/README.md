@@ -68,9 +68,10 @@ Install on xero (already done 2026-11-14):
 
 Traps:
 - **WirePlumber dropped Bluetooth at every ssh logout** (until 2026-11-18): with `with-logind` on (the default) it runs the Bluetooth monitor only while a login session is active. The speaker "kept disconnecting" and only came back at the next ssh login; reconnect tries failed with `a2dp-sink profile connect failed ... Protocol not available`, and a voice "play" started music with no speaker. Fixed by step 4.
-- **xero's built-in Bluetooth chip is faulty: keep it off, use a USB dongle** (Intel 7265 card, USB `8087:0a2a`). It hangs and drops off USB since 2026-11-20. On 2026-12-27 its reset loop ran 46 min and took the whole USB controller down (`HC died`), backup HDD included.
-  - **Off for good:** `sudo projects/spotifyd/install_builtin_bluetooth_off.sh` (`builtin-bluetooth-off.service` turns off only the chip's port, at every boot). `--undo` turns it back on. If the card is ever replaced, the unit fails on purpose instead of switching the new one off: run `--undo`.
-  - **Until there is a dongle** the speaker needs AUX; xero falls back to its USB audio adapter by itself.
+- **xero's built-in Bluetooth chip is faulty: keep it off, use AUX** (Intel 7265, USB `8087:0a2a`). It hangs and drops off USB since 2026-11-20. On 2026-12-27 its reset loop ran 46 min and took the whole USB controller down (`HC died`), backup HDD included.
+  - **Off for good:** `sudo projects/spotifyd/install_builtin_bluetooth_off.sh` (`builtin-bluetooth-off.service` turns off only the chip's port, at every boot). `--undo` turns it back on. If some other device ever appears on that port, the unit fails on purpose instead of switching it off: run `--undo`.
+  - **It cannot be replaced:** the module is soldered to the board (M.2 1216, see `docs/images/xero/board-underside.jpg`).
+  - **The speaker is on AUX;** xero falls back to its USB audio adapter by itself. A USB dongle would work but shares xero's only USB controller with the backup HDD, which matters more (user, 2026-12-29).
   - **What did not fix it:** a restart, 10 min off, HA's scan disabled, turning the port off and on. Unplugging xero ~10s did, for 20 hours (hung again 2026-12-28 14:51).
   - **Looping now?** The health check alerts within ~15 min (`projects/healthcheck/check_bluetooth_drops.sh`; run it by hand, no output = healthy). It does not notice a chip that hangs and goes quiet.
   - **HA's Bluetooth integration is disabled** (2026-12-27): it scanned for BLE devices nonstop on `hci0` and nothing in HA used it. Not the cause, the chip hung again without it, but leave it off: it would do the same to a dongle.
