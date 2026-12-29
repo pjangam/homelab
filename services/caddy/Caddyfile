@@ -5,33 +5,12 @@
 xero.{$TAILNET_SUFFIX} {
     tls /certs/xero.{$TAILNET_SUFFIX}.crt /certs/xero.{$TAILNET_SUFFIX}.key
 
-    # Who still uses Vaultwarden on this old name (tracker/
-    # vaultwarden-own-hostname.md): every request is logged EXCEPT the
-    # non-Vaultwarden handles below (log_skip), so this file holds only the
-    # catch-all's Vaultwarden traffic. Read by
-    # services/vaultwarden/old_host_usage.sh. The websocket's access_token
-    # query is deleted; Authorization and Cookie headers are redacted by Caddy
-    # by default. Remove with the catch-all in phase 3.
-    log {
-        output file /data/vault-old-host.log {
-            roll_size 10MiB
-            roll_keep 5
-            roll_keep_for 60d
-        }
-        format filter {
-            request>uri query {
-                delete access_token
-            }
-        }
-    }
-
     # projects-ui dashboard (see docker-compose.yml) - handle picks the
-    # first matching block, so this must come before the catch-all below.
+    # first matching block, so this must come before the 404 at the end.
     # Path kept intact (not stripped) since projects-ui's own nginx.conf
     # serves it under a matching /projects/ location.
     @projects path /projects /projects/*
     handle @projects {
-        log_skip
         reverse_proxy localhost:8125
     }
 
@@ -40,7 +19,6 @@ xero.{$TAILNET_SUFFIX} {
     # as the /projects block above.
     @clawlight path /clawlight /clawlight/*
     handle @clawlight {
-        log_skip
         reverse_proxy localhost:8126
     }
 
@@ -48,7 +26,6 @@ xero.{$TAILNET_SUFFIX} {
     # routes on the /wishlist prefix itself, same as /clawlight above.
     @wishlist path /wishlist /wishlist/*
     handle @wishlist {
-        log_skip
         reverse_proxy localhost:8128
     }
 
@@ -63,7 +40,6 @@ xero.{$TAILNET_SUFFIX} {
     # this one to route on the prefix itself, just an index.html on disk.
     @endpoints path /endpoints /endpoints/*
     handle @endpoints {
-        log_skip
         # Without this, /endpoints strips to an empty path and file_server has
         # no "/" to resolve index.html against. Same redirect projects-ui's
         # nginx.conf does for /projects, for the same reason.
@@ -77,7 +53,6 @@ xero.{$TAILNET_SUFFIX} {
     # with serve_from_sub_path and routes on /grafana itself.
     @grafana path /grafana /grafana/*
     handle @grafana {
-        log_skip
         reverse_proxy localhost:3000
     }
 
@@ -87,7 +62,6 @@ xero.{$TAILNET_SUFFIX} {
     # Mac setup files; @@env "TAILNET_SUFFIX"@@ in them is filled in on the way out.
     @claude_usage path /claude-usage/*
     handle @claude_usage {
-        log_skip
         @push {
             method POST
             path /claude-usage/v1/metrics
@@ -121,31 +95,34 @@ xero.{$TAILNET_SUFFIX} {
     # /syncthing/. Login is Syncthing's own (SYNCTHING_GUI_PASSWORD).
     @syncthing path /syncthing /syncthing/*
     handle @syncthing {
-        log_skip
         redir /syncthing /syncthing/
         uri strip_prefix /syncthing
         reverse_proxy localhost:8384
     }
 
     # A page with no icon of its own makes the browser fetch /favicon.ico,
-    # which the catch-all below would hand to Vaultwarden - so every such tab
-    # showed Vaultwarden's shield. Serve a neutral homelab one instead.
-    # Vaultwarden's own tab is unaffected: it links images/favicon-*.png.
+    # which would 404 below. Serve a neutral homelab one instead.
     handle /favicon.ico {
-        log_skip
         header Content-Type image/svg+xml
         header Cache-Control "max-age=86400"
         respond `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#16a34a"/><path d="M16 7 6 15.5h3V25h5.5v-6h3v6H23v-9.5h3z" fill="#fff"/></svg>` 200
     }
 
+    # The root opens the endpoint index. Until 2026-12-29 everything unmatched
+    # went to Vaultwarden, which now lives only at https://vault.<tailnet>/
+    # (vault-tailscale sidecar, tracker/vaultwarden-own-hostname.md). Other
+    # paths 404, so a client left on the old name fails plainly.
+    handle / {
+        redir * /endpoints/
+    }
     handle {
-        reverse_proxy localhost:8080
+        respond 404
     }
 }
 
 # Grafana at the root of its own port, for mobile apps (GrafLens) that keep
 # only scheme://host:port from the URL you give them and call /api/... at the
-# root - which on :443 is Vaultwarden. Every request gets the /grafana prefix
+# root - which :443 does not serve. Every request gets the /grafana prefix
 # put back, since Grafana runs with serve_from_sub_path. API-only in practice:
 # Grafana's own links and redirects still point at xero.<tailnet>/grafana/,
 # so a browser should keep using that URL.

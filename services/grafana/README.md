@@ -101,7 +101,7 @@ that return no data.
 - **GrafLens** (free, open source) works. Server
   `https://xero.<tailnet>:3443` - a second Caddy site that serves Grafana at
   the root, because GrafLens keeps only host:port from the URL and calls
-  `/api/...` at the root, which on :443 is Vaultwarden (it 404s). Token: the
+  `/api/...` at the root, which :443 does not serve (it 404s). Token: the
   Viewer-only service account `ios-graflens` (created 2026-10-12; the token is
   not stored in the repo - revoke or re-issue it under Administration ->
   Service accounts).

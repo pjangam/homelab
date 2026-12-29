@@ -37,26 +37,17 @@
 
 [[group]]
 name = "Web pages"
-blurb = "Things a browser opens. Everything under xero is behind Caddy on one hostname; HA and ntfy have tailnet names of their own."
+blurb = "Things a browser opens. Everything under xero is behind Caddy on one hostname; Vaultwarden, HA and ntfy have tailnet names of their own."
 
   [[group.endpoint]]
   name = "Vaultwarden"
   proto = "https"
-  host = "xero.{tailnet}"
-  port = 443
-  url = "https://xero.{tailnet}/"
-  desc = "Password manager. Caddy's catch-all - anything not matched by /projects or /clawlight lands here."
-  who = "Browser extensions and the iOS app. Signups are disabled; existing accounts only."
-  note = "Also on the LAN at http://192.168.1.123:8080 with no TLS. Backed up nightly to Dropbox by projects/certs-backup/backup_vaultwarden.sh. Moving to https://vault.{tailnet} (below); this URL retires once every client is re-pointed."
-
-  [[group.endpoint]]
-  name = "Vaultwarden (own hostname)"
-  proto = "https"
   host = "vault.{tailnet}"
   port = 443
   url = "https://vault.{tailnet}/"
-  desc = "The same Vaultwarden on its own tailnet name (since 2026-11-30), via the vault-tailscale sidecar with its own auto-renewing cert. Phase 1 of moving it off the root of xero.{tailnet} (tracker/vaultwarden-own-hostname.md)."
-  who = "Bitwarden apps and extensions, once re-pointed here (phase 2)."
+  desc = "Password manager, on its own tailnet name via the vault-tailscale sidecar with its own auto-renewing cert."
+  who = "Bitwarden apps, browser extensions and the web vault. Signups are disabled; existing accounts only."
+  note = "Also on the LAN at http://192.168.1.123:8080 with no TLS. Backed up nightly to Dropbox by projects/certs-backup/backup_vaultwarden.sh. The old https://xero.{tailnet}/ address was retired on 2026-12-29."
 
   [[group.endpoint]]
   name = "Projects dashboard"
@@ -250,7 +241,7 @@ blurb = "Things a browser opens. Everything under xero is behind Caddy on one ho
   host = "xero.{tailnet}"
   port = 3443
   connect = "https://xero.{tailnet}:3443"
-  desc = "Grafana at the root of its own port, for GrafLens on the iPhone: it keeps only host:port from the URL and calls /api/... at the root, which on :443 is Vaultwarden. Caddy puts the /grafana prefix back."
+  desc = "Grafana at the root of its own port, for GrafLens on the iPhone: it keeps only host:port from the URL and calls /api/... at the root, which :443 does not serve. Caddy puts the /grafana prefix back."
   who = "GrafLens on the iPhone, with the Viewer-only service account token ios-graflens."
   note = "API only - Grafana's links and redirects point at :443/grafana/, so browsers use the card above. The official Grafana iOS app is IRM/on-call and needs Grafana Cloud; it cannot use this."
 
@@ -663,7 +654,7 @@ blurb = "Three names, three different ways of getting a certificate. Worth knowi
   host = "xero.{tailnet}"
   port = 443
   desc = "Caddy, with auto_https off, serving static cert files out of certs/."
-  who = "Vaultwarden, /projects, /clawlight and this page."
+  who = "/projects, /clawlight, /grafana, the other paths and this page. The root redirects here."
   note = "These certs do NOT renew themselves. renew_certs.sh runs weekly from xero's cron - that job is the only thing standing between this name and an expiry."
 
   [[group.endpoint]]

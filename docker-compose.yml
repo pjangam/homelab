@@ -327,10 +327,8 @@ services:
       SIGNUPS_ALLOWED: 'false'
       DOMAIN: 'https://vault.${TAILNET_SUFFIX}'
 
-  # Vaultwarden's own tailnet name, https://vault.<tailnet> (phase 1 of moving
-  # it off the root of xero.<tailnet>, tracker/vaultwarden-own-hostname.md).
-  # Same Vaultwarden behind both names until every client is re-pointed; then
-  # DOMAIN moves here and Caddy's catch-all goes. Own auto-renewing cert.
+  # Vaultwarden's tailnet name, https://vault.<tailnet>, its only one since
+  # 2026-12-29 (tracker/vaultwarden-own-hostname.md). Own auto-renewing cert.
   vault-tailscale:
     <<: *tailscale-sidecar
     container_name: vault-tailscale
@@ -367,7 +365,7 @@ services:
     network_mode: host
 
   # Gives HA its own clean Tailscale hostname/cert (ha.${TAILNET_SUFFIX})
-  # without touching Caddy (which still only serves Vaultwarden). Runs in
+  # without touching Caddy. Runs in
   # userspace networking mode - xero already runs its own native tailscaled
   # via systemd, so this can't use network_mode: host (would conflict).
   # HA itself is unmoved (network_mode: host, 192.168.1.123:8123); this

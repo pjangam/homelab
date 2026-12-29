@@ -7,28 +7,18 @@ environment there, and its data is the gitignored `vw-data/` at the repo root,
 backed up encrypted by
 [`projects/certs-backup/backup_vaultwarden.sh`](../../projects/certs-backup/README.md).
 
-Served at `https://xero.<tailnet>/` (the Caddyfile's catch-all handle) and,
-since 2026-11-30, also at **`https://vault.<tailnet>/`** (the `vault-tailscale`
-sidecar, own auto-renewing cert). Moving to the new name in phases:
+Served at **`https://vault.<tailnet>/`** only (the `vault-tailscale` sidecar, own
+auto-renewing cert; `DOMAIN` matches it), plus plain `http://192.168.1.123:8080`
+on the LAN. The old `https://xero.<tailnet>/` was retired on 2026-12-29: its root
+now opens the endpoint index and `/api`, `/identity` 404. A client that stops
+syncing is probably still set to it - log out, set the self-hosted server URL to
+the new name, log in. History:
 [`tracker/vaultwarden-own-hostname.md`](../../tracker/vaultwarden-own-hostname.md).
 
-- **`DOMAIN` is `https://vault.<tailnet>` since 2026-11-30** - `/api/config`
-  hands clients that base for API, identity and notifications. Clients still
-  set to the old name keep working through it until phase 3.
-- **Who still uses the old name:** `services/vaultwarden/old_host_usage.py`
-  (device, Bitwarden client, request count, last use). Caddy logs only the
-  old name's Vaultwarden requests to `/data/vault-old-host.log` in the `caddy`
-  container (access tokens stripped, auth headers redacted). Timer
-  `job-vault-old-host-usage` runs it daily at 09:00 with `--notify`: one ntfy
-  push once no client has used the old name for 7 days. Latest report:
-  `tail -20 vault-old-host-usage.log` (repo root). Requests from xero
-  itself are shown as "xero (tests)" and do not count. Not covered: the LAN's
-  plain `http://192.168.1.123:8080`, which skips Caddy.
 - **The old "never move it" reason no longer holds:** it was that changing
   `DOMAIN` invalidates WebAuthn/passkey 2FA, but no two-step login is set up
   (checked 2026-11-30). Passkeys stored *in* the vault for other sites do not
-  depend on this hostname. Add 2FA only after the move, so it binds the final
-  name.
+  depend on this hostname. The move is finished, so 2FA can be added now.
 
 ## Signups
 

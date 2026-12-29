@@ -254,7 +254,7 @@ if ! zfs list datapool/phone-uploads &>/dev/null; then
 fi
 
 export PATH="$HOME/.local/bin:$PATH"
-bw config server "https://xero.${TAILNET_SUFFIX}"
+bw config server "https://vault.${TAILNET_SUFFIX}"
 echo "Logging in to Bitwarden - enter your email and master password when prompted."
 BW_SESSION=$(bw login --raw)
 export BW_SESSION

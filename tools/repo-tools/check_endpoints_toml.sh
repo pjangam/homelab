@@ -55,8 +55,8 @@ done < <(sed 's/#.*//' "$COMPOSE" \
 
 # Caddy path matchers - `@name path /foo /foo/*` - so a new handle that is not
 # on the page is caught. Trailing slashes are stripped before the sort so the
-# `/foo` and `/foo/*` forms of one handle report as a single finding. The catch-all `handle {` block has no matcher and is
-# Vaultwarden, which the page lists by URL rather than by path.
+# `/foo` and `/foo/*` forms of one handle report as a single finding. The final `handle {` block has no matcher
+# and only 404s.
 while read -r path; do
     [ -n "$path" ] && check "caddy path" "$path" "$path (handled in the Caddyfile)"
 done < <(sed 's/#.*//' "$CADDY" \

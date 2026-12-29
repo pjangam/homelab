@@ -32,7 +32,7 @@
 | [PR watch (Discord post when my GitHub PRs change)](tracker/pr-watch.md) | P3 | ₹0 | ~1-2 evenings (built 2026-11-30, running since 2026-12-01; questions added 2026-12-16) |
 | [spotifyd loses its Spotify session; the watchdog's restart cut the music](tracker/spotifyd-session-drops.md) | P3 | ₹0 | 1 evening (done); moving to a fixed release is minutes |
 | [Use xero's spare RAM](tracker/xero-spare-ram.md) | P3 | ? | ? |
-| [Vaultwarden on its own hostname (vault.<tailnet>)](tracker/vaultwarden-own-hostname.md) | P3 | ₹0 | ~1 evening left (re-point clients, retire the old name) |
+| [Vaultwarden on its own hostname (vault.<tailnet>)](tracker/vaultwarden-own-hostname.md) | P3 | ₹0 | ~10 minutes left (two-step login, xero's `bw` CLI) |
 | [Voice assistant (HA Assist): Spotify, room replies, wake word](tracker/voice-assistant.md) | P3 | ₹40-120 (bedroom button) | ~1 evening |
 
 ## 🟡 Parked (4) · ₹5,800-₹13,300 + 2 unbudgeted
