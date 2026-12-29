@@ -6,6 +6,7 @@
 
 #### Open items
 - [ ] **Pramod:** move things so the AUX cable reaches from xero's audio adapter to the speaker, then say "start the AUX setup". If xero itself has to move, shut it down first (its SSD is loose)
+- [ ] **Pramod:** read the output rating on the mini UPS that powers xero (volts and amps) and tell Claude; below 12V 3A makes weak power a real suspect for the Bluetooth and USB faults
 - [ ] **Claude, once the cable is in place:** build the AUX plan below
 - [ ] **Together, after it is built:** put the speaker on AUX once, leave it a night with no music, check it is still awake. If it slept: Bluetooth transmitter on the audio adapter (not priced)
 - [ ] **Claude, after xero's next restart:** check `builtin-bluetooth-off.service` ran at boot

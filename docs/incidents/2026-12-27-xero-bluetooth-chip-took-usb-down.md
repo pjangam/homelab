@@ -44,6 +44,8 @@ safe, xero's sound goes to the USB audio adapter (AUX).
 |---|---|---|
 | Chip or its firmware | **Most likely** | Stays stuck through restarts and 10 min off; only cutting power clears it. Gave USB errors at boot (`device descriptor read/64, error -71`) before `btusb` was talking to it |
 | Kernel 7.0.0-56 | Possible for the worsening, **not the start** | -44: 25 days, only short drops. -56: 4 faults in 5 days, two of them severe. But the 11-21 hang was on -42. `btusb`, `bluetooth` and USB code differ between -44 and -56; nothing in the changelog is aimed at this chip |
+| Weak power supply | Open, **not checked yet** | xero has run on the router's mini UPS since October because its own (12V 3A) died. The mini UPS's rating is not recorded, and the backup HDD draws from xero too since 12-13. Linux logs over-current, not a sagging supply |
+| Heat damage or a tired solder joint | Open, cannot be seen from Linux | The module sits beside the CPU cooler; xero reached 103°C on 2026-10-08 and the fan was dusty. Would fit "got worse over time" |
 | All of kernel 7.0 | Open | The speaker has only ever been used on 7.0.0-42, -43, -44 and -56, so these logs cannot clear the series |
 | Always-open audio stream | Open | Faults began 2 days after it was set. Not tested |
 | Backup HDD | Not the start; cannot rule out a small effect | 5 faults before it arrived. 1 of 7 since came within a minute of a backup. No over-current logged |
@@ -51,7 +53,7 @@ safe, xero's sound goes to the USB audio adapter (AUX).
 | `bt_speaker_reconnect.sh` every minute | **No** | Asks bluetoothd for status in ~0.06 s, does not touch the chip when connected (checked at 9 drops) |
 | USB power saving (autosuspend) | **Very unlikely** | `btusb` asks for it by default (`enable_autosuspend=Y`), but since 2026-06-11 `/etc/udev/rules.d/50-usb-autosuspend.rules` sets every USB device's delay to -1, which blocks it (all present devices read -1000 on 12-29; the chip itself was off by then). Audio was streaming at 9 of 10 drops, so it was not idle either |
 | Wi-Fi power saving, move to Ethernet | Unlikely | The Ethernet-first setup (`99-wifi-failover`) dates from 2026-07-22, four months before the first fault. `wifi.powersave = 3` is Ubuntu's default from 2022 and only covers the Wi-Fi half |
-| Heat | Unlikely | 55°C at the first drop on 12-27, no throttling logged |
+| Overheating at the moment of failure | Unlikely | 55°C at the first drop on 12-27, no throttling logged |
 
 **Separate and unexplained:** the speaker itself reconnected 571 times on 2026-12-06 and
 12-07 (`bt-speaker-reconnect.log`) with no fault logged on xero's chip.
