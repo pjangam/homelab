@@ -24,7 +24,10 @@ c.execute(f"insert into users ({','.join(n for n, _ in cols)}) values ({','.join
 c.commit(); c.close()
 
 d = Path("/w/ha/data"); (d / ".storage").mkdir(parents=True)
-(d / "configuration.yaml").write_text("default_config:\n")
+(d / "configuration.yaml").write_text(
+    "default_config:\nhomeassistant:\n  media_dirs:\n    local: /media\n    voice_clips: /voice_clips\n"
+    "assist_pipeline:\n  debug_recording_dir: /voice_recordings\n")
+(d / ".storage/tmpabcd1234").touch()
 (d / "secrets.yaml").write_text("a: b\n"); (d / "automations.yaml").write_text("[]\n")
 (d / ".storage/auth").write_text(json.dumps({"version": 1, "minor_version": 1, "key": "auth", "data": {
     "users": [], "groups": [], "credentials": [], "refresh_tokens": []}}))

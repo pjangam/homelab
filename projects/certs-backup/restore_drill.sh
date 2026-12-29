@@ -149,6 +149,10 @@ for f in ("configuration.yaml", "secrets.yaml", "automations.yaml", ".storage/au
 n = 0
 for d, _, fs in os.walk("/config/.storage"):
     for f in fs:
+        # HA writes .storage via tmpXXXXXXXX files; an empty one is a leftover
+        # of an interrupted write (one from 2026-09-11 is in every backup).
+        if f.startswith("tmp") and os.path.getsize(os.path.join(d, f)) == 0:
+            print("ignored empty leftover temp file:", f); continue
         n += 1
         try: json.load(open(os.path.join(d, f)))
         except Exception as e: print("bad JSON:", f, type(e).__name__); bad = 1
@@ -167,7 +171,11 @@ PY
   while IFS= read -r l; do info "$l"; done < "$WORK/ha.out"
 
   # Not privileged, no dbus, no network: it can boot but cannot act on anything.
-  docker run -d --pull never --network none --name "$HA_NAME" -v "$WORK/ha:/config" "$HA_IMAGE" >/dev/null \
+  # configuration.yaml names folders that docker-compose.yml mounts from outside
+  # /config, so they are not in the backup; HA refuses to start without them.
+  # Add any new one here (empty is enough).
+  docker run -d --pull never --network none --name "$HA_NAME" \
+    --tmpfs /voice_clips --tmpfs /voice_recordings -v "$WORK/ha:/config" "$HA_IMAGE" >/dev/null \
     || { fail "container start"; return; }
   echo "  booting the restored HA (up to 5 min)..."
   local i up=
