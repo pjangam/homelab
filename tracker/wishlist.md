@@ -14,6 +14,7 @@
 - Order on the page = priority. Running total (Σ) per item; with a monthly amount set, each item shows the month it becomes affordable buying top-down.
 
 #### Log
+- 2026-12-29: container's access limited (user). It ran as pramod with the whole repo mounted, so it could read `.env` and the Vaultwarden database (nothing was served from them). Now: own uid 8128, only `projects/wishlist` mounted (read-only) plus `data/`, no capabilities, read-only root filesystem. Save and restore checked on a copy; live list unchanged.
 - 2026-11-04: built and deployed. API checked with curl (save, stale-version 409, nameless item 400) and through Caddy over the tailnet (200). Added to `endpoints.toml` (re-rendered) and to the xero entry in `docs/hardware.md`.
 - 2026-11-04: page went blank (Caddy 502) minutes after deploy: `git pull --rebase` recreated `projects/wishlist/web/`, and the container's bind mount stayed on the deleted copy. Now mounts the repo root read-only, like projects-ui.
 - 2026-11-06: Dropbox backup of `wishlist.json` dropped (user): local only is enough.

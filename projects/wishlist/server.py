@@ -46,6 +46,7 @@ def save(doc):
     if DATA_FILE.exists():
         os.replace(DATA_FILE, DATA_FILE.with_suffix(".json.bak"))
     fd, tmp = tempfile.mkstemp(dir=DATA_FILE.parent, prefix=".wishlist-")
+    os.fchmod(fd, 0o660)  # mkstemp makes 0600; the group lets pramod restore it
     with os.fdopen(fd, "w") as f:
         json.dump(doc, f, indent=2, ensure_ascii=False)
         f.write("\n")

@@ -681,24 +681,30 @@ services:
   # image, stdlib-only server, no build: the code is bind-mounted read-only and
   # the list itself is one JSON file in projects/wishlist/data/ (gitignored).
   #
-  # The code comes in as the whole repo root, NOT ./projects/wishlist/web etc.
-  # A rebase or checkout deletes and recreates tracked files and folders, and a
+  # The code comes in as ./projects/wishlist, NOT its web/ or single files. A
+  # rebase or checkout deletes and recreates tracked files and folders, and a
   # bind mount of one stays pinned to the deleted copy - on 2026-11-04 a
   # `git pull --rebase` left /app/web empty and the page 502'd while the API
-  # still worked. Same reason projects-ui mounts the root. data/ holds only
-  # untracked files, so git never removes it and mounting it directly is safe.
+  # still worked. projects/wishlist itself is safe: git never removes it,
+  # because the untracked data/ keeps it non-empty. Until 2026-12-29 the whole
+  # repo root was mounted, which let this container read .env and vw-data.
   wishlist:
     image: python:3.13-alpine
     container_name: wishlist
     restart: unless-stopped
     command: ["python", "/repo/projects/wishlist/server.py"]
-    user: "1000:1000"  # data/wishlist.json stays owned by pramod, not root
+    # Its own uid, used by nothing else on xero; group 1000 so pramod can still
+    # read and restore data/ (server.py saves it group-writable).
+    user: "8128:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     environment:
       - DATA_FILE=/data/wishlist.json
     ports:
       - "8128:8128"  # LAN: http://<LAN-IP>:8128/wishlist/
     volumes:
-      - .:/repo:ro
+      - ./projects/wishlist:/repo/projects/wishlist:ro
       - ./projects/wishlist/data:/data
 
   # Self-hosted push notifications (`tracker/ntfy-push.md` "iOS push notifications").

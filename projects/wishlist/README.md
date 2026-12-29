@@ -15,7 +15,8 @@ It replaces the Google Sheet idea.
 - `web/index.html`: the whole page, plain JavaScript.
 - `data/wishlist.json`: the list itself. It is **gitignored** and rewritten whole on every save, atomically. The previous version is kept as `wishlist.json.bak`.
 - Every save carries the version it was loaded at. If another device saved in between, the server refuses the save (409) and the page reloads the latest copy instead of overwriting it.
-- Runs as the `wishlist` container in `docker-compose.yml` (stock `python:3.13-alpine`, code mounted read-only). Caddy proxies `/wishlist` to `localhost:8128`.
+- Runs as the `wishlist` container in `docker-compose.yml` (stock `python:3.13-alpine`). Caddy proxies `/wishlist` to `localhost:8128`.
+- **Limited access** (since 2026-12-29): own user `8128`, group 1000; sees only this folder (read-only) and `data/`, not the rest of the repo. `data/` must stay owned by `8128:1000`, or saves fail; to fix it: `sudo chown -R 8128:1000 projects/wishlist/data`.
 
 ## Run / redeploy
 
