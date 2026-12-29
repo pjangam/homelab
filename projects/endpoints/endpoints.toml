@@ -133,7 +133,7 @@ blurb = "Things a browser opens. Everything under xero is behind Caddy on one ho
   host = "openclaw.{tailnet}"
   port = 443
   url = "https://openclaw.{tailnet}/"
-  desc = "OpenClaw AI agent gateway web UI - a fenced, read-only trial (no shell, no plugins, no automations)."
+  desc = "OpenClaw AI agent gateway web UI - STOPPED since 2026-12-29, not set up yet; a fenced, read-only trial (no shell, no plugins, no automations)."
   who = "Pramod, from a browser on the tailnet. Login is the gateway token in services/openclaw/.env."
   note = "No host port: only the openclaw-tailscale sidecar reaches openclaw-gateway:18789 on its own docker network. services/openclaw/README.md."
 

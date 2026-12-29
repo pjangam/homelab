@@ -63,10 +63,10 @@ Headless runs use `--permission-mode dontAsk`: anything not on the list in `bot.
 
 | Allowed | Refused |
 |---|---|
-| Read anywhere except the secrets below; WebSearch, WebFetch | `.env*`, `~/.ssh`, `~/.config`, `~/.aws`, `~/.gnupg`, Claude's credentials, `certs/`, `vw-data/`, `HOMEASSISTANT_CONFIG/`, `backups/` |
+| Read in the repo and the Claude memory notes; WebSearch, WebFetch | the rest of the disk, and in the repo: `.env*`, `secrets.yaml`/`secrets.h`, `certs/`, Docker data folders, `backups/`, password and account files, root logs, security findings (`DISALLOWED_TOOLS`) |
 | Edit/Write in `tracker/`, Edit `PROJECTS.md` | writes anywhere else |
-| `git status/log/diff/show`, `git add tracker/* PROJECTS.md`, `git commit`, `git pull --rebase origin main`, `git push` | other git (reset, checkout, config, ...) |
-| `tracker.py`, `check_open_items.sh`, `ls`, `wc` | any other shell: no `ssh`, `curl`, `docker`, `rm` |
+| `git status`, `git branch --show-current`, and `idea_git.py` (`save`, `push`, `log`, `diff`) for `tracker/<slug>.md` files only | all other git: its options reach files outside `tracker/` |
+| `tracker.py`, `check_open_items.sh` | any other shell: no `ssh`, `curl`, `docker`, `rm` |
 
 - **Why so tight:** the links you send are pages written by strangers, and a page can carry instructions. With no shell and no secrets readable, the worst a page can do is spoil the one tracker file.
 - **Checked 2026-11-27** with `bot.py --probe` (below): tracker writes and commits allowed; `.env.mqtt`, `curl`, `rm`, writes to `projects/` and `git reset` refused.
@@ -76,6 +76,7 @@ Headless runs use `--permission-mode dontAsk`: anything not on the list in `bot.
 | File | What |
 |---|---|
 | `bot.py` | the bot (uv script, `discord.py`); `--probe` runs the Claude side without Discord |
+| `idea_git.py` + `test_idea_git.sh` | the agent's only way to commit and push; the test runs it in a throwaway clone |
 | `idea-bot.service` | `systemd --user` unit; also loads `.env.ntfy` for `NTFY_HEALTH_TOKEN` and `~/.config/claude-triage/env` for `INCIDENTS_CHANNEL_ID` |
 | `list_unhandled.py` | dry run of the catch-up: which of your recent messages the bot has not handled. Read-only |
 | `test_pr_routing.py` | offline test: `#pr-watch` questions, follow-ups and failures go where they should |

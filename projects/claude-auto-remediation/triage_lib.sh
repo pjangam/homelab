@@ -36,6 +36,9 @@ DISALLOWED_TOOLS=(
   "Read(~/.config/Bitwarden CLI/**)" "Read(~/.config/google-chrome/**)"
   "Read(~/.ssh/**)" "Read(~/.aws/**)" "Read(~/.gnupg/**)" "Read(~/.claude/.credentials.json)"
   "Read(./vw-data/**)" "Read(./certs/**)" "Read(./backups/**)" "Read(./postgres/**)"
+  "Read(**/secrets.yaml)" "Read(**/secrets.h)" "Read(./services/mosquitto/passwd)"
+  "Read(./services/albums/accounts.conf)" "Read(./services/tailscale/albums/**)"
+  "Read(./docs/security_findings*)" "Read(~/.*_history)"
   "Read(./HOMEASSISTANT_CONFIG/secrets.yaml)" "Read(./HOMEASSISTANT_CONFIG/.storage/**)"
 )
 
