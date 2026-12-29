@@ -435,6 +435,24 @@ blurb = "The ones nobody thinks of as endpoints until they break."
   note = "Loopback only; HA (host network) is its only client. Custom models go in projects/voice-assistant/wakewords/. projects/voice-assistant/README.md"
 
   [[group.endpoint]]
+  name = "ESPHome dial-in (Home Assistant)"
+  proto = "tcp"
+  host = "192.168.1.123"
+  port = 6054
+  desc = "Opened by HA's ESPHome integration so a board can call HA instead of waiting to be called. A caller must hold the encryption key of a board HA already knows."
+  who = "Nothing yet: our boards wait for HA to connect to them on 6053."
+  note = "HA opens it by itself while an encrypted ESPHome device is set up. Not a web page."
+
+  [[group.endpoint]]
+  name = "Camera streaming (go2rtc, WebRTC)"
+  proto = "tcp"
+  host = "192.168.1.123"
+  port = 18555
+  desc = "HA's built-in go2rtc, for live camera video in dashboards."
+  who = "Nothing yet: HA has no cameras."
+  note = "Part of HA's default_config. Its control API and RTSP port are not open to the network."
+
+  [[group.endpoint]]
   name = "Voice satellite - bedroom (ESPHome API)"
   proto = "tcp"
   host = "192.168.1.125"
