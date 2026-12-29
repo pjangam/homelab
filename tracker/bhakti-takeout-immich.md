@@ -2,18 +2,20 @@
 **Status:** Active
 **Priority:** P3
 **Cost:** ₹0 (disk counted in datapool storage headroom)
-**Effort:** ~2 evenings
+**Effort:** ~10 minutes left, after the S3 run
 
 #### Open items
 - [ ] **Pramod:** delete the Mac copies of `-2-001`/`-2-002` (both tested ok on xero 2026-11-14)
 - [ ] **Pramod:** `services/immich/remote_ml_mac.sh stop` on the Mac (its work is done)
 - [ ] **Claude, on 2027-01-01/02:** confirm her photos reached the S3 archive (monthly, 1st, 04:00)
-- [ ] **Pramod:** only after both, delete her Google Photos copy / decide on Google One; then delete the zips on the HDD and `IMMICH_API_KEY_BHAKTI` (Immich and `.env`)
+- [ ] **Pramod:** delete her Immich API key `googletakeout` (logged in as her); the import no longer needs it. **Then Claude:** remove `IMMICH_API_KEY_BHAKTI` from `.env`
+- [ ] **Pramod:** only after the S3 copy is confirmed, delete her Google Photos copy / decide on Google One; then delete the zips on the HDD
 
 **Why:** Bhakti's photos live in Google Photos on her account, on the Rs 150/month Google One plan. Moving them into Immich (and so into the Deep Archive copy) is the precondition for dropping that plan; see the cost note under "Offsite backup for Immich photo data".
-**State:** export ready 2026-11-08: 279.36 GB in 32 parts. All 32 parts on xero 2026-11-14 (277G in `/datapool/google-takeout/bhakti/`), all pass `unzip -t`; importing once storage is sorted. Importer built and tested (below). Her Immich user exists (`Bhakti`, name corrected by 2026-12-14), holding 1 asset. The archive dedupes photos shared between the two libraries by SHA-1.
+**State:** imported 2026-12-15 and checked against the export (22,839 of 22,896 unique files; the other 57 are in Google's bin). Bhakti has checked her photos in Immich. On xero and the backup HDD; not in the S3 archive until the monthly run on 2027-01-01. The archive dedupes photos shared between the two libraries by SHA-1.
 
 #### Log
+- 2026-12-29: Bhakti has verified her photos in Immich (user). State line corrected: it still said the import was waiting.
 - 2026-10-30: entry created, split out of "Immich re-enablement".
 - 2026-11-08: export started with 10 GB parts. Wrote `import_takeout.py`, because `upload_from_takeout.sh` was built for small top-ups (skips repeated filenames, extracts everything first, reads no JSON) and immich-go is still broken on Immich 3.3. `verify_takeout.py` gained `--dir` and `--owner`: without an owner, a photo already in Pramod's library counted as imported. Tested against a fake Immich, and on the live 3.3.5 server with a photo already in Pramod's library (answered "duplicate", nothing stored). Album creation has only run against the fake.
 - 2026-11-08: export is 279.36 GB in 32 parts. Worst case on disk at `copies=2` is ~558G of originals plus ~400G of transcodes against 555G free, and the zips need up to 279G more while importing. Decided: download now so the links do not lapse, import after storage is sorted. Bhakti keeps Google Photos and Google One until the import is verified.
