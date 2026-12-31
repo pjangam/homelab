@@ -1,4 +1,5 @@
-# Living room tubelight: on when someone comes in after dark, off when the room
+# Living room tubelight: on when someone comes in between 30 minutes
+# before sunset and sunrise, off when the room
 # is empty. Sensor and tests: projects/wifi-person-detector/README.md. Not a
 # voice feature; it is here because this folder is HA's packages folder.
 #
@@ -34,9 +35,15 @@ automation:
       - condition: state
         entity_id: input_boolean.living_room_auto_lights
         state: "on"
-      - condition: state
-        entity_id: sun.sun
-        state: below_horizon
+      # From 30 minutes before sunset until sunrise (user, 2026-12-31). Two
+      # halves because the window crosses midnight.
+      - condition: or
+        conditions:
+          - condition: sun
+            after: sunset
+            after_offset: "-00:30:00"
+          - condition: sun
+            before: sunrise
       - condition: state
         entity_id: switch.living_room_tubelight
         state: "off"

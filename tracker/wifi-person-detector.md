@@ -22,7 +22,7 @@
 #### Design (Claude, 2026-12-31)
 - **One board, two sensors.** WiFi movement can only turn the light on; the radar turns it on and off, and WiFi is ignored once the radar works.
 - **Why the radar is needed:** WiFi sensing reads a still person as nobody, so it would turn the light off on someone reading.
-- **Light:** `switch.living_room_tubelight`, only after sunset; off after 10 minutes empty. Assumed, change if wrong.
+- **Light:** `switch.living_room_tubelight`, from 30 minutes before sunset until sunrise, all night (user, 2026-12-31); off after 10 minutes empty.
 - **ESPectre, not RuView** (asked 2026-12-31): RuView's own numbers are poor, and ESPectre is already in ESPHome.
 - **This takes over the living room radar from [`presence-sensor.md`](presence-sensor.md)**, on its own board instead of the voice satellite.
 
