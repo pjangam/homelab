@@ -66,6 +66,8 @@ async def record(label, minutes):
             seen.set()
 
         async def on_disconnect(expected):
+            if expected:  # our own goodbye, after "end"
+                return
             for what in set(keys.values()):
                 write(what, "")
 
@@ -82,6 +84,7 @@ async def record(label, minutes):
         finally:
             if path.exists():
                 write("end", "")
+            keys.clear()  # nothing may be written after "end"
             await logic.stop()
             await client.disconnect(force=True)
 

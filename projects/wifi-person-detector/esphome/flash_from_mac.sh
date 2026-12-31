@@ -17,7 +17,6 @@ DEVICE_IP=$(sed -n 's/^  static_ip: *//p' "$CONFIG" | head -1)
 
 in_use() {  # the bedroom satellite's MAC is not recorded, hence the prompt too
   case "$1" in
-    30:76:f5:e7:5e:54) echo "the Diwali WLED board (only copy of its presets)" ;;
     d8:bf:c0:97:53:10) echo "the living room voice satellite" ;;
     b0:3f:d3:51:77:ec) echo "the smart-switch bench board" ;;
   esac

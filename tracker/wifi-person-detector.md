@@ -1,23 +1,23 @@
 # WiFi-based person detector (ESPectre: WiFi signal changes read by an ESP32)
 **Status:** Active
 **Priority:** P3
-**Cost:** ₹500-1,000 (radar ₹440-500, lead, box, a charger if none is spare; the ESP32 is a spare)
+**Cost:** ₹500-1,000 (radar ₹440-500, lead, box, a charger if none is spare; the ESP32 is the Diwali one)
 **Effort:** ~4-5 evenings (8-12h): WiFi test 2, radar 1-2, tuning 1
 
 #### Open items
-- [ ] **Pramod:** find the unused spare ESP32, plug it into the 2019 MacBook and run `projects/wifi-person-detector/esphome/flash_from_mac.sh`
+- [ ] **Pramod:** put the board on its own USB charger in the living room, 3-8m from the router, away from the fan
+- [ ] **Together, once it is placed:** the five tests in the project README, including someone walking in the next room
 - [ ] **Pramod:** buy the LD2410C radar (parts below); lights off waits for it
-- [ ] **Claude, once flashed:** add it to HA (Living Room), check the entity ids, add the Home tile, `docs/hardware.md` and `endpoints.toml` entries
-- [ ] **Together, once flashed:** the five tests in the project README, including someone walking in the next room
 - [ ] **Claude, once the radar is bought:** wiring diagram for that module (circuit-diagram agent)
 - [ ] **Together, once the radar is wired:** repeat the tests, then turn on "Living room auto lights"
+- [ ] **Pramod:** before next Diwali, buy an ESP32 for the door lights or take this board back
 
 **Why:** the idea arrived 2026-12-12 through the Discord idea bot as just "wifi based person detector"; no purpose was given. The appeal is real: no camera, no lens, no extra sensor, only a bare ESP32 on a charger. He sent the same idea again on 2026-12-31 as a [709 Lab reel](https://www.instagram.com/reel/DhkPF0nvvb_/), with no comment.
-**State:** firmware, test recorder and HA automation written 2026-12-31 in [`projects/wifi-person-detector/`](../projects/wifi-person-detector/README.md). Nothing flashed, bought or tested.
+**State:** board flashed and in HA 2026-12-31, reading well beside xero (-31 dBm, 94% of readings usable). Tests not run, automation loaded but switched off, radar not bought. Code: [`projects/wifi-person-detector/`](../projects/wifi-person-detector/README.md).
 
 #### Decided (user, 2026-12-31)
 - **Purpose:** lights on at entry, off when the room is empty.
-- **Room:** living room. **Board:** an unused spare ESP32, not the Diwali one.
+- **Room:** living room. **Board:** the Diwali ESP32. An unused spare was the first choice; this is the one that turned up, and Pramod said to use it.
 
 #### Design (Claude, 2026-12-31)
 - **One board, two sensors.** WiFi movement can only turn the light on; the radar turns it on and off, and WiFi is ignored once the radar works.
@@ -115,7 +115,7 @@ qty | item | est | note
 ```
 
 #### Cost detail
-- **₹0:** the WiFi test, on the spare board and a charger from home.
+- **₹0:** the WiFi test, on the Diwali board and a charger from home.
 - **₹500-980:** radar, lead, box and charger.
 
 #### Effort detail
@@ -135,3 +135,4 @@ qty | item | est | note
 - 2026-12-12: noted from the Discord idea bot. ESPectre is now built into ESPHome and supports the plain ESP32, so a test is free; it cannot see a still person, so the radar in `presence-sensor.md` stays the pick for room occupancy. Purpose and room still to come from Pramod.
 - 2026-12-31: Pramod sent a 709 Lab reel of the same idea through the idea bot; added here instead of a second file. Its caption agrees with the research. Also found: ESPectre v3.2.3 is out, and the built-in ESPHome version has the fan filter setting.
 - 2026-12-31: **started.** Pramod first picked lights on, then asked for off as well, so the radar joined the design. Wrote the firmware (both variants pass `esphome config` on 2026.12.3), Mac flash script, test recorder and the HA automation (gate off, not loaded).
+- 2026-12-31: **flashed from xero** (Pramod: xero instead of the Mac). Capped at 2 cores the build peaked at 69C. WLED presets and config saved to `backups/diwali-wled-2026-12-31/` first; a full flash image failed partway and was not retried. Added to HA with two Living Room tiles.

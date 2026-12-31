@@ -305,13 +305,23 @@ views:
       entity: fan.living_room_fan
       name: Fan
     - type: tile
+      entity: binary_sensor.living_room_sensor_movement
+      name: Movement
+      vertical: false
+      features_position: bottom
+    - type: tile
+      entity: input_boolean.living_room_auto_lights
+      name: Auto light
+      vertical: false
+      features_position: bottom
+    - type: tile
       entity: number.xero_speaker_volume
       name: Speaker volume
       vertical: false
-      features_position: bottom
       features:
       - type: numeric-input
-        style: slider
+        style: buttons
+      features_position: bottom
     - type: tile
       entity: input_number.voice_reply_volume_living_room
       name: Reply volume
@@ -319,7 +329,7 @@ views:
       features_position: bottom
       features:
       - type: numeric-input
-        style: slider
+        style: buttons
     - type: tile
       entity: script.play_room_playlist
       name: Play playlist
@@ -484,18 +494,19 @@ views:
       entity: number.server_volume
       features:
       - type: numeric-input
+        style: buttons
     - type: tile
       entity: input_number.voice_reply_volume_bedroom
       name: Reply volume
       features:
       - type: numeric-input
-        style: slider
+        style: buttons
     - type: tile
       entity: input_number.voice_reply_volume_bedroom_night
       name: Reply volume at night
       features:
       - type: numeric-input
-        style: slider
+        style: buttons
     - type: tile
       entity: input_boolean.voice_replies_enabled
       name: Voice replies

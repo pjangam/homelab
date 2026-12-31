@@ -4,7 +4,7 @@ One spare ESP32 that tells HA when someone comes into the living room and when
 the room is empty, so the tubelight follows. Why, options and history:
 [`tracker/wifi-person-detector.md`](../../tracker/wifi-person-detector.md).
 
-**Stage now: firmware and automation written, nothing flashed or tested.**
+**Stage now: flashed and in HA since 2026-12-31, tests not run, automation loaded but switched off, radar not bought.**
 
 | Sensor | How | Turns the light | Cannot |
 |---|---|---|---|
@@ -13,7 +13,7 @@ the room is empty, so the tubelight follows. Why, options and history:
 
 | | |
 |---|---|
-| Runs on | a spare classic ESP32, static `192.168.1.129`, `room-sensor-living.local` |
+| Runs on | the former Diwali WLED ESP32 (MAC `30:76:f5:e7:5e:54`), static `192.168.1.129`, `room-sensor-living.local` |
 | Started by | power; a USB charger of its own, not a shared multi-port GaN one |
 | Talks to | HA's ESPHome integration, API `:6053` (encrypted), OTA `:3232` |
 | Automation | [`room_lights.yaml`](../voice-assistant/packages/room_lights.yaml) in HA's packages folder; switches `switch.living_room_tubelight` (Tinxy, so not in an ISP outage) |
@@ -25,21 +25,23 @@ the room is empty, so the tubelight follows. Why, options and history:
 |---|---|
 | `esphome/room-sensor-living.yaml` | the firmware |
 | `esphome/radar.yaml` | the radar half; switched on by two lines in the file above |
-| `esphome/flash_from_mac.sh` | build on the 2019 MacBook and flash, USB or WiFi |
+| `esphome/build_on_xero.sh` | build on xero, held to 2 CPU cores, stops if it gets hot |
+| `esphome/flash_from_xero.sh` | flash over xero's USB; without a MAC it only lists the boards |
+| `esphome/flash_from_mac.sh` | the same from the 2019 MacBook (not tried) |
 | `esphome/esphome.sh` | on xero: check the YAML, watch logs |
 | `movement_test.sh` / `.py` | on xero: record a test from the board, score all of them |
 
-## 1. Flash (2019 MacBook, spare ESP32 plugged in)
-
-From the repo's clone on the Mac:
+## 1. Build and flash (xero)
 
 ```sh
-git pull
-./projects/wifi-person-detector/esphome/flash_from_mac.sh
-```
+cd projects/wifi-person-detector/esphome
+./build_on_xero.sh                              # peaked at 69C on 2026-12-31
+./esphome.sh upload --device 192.168.1.129      # over WiFi, the normal way
 
-The first build downloads a toolchain. If GitHub is crawling (7-9 KB/s from this
-ISP on 2026-10-24), stop it and ask Claude for another way to build.
+# only for a new or dead board, plugged into xero:
+./flash_from_xero.sh                            # lists boards, writes nothing
+./flash_from_xero.sh <mac>                      # erases that one
+```
 
 ## 2. Add to HA (xero, repo root)
 
@@ -49,9 +51,8 @@ ESPHOME_SECRETS=projects/wifi-person-detector/esphome/secrets.yaml \
   projects/voice-assistant/add_satellite_ha.py 192.168.1.129 api_key living_room
 ```
 
-**Then check the entity ids.** The automation expects
-`binary_sensor.living_room_sensor_movement` and `..._presence`; HA may add a
-prefix. Rename them in HA to match.
+Done 2026-12-31. The automation expects `binary_sensor.living_room_sensor_movement`
+(matches) and `..._presence`; check the second once the radar is in.
 
 ## 3. Test (xero)
 
@@ -81,13 +82,13 @@ False movement: raise **Movement threshold** or **Movement on hits**, then the
 
 ## 4. Switch it on
 
-1. Restart HA so it loads `room_lights.yaml`. Afterwards reload Tinxy and check the voice satellites.
-2. Turn on **Living room auto lights** in HA.
+Turn on **Living room auto lights** in HA. After editing `room_lights.yaml`,
+reload automations and helpers in HA; no restart needed.
 
 ## Adding the radar
 
 1. Wire it: module TX -> GPIO27, RX -> GPIO26, VCC -> VIN (5V), GND -> GND. Check the module's datasheet first.
-2. Uncomment the two `packages:` lines in `room-sensor-living.yaml` and flash again.
+2. Uncomment the two `packages:` lines in `room-sensor-living.yaml`, build and upload again.
 3. Set the max distance gates to the room's size, then repeat the tests.
 
 From then on the automation ignores WiFi movement by itself.

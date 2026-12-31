@@ -33,7 +33,7 @@
 | [spotifyd loses its Spotify session; the watchdog's restart cut the music](tracker/spotifyd-session-drops.md) | P3 | ₹0 | 1 evening (done); moving to a fixed release is minutes |
 | [Use xero's spare RAM](tracker/xero-spare-ram.md) | P3 | ? | ? |
 | [Voice assistant (HA Assist): Spotify, room replies, wake word](tracker/voice-assistant.md) | P3 | ₹40-120 (bedroom button) | ~1 evening |
-| [WiFi-based person detector (ESPectre: WiFi signal changes read by an ESP32)](tracker/wifi-person-detector.md) | P3 | ₹500-1,000 (radar ₹440-500, lead, box, a charger if none is spare; the ESP32 is a spare) | ~4-5 evenings (8-12h): WiFi test 2, radar 1-2, tuning 1 |
+| [WiFi-based person detector (ESPectre: WiFi signal changes read by an ESP32)](tracker/wifi-person-detector.md) | P3 | ₹500-1,000 (radar ₹440-500, lead, box, a charger if none is spare; the ESP32 is the Diwali one) | ~4-5 evenings (8-12h): WiFi test 2, radar 1-2, tuning 1 |
 
 ## 🟡 Parked (5) · ₹6,300-₹14,000 + 2 unbudgeted
 

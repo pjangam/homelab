@@ -7,5 +7,5 @@ cd "$(dirname "$0")"
 mkdir -p results
 tty=(); [ -t 0 ] && tty=(-t)
 exec docker run --rm -i "${tty[@]}" --net host --user "$(id -u):$(id -g)" \
-  -v "$PWD":/work -w /work --entrypoint python3 \
+  -e TZ=Asia/Kolkata -v "$PWD":/work -w /work --entrypoint python3 \
   ghcr.io/esphome/esphome:2026.12.3 movement_test.py "$@"

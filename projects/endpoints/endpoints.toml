@@ -483,6 +483,16 @@ blurb = "The ones nobody thinks of as endpoints until they break."
   note = "Flashed 2026-11-05. Static IP in firmware; prefers the bedroom AP. OTA on port 3232. Off the wall since 2026-11-26; next job: the baby-monitor phone charger (tracker/baby-monitor-charge-limit.md). projects/smart-switch/README.md"
 
   [[group.endpoint]]
+  name = "Living room movement sensor (ESPHome API)"
+  proto = "tcp"
+  host = "192.168.1.129"
+  port = 6053
+  connect = "projects/wifi-person-detector/esphome/esphome.sh logs --device 192.168.1.129"
+  desc = "ESPHome native API on the ESP32 that senses movement from WiFi signal changes (ESPectre). Noise-encrypted with api_key."
+  who = "Home Assistant's ESPHome integration (device \"Living Room Sensor\"), and movement_test.sh on xero while testing."
+  note = "Flashed 2026-12-31. Static IP in firmware, router SSID only. OTA on port 3232. projects/wifi-person-detector/README.md"
+
+  [[group.endpoint]]
   name = "Diwali door lights (WLED)"
   proto = "http"
   host = "192.168.1.127"
@@ -490,7 +500,7 @@ blurb = "The ones nobody thinks of as endpoints until they break."
   url = "http://192.168.1.127/"
   desc = "WLED 0.14.4 audioreactive on the Diwali door-outline ESP32 (284 px). Web UI and JSON API; close the web UI before scripting it, an open page overwrites API changes."
   who = "Home Assistant's WLED integration until 2026-12-13 (removed, user: not needed; re-add it in HA when the lights go up again), diwali-cracker-fx on xero, and projects/diwali-lights/diwali_wled.sh."
-  note = "PACKED AWAY 2026-11-26 - board off the door and unpowered, answers nothing until set up again. Static IP set in WLED, inside the router's DHCP range. projects/diwali-lights/README.md"
+  note = "GONE until next Diwali: the board was reflashed 2026-12-31 as the living room movement sensor (.129). Presets backed up in backups/diwali-wled-2026-12-31/. projects/diwali-lights/README.md"
 
   [[group.endpoint]]
   name = "Diwali lights audio sync (UDP multicast)"

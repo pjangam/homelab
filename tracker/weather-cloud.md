@@ -94,3 +94,4 @@ qty | item | est | note
 
 #### Log
 - 2026-11-27: recorded from Pramod's Discord idea (Instructables link). Original researched via its GitHub repo; Yahoo API dead, so the build is WLED + HA forecast. Board and strip from the packed-away Diwali kit; colour scheme proposed, open for his preference.
+- 2026-12-31: the Diwali ESP32 is no longer free: it is now the living room movement sensor ([`wifi-person-detector.md`](wifi-person-detector.md)). Use another spare or buy one (₹400-600, estimate).

@@ -54,7 +54,7 @@ wol-sender Pi or the Mac; they move into the layout above in a later session.
 | [`tinxy-watchdog`](projects/tinxy-watchdog/README.md) | restarts HA after a sustained ISP-outage disconnect (temporary) |
 | [`voice-assistant`](projects/voice-assistant/README.md) | local voice control through HA Assist |
 | [`white-noise`](projects/white-noise/README.md) | the bedroom white-noise switch |
-| [`wifi-person-detector`](projects/wifi-person-detector/README.md) | living room lights on at entry, off when empty: WiFi sensing plus a radar on one ESP32 (not flashed yet) |
+| [`wifi-person-detector`](projects/wifi-person-detector/README.md) | living room lights on at entry, off when empty: WiFi sensing plus a radar on one ESP32 (in test) |
 | [`wishlist`](projects/wishlist/README.md) | priority-ordered list of expensive things to buy |
 | [`xero-stats`](projects/xero-stats/README.md) | xero's stats as p95/max, never averages |
 

@@ -10,6 +10,15 @@ way. Built 2026-10-30.
   static IP, set count/pin/order/current cap/name, **load-test the supply**,
   then save the warm diya effect as boot preset 1.
 
+**The board is not a WLED board any more:** since 2026-12-31 it is the living room
+movement sensor ([`wifi-person-detector`](../wifi-person-detector/README.md)).
+
+**To bring the lights back:**
+1. Take a free ESP32 (or that one back) and flash WLED as below.
+2. `diwali_wled.sh wifi-usb`, then give it `192.168.1.127` again.
+3. In WLED, Config -> Security & Updates -> restore `presets.json`, then `cfg.json`, from
+   `backups/diwali-wled-2026-12-31/` on xero (gitignored). Not tried yet.
+
 Flash the board first with
 [`tools/esp32-tools/flash-wled-audioreactive.sh --flash`](../../tools/esp32-tools/README.md).
 
@@ -75,7 +84,7 @@ flowchart LR
 
 - **Turning it on from the WLED app/UI while the socket is off does nothing** - the board has no power. Use the Tinxy switch.
 - **The listener only switches while preset 3 or 4 is showing.** Pick anything else in the UI and bursts stop until you pick 3 again (or the next evening's boot).
-- **No copy of `presets.json` / `cfg.json` in the repo.** Overwrite preset 3 by accident and the original values are only in the table below.
+- **`presets.json` / `cfg.json` are backed up on xero only**, in the gitignored `backups/diwali-wled-2026-12-31/`; the preset values are also in the table below.
 
 ## Firecracker mode (set up 2026-11-05)
 
