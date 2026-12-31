@@ -7,7 +7,7 @@
 #### Open items
 - [ ] **Pramod:** use lights on for a few evenings and say if the light ever comes on with nobody there, or misses someone
 - [ ] **Claude, after those evenings:** check the movement history in HA for false triggers (replaces the 30-minute empty-room tests)
-- [ ] **Pramod:** buy the LD2410C radar (parts below); lights off waits for it
+- [ ] **Pramod:** decide on lights off: buy the LD2410C radar (parts below, leaning this way), or the WiFi-only stopgap in the Log
 - [ ] **Claude, once the radar is bought:** wiring diagram for that module (circuit-diagram agent)
 - [ ] **Together, once the radar is wired:** repeat the tests; lights off then starts working by itself
 - [ ] **Pramod:** before next Diwali, buy an ESP32 for the door lights or take this board back
@@ -139,3 +139,4 @@ qty | item | est | note
 - 2026-12-31: **first tests, fan off:** 4 of 4 walk-ins seen (score 1.00, threshold 0.44); empty for a minute 0.01 at most; sitting still reads as empty, as expected. Next-room test skipped (Pramod): between walk-ins Pramod was in the bedroom with the door open and it stayed at 0.02 or less. Calibrating while someone moves sets the threshold too high (0.85): recalibrate with the room empty after every power-up.
 - 2026-12-31: **fan on Medium (the usual speed), short checks:** Pramod sitting still for 48s stayed at 0.11 or less (threshold 0.44); moving about was seen with scores up to 1.00. The 30-minute empty runs are still to do.
 - 2026-12-31: **lights on switched on** (Pramod), before the long empty-room tests; real use will show any false triggers.
+- 2026-12-31: **lights off put off for later** (Pramod), maybe with the LD2410C. Stopgap offered, not built: off after ~45 minutes with no WiFi movement, and any movement turns it straight back on if the automation switched it off (skips the 15-minute wait). Risk: goes dark on someone sitting very still.
