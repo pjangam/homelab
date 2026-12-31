@@ -4,9 +4,11 @@
 # voice feature; it is here because this folder is HA's packages folder.
 #
 # Two sensors on one board:
-#   ..._movement  WiFi sensing. Cannot see a still person, and may see the next
-#                 room. Only turns ON, and only while there is no radar.
-#   ..._presence  the radar. Sees a still person. The only one that turns OFF.
+#   ..._movement  WiFi sensing. Cannot see a still person, so it turns OFF only
+#                 after 30 minutes without movement (user, 2026-12-31: nobody
+#                 sits still that long). Used only while there is no radar.
+#   ..._presence  the radar, not bought yet. Sees a still person, so OFF after
+#                 10 minutes. Takes over both jobs once it works.
 # Unknown/unavailable never counts as empty.
 #
 # input_boolean.living_room_auto_lights is the gate: leave it OFF until the
@@ -49,21 +51,26 @@ automation:
         state: "off"
       # An entry, not someone already here: the radar must have read empty for
       # a minute. WiFi cannot tell, so there the light must have been off for
-      # 15 minutes, or switching it off for a film would switch it back on.
+      # 15 minutes, or switching it off for a film would switch it back on -
+      # unless the automation below switched it off: then come straight back.
       - condition: template
         value_template: >-
+          {% set light_changed = states.switch.living_room_tubelight.last_changed %}
+          {% set auto_off = state_attr('automation.living_room_light_off_when_empty', 'last_triggered') %}
           {% if trigger.id == 'radar' %}
             {{ now() - trigger.from_state.last_changed > timedelta(minutes=1) }}
           {% else %}
             {{ states('binary_sensor.living_room_sensor_presence') not in ['on', 'off']
-               and now() - states.switch.living_room_tubelight.last_changed > timedelta(minutes=15) }}
+               and (now() - light_changed > timedelta(minutes=15)
+                    or (auto_off is not none
+                        and timedelta(0) <= light_changed - auto_off < timedelta(minutes=1))) }}
           {% endif %}
     actions:
       - action: switch.turn_on
         target: {entity_id: switch.living_room_tubelight}
 
   # No `from:`, so after an HA restart or a dropout it still fires, once the
-  # radar has read empty for the full 10 minutes again.
+  # sensor has read empty for the full time again.
   - id: living_room_light_off_empty
     alias: "Living room light: off when empty"
     mode: single
@@ -72,7 +79,17 @@ automation:
         entity_id: binary_sensor.living_room_sensor_presence
         to: "off"
         for: {minutes: 10}
+        id: radar
+      - trigger: state
+        entity_id: binary_sensor.living_room_sensor_movement
+        to: "off"
+        for: {minutes: 30}
+        id: wifi
     conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.id == 'radar'
+             or states('binary_sensor.living_room_sensor_presence') not in ['on', 'off'] }}
       - condition: state
         entity_id: input_boolean.living_room_auto_lights
         state: "on"

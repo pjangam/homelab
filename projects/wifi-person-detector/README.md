@@ -4,12 +4,12 @@ One spare ESP32 that tells HA when someone comes into the living room and when
 the room is empty, so the tubelight follows. Why, options and history:
 [`tracker/wifi-person-detector.md`](../../tracker/wifi-person-detector.md).
 
-**Stage now: flashed and in HA since 2026-12-31, short fan-off tests passed, short fan-on checks passed, lights on in use, lights off waits for the radar (not bought).**
+**Stage now: in use since 2026-12-31 on WiFi sensing alone: on at entry, off after 30 minutes without movement. Radar not bought.**
 
 | Sensor | How | Turns the light | Cannot |
 |---|---|---|---|
-| `Movement` (now) | WiFi sensing: [ESPectre](https://esphome.io/components/espectre/), built into ESPHome; no extra parts | **on**, only until the radar is wired | see a still person; tell this room from the next |
-| `Presence` (once bought) | LD2410C radar, same board | **on** and **off** | ignore the ceiling fan without tuning |
+| `Movement` (now) | WiFi sensing: [ESPectre](https://esphome.io/components/espectre/), built into ESPHome; no extra parts | **on** at entry, **off** after 30 minutes without movement; ignored once the radar works | see a still person; tell this room from the next |
+| `Presence` (once bought) | LD2410C radar, same board | **on** at entry, **off** after 10 minutes empty | ignore the ceiling fan without tuning |
 
 | | |
 |---|---|
@@ -95,7 +95,7 @@ From then on the automation ignores WiFi movement by itself.
 
 ## Traps
 
-- **WiFi movement never turns a light off.** It reads someone sitting still as nobody.
+- **WiFi reads someone sitting still as nobody,** so its off delay is long (30 minutes, in `room_lights.yaml`). Do not shorten it much without the radar.
 - **Its gateway is the router, not xero.** It pings the gateway ~100 times a second.
 - **Router SSID only, no extender fallback.** Roaming spoils the readings.
 - **After adding it, watch the other 2.4GHz devices** (the satellite, the extender): it is steady extra traffic.
