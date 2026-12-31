@@ -4,7 +4,7 @@ One spare ESP32 that tells HA when someone comes into the living room and when
 the room is empty, so the tubelight follows. Why, options and history:
 [`tracker/wifi-person-detector.md`](../../tracker/wifi-person-detector.md).
 
-**Stage now: flashed and in HA since 2026-12-31, tests not run, automation loaded but switched off, radar not bought.**
+**Stage now: flashed and in HA since 2026-12-31, short fan-off tests passed, fan tests not run, automation loaded but switched off, radar not bought.**
 
 | Sensor | How | Turns the light | Cannot |
 |---|---|---|---|
@@ -99,4 +99,5 @@ From then on the automation ignores WiFi movement by itself.
 - **Its gateway is the router, not xero.** It pings the gateway ~100 times a second.
 - **Router SSID only, no extender fallback.** Roaming spoils the readings.
 - **After adding it, watch the other 2.4GHz devices** (the satellite, the extender): it is steady extra traffic.
+- **It calibrates at every power-up.** If someone is moving then, the threshold comes out too high (0.85 against 0.44 on 2026-12-31) and it may miss people. After a power cut, press **Recalibrate** with the room empty.
 - **Not a burglar alarm.** It goes unknown in a power cut.

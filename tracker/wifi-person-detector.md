@@ -5,15 +5,14 @@
 **Effort:** ~4-5 evenings (8-12h): WiFi test 2, radar 1-2, tuning 1
 
 #### Open items
-- [ ] **Pramod:** put the board on its own USB charger in the living room, 3-8m from the router, away from the fan
-- [ ] **Together, once it is placed:** the five tests in the project README, including someone walking in the next room
+- [ ] **Together, when the living room will be empty for an hour:** 30 minutes with the fan on (decides whether WiFi can turn the light on), 30 with it off
 - [ ] **Pramod:** buy the LD2410C radar (parts below); lights off waits for it
 - [ ] **Claude, once the radar is bought:** wiring diagram for that module (circuit-diagram agent)
 - [ ] **Together, once the radar is wired:** repeat the tests, then turn on "Living room auto lights"
 - [ ] **Pramod:** before next Diwali, buy an ESP32 for the door lights or take this board back
 
 **Why:** the idea arrived 2026-12-12 through the Discord idea bot as just "wifi based person detector"; no purpose was given. The appeal is real: no camera, no lens, no extra sensor, only a bare ESP32 on a charger. He sent the same idea again on 2026-12-31 as a [709 Lab reel](https://www.instagram.com/reel/DhkPF0nvvb_/), with no comment.
-**State:** board flashed and in HA 2026-12-31, reading well beside xero (-31 dBm, 94% of readings usable). Tests not run, automation loaded but switched off, radar not bought. Code: [`projects/wifi-person-detector/`](../projects/wifi-person-detector/README.md).
+**State:** board flashed and in HA 2026-12-31, placed in the living room the same day (-40 dBm, 95% of readings usable). Short tests with the fan off passed; fan tests not run, automation loaded but switched off, radar not bought. Code: [`projects/wifi-person-detector/`](../projects/wifi-person-detector/README.md).
 
 #### Decided (user, 2026-12-31)
 - **Purpose:** lights on at entry, off when the room is empty.
@@ -136,3 +135,4 @@ qty | item | est | note
 - 2026-12-31: Pramod sent a 709 Lab reel of the same idea through the idea bot; added here instead of a second file. Its caption agrees with the research. Also found: ESPectre v3.2.3 is out, and the built-in ESPHome version has the fan filter setting.
 - 2026-12-31: **started.** Pramod first picked lights on, then asked for off as well, so the radar joined the design. Wrote the firmware (both variants pass `esphome config` on 2026.12.3), Mac flash script, test recorder and the HA automation (gate off, not loaded).
 - 2026-12-31: **flashed from xero** (Pramod: xero instead of the Mac). Capped at 2 cores the build peaked at 69C. WLED presets and config saved to `backups/diwali-wled-2026-12-31/` first; a full flash image failed partway and was not retried. Added to HA with two Living Room tiles.
+- 2026-12-31: **first tests, fan off:** 4 of 4 walk-ins seen (score 1.00, threshold 0.44); empty for a minute 0.01 at most; sitting still reads as empty, as expected. Next-room test skipped (Pramod): between walk-ins Pramod was in the bedroom with the door open and it stayed at 0.02 or less. Calibrating while someone moves sets the threshold too high (0.85): recalibrate with the room empty after every power-up.
