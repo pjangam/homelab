@@ -1,18 +1,32 @@
 # WiFi-based person detector (ESPectre: WiFi signal changes read by an ESP32)
-**Status:** Backlog
+**Status:** Active
 **Priority:** P3
-**Cost:** ₹0-1,000 (₹0 to test on the spare Diwali ESP32; up to ₹1,000 for a board, charger and box of its own)
-**Effort:** ~2 evenings (4-6h) for the test; ~2 more (3-5h) to place and tune it if it passes
+**Cost:** ₹500-1,000 (radar ₹440-500, lead, box, a charger if none is spare; the ESP32 is a spare)
+**Effort:** ~4-5 evenings (8-12h): WiFi test 2, radar 1-2, tuning 1
 
 #### Open items
-- [ ] **Pramod:** say what it is for: lights **on** when someone walks in, or "something moved at home while we are out" (this one fits both); lights/AC **off** in an empty room needs the radar in `presence-sensor.md` instead
-- [ ] **Pramod:** pick the room to test in; living room assumed
-- [ ] **Pramod:** OK to borrow the packed-away Diwali ESP32 for the test? Its WLED presets get saved first and put back after
-- [ ] **Together, once the board is agreed:** bench test with the ceiling fan off, then on: empty room for 30 minutes, someone walking, someone sitting still for 10 minutes
-- [ ] **Pramod:** only if it passes and stays, buy the parts below
+- [ ] **Pramod:** find the unused spare ESP32, plug it into the 2019 MacBook and run `projects/wifi-person-detector/esphome/flash_from_mac.sh`
+- [ ] **Pramod:** buy the LD2410C radar (parts below); lights off waits for it
+- [ ] **Claude, once flashed:** add it to HA (Living Room), check the entity ids, add the Home tile, `docs/hardware.md` and `endpoints.toml` entries
+- [ ] **Together, once flashed:** the five tests in the project README, including someone walking in the next room
+- [ ] **Claude, once the radar is bought:** wiring diagram for that module (circuit-diagram agent)
+- [ ] **Together, once the radar is wired:** repeat the tests, then turn on "Living room auto lights"
 
 **Why:** the idea arrived 2026-12-12 through the Discord idea bot as just "wifi based person detector"; no purpose was given. The appeal is real: no camera, no lens, no extra sensor, only a bare ESP32 on a charger. He sent the same idea again on 2026-12-31 as a [709 Lab reel](https://www.instagram.com/reel/DhkPF0nvvb_/), with no comment.
-**State:** idea only, researched 2026-12-12, reel checked against it 2026-12-31. Nothing bought, flashed or tested.
+**State:** firmware, test recorder and HA automation written 2026-12-31 in [`projects/wifi-person-detector/`](../projects/wifi-person-detector/README.md). Nothing flashed, bought or tested.
+
+#### Decided (user, 2026-12-31)
+- **Purpose:** lights on at entry, off when the room is empty.
+- **Room:** living room. **Board:** an unused spare ESP32, not the Diwali one.
+
+#### Design (Claude, 2026-12-31)
+- **One board, two sensors.** WiFi movement can only turn the light on; the radar turns it on and off, and WiFi is ignored once the radar works.
+- **Why the radar is needed:** WiFi sensing reads a still person as nobody, so it would turn the light off on someone reading.
+- **Light:** `switch.living_room_tubelight`, only after sunset; off after 10 minutes empty. Assumed, change if wrong.
+- **ESPectre, not RuView** (asked 2026-12-31): RuView's own numbers are poor, and ESPectre is already in ESPHome.
+- **This takes over the living room radar from [`presence-sensor.md`](presence-sensor.md)**, on its own board instead of the voice satellite.
+
+The sections below are the research from before these decisions.
 
 #### Assumptions made (the message was four words)
 - **Detecting anybody by how they disturb WiFi**, with nothing to carry. The other meaning, "whose phone is at home", is covered under Options.
@@ -92,18 +106,17 @@ Only the caption was read, not the video or its speech. It does not name its sof
 - **[`hub75-wall-display.md`](hub75-wall-display.md)** wants something to light the display when a person is near. Movement alone is enough there, so this could serve it.
 
 #### Parts
-Nothing to buy for the test. This is only for a permanent one:
-
 ```parts
 qty | item | est | note
-1 | ESP32 dev board with USB | 400-600 | local; estimate. Skip if the Diwali board stays free. An ESP32-S3 also works but is not needed (Robu ₹849, Graylogix ₹515, search results 2026-12-12)
-1 | 5V 1A USB charger + cable | 100-300 | household first; estimate. Not a shared multi-port GaN charger
-1 | Small ABS box (plastic, not metal) | 60-100 | local; estimate. Metal blocks the signal
+1 | HLK-LD2410C 24GHz radar module | 440-500 | local shop first, else online. Prices from 2026-12-12: Probots ₹495 (out of stock then), Robu plain LD2410 ₹439 (works too)
+1 | 4-core lead + header pins | 0-80 | skip if jumpers at home reach
+1 | Small ABS box (plastic, not metal) | 60-100 | local; estimate. Metal blocks both sensors
+1 | 5V 1A USB charger + cable | 0-300 | household first. Not a shared multi-port GaN charger
 ```
 
 #### Cost detail
-- **₹0:** the test, on a borrowed board and a charger from home.
-- **₹560-1,000:** a permanent one with everything bought. ₹60-100 if the Diwali board and a household charger stay with it.
+- **₹0:** the WiFi test, on the spare board and a charger from home.
+- **₹500-980:** radar, lead, box and charger.
 
 #### Effort detail
 | Phase | Time |
@@ -121,3 +134,4 @@ qty | item | est | note
 #### Log
 - 2026-12-12: noted from the Discord idea bot. ESPectre is now built into ESPHome and supports the plain ESP32, so a test is free; it cannot see a still person, so the radar in `presence-sensor.md` stays the pick for room occupancy. Purpose and room still to come from Pramod.
 - 2026-12-31: Pramod sent a 709 Lab reel of the same idea through the idea bot; added here instead of a second file. Its caption agrees with the research. Also found: ESPectre v3.2.3 is out, and the built-in ESPHome version has the fan filter setting.
+- 2026-12-31: **started.** Pramod first picked lights on, then asked for off as well, so the radar joined the design. Wrote the firmware (both variants pass `esphome config` on 2026.12.3), Mac flash script, test recorder and the HA automation (gate off, not loaded).

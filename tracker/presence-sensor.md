@@ -1,14 +1,11 @@
 # Room presence sensor (ThirdReality R2, or an LD2410C radar on a voice satellite)
-**Status:** Backlog
+**Status:** Parked
 **Priority:** P3
 **Cost:** ₹500-700 (LD2410C on a satellite already in the room; the R2 itself would be ~₹8,500-11,000 with import and a Zigbee coordinator)
 **Effort:** ~3 evenings (5-8h)
 
 #### Open items
-- [ ] **Pramod:** say what it should do and in which room (AC or lights off when empty? lights on when someone walks in?); that decides whether it is worth building
-- [ ] **Pramod:** confirm the message meant ThirdReality's "Smart Presence Sensor R2", and whether it must be battery-powered with no wire
-- [ ] **Pramod:** once the room is settled, buy the LD2410C (parts below)
-- [ ] **Together, once it arrives:** bench test with the ceiling fan running: does it read empty in an empty room, and stay occupied while someone sits still for 10 minutes?
+- [ ] **Pramod:** after the living room radar in `wifi-person-detector.md` has been tested, say whether another room wants one; close this if not
 
 **Why:** the idea arrived 2026-12-12 through the Discord idea bot as just "smart presence sensor r2"; no purpose was given. The usual reason to want one: a PIR motion sensor loses a person who sits still, a radar does not.
 **State:** idea only, researched 2026-12-12, nothing bought. HA has no room presence sensor today.
@@ -115,3 +112,4 @@ qty | item | est | note
 
 #### Log
 - 2026-12-12: noted from the Discord idea bot. Identified as the ThirdReality R2; found no India listing and no coordinator here, so an LD2410C on an existing voice satellite is recommended. Purpose and room still to come from Pramod.
+- 2026-12-31: the living room radar moved to [`wifi-person-detector.md`](wifi-person-detector.md), on a spare ESP32 of its own. Parked here for any other room.

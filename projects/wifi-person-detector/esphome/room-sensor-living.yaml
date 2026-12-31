@@ -1,0 +1,102 @@
+# Living room sensor: a bare ESP32 that notices movement from how bodies
+# disturb the WiFi signal (ESPectre). It cannot see a still person, so it may
+# switch lights ON, never off. "Off" needs the radar in radar.yaml.
+# See projects/wifi-person-detector/README.md.
+substitutions:
+  name: room-sensor-living
+  friendly_name: Living Room Sensor
+  static_ip: 192.168.1.129
+
+# Radar wired (GPIO26/27)? Uncomment these two lines and flash again.
+# packages:
+#   radar: !include radar.yaml
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO  # DEBUG would log every movement score
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  # The router only, no extender fallback: hopping between the two makes the
+  # readings unstable.
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  manual_ip:
+    static_ip: ${static_ip}
+    # The router, not xero (which DHCP hands out). ESPectre pings the gateway
+    # ~100 times a second and reads the replies.
+    gateway: 192.168.1.1
+    subnet: 255.255.255.0
+    dns1: 192.168.1.123
+    dns2: 192.168.1.124
+  ap:
+    password: !secret ap_password
+
+captive_portal:
+
+espectre:
+  # Ceiling fan causing false movement? Try this after the threshold:
+  # lowpass_filter:
+  #   cutoff: 9Hz
+
+binary_sensor:
+  - platform: espectre
+    motion:
+      name: Movement
+    calibrating:
+      name: Calibrating
+
+sensor:
+  - platform: espectre
+    movement:
+      name: Movement score
+      # Off in HA by default: a value a second would bloat its database.
+      # movement_test.py reads it straight from the board.
+      disabled_by_default: true
+      filters:
+        # Highest of each second (4 readings), so short peaks survive.
+        - max:
+            window_size: 4
+            send_every: 4
+    diagnostics:
+      update_interval: 60s
+      csi_occupancy:
+        name: WiFi readings usable  # needs 70% or more
+  - platform: wifi_signal
+    name: WiFi signal
+    update_interval: 60s
+
+number:
+  - platform: espectre
+    threshold:
+      name: Movement threshold
+    motion_on_hits:
+      name: Movement on hits
+    motion_off_hits:
+      name: Movement off hits
+
+select:
+  - platform: espectre
+    detection_algorithm:
+      name: Detection method
+
+button:
+  - platform: espectre
+    name: Recalibrate
+  - platform: restart
+    name: Restart
