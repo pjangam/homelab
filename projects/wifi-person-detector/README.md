@@ -4,7 +4,7 @@ One spare ESP32 that tells HA when someone comes into the living room and when
 the room is empty, so the tubelight follows. Why, options and history:
 [`tracker/wifi-person-detector.md`](../../tracker/wifi-person-detector.md).
 
-**Stage now: flashed and in HA since 2026-12-31, short fan-off tests passed, fan tests not run, automation loaded but switched off, radar not bought.**
+**Stage now: flashed and in HA since 2026-12-31, short fan-off tests passed, short fan-on checks passed, lights on in use, lights off waits for the radar (not bought).**
 
 | Sensor | How | Turns the light | Cannot |
 |---|---|---|---|
@@ -17,7 +17,7 @@ the room is empty, so the tubelight follows. Why, options and history:
 | Started by | power; a USB charger of its own, not a shared multi-port GaN one |
 | Talks to | HA's ESPHome integration, API `:6053` (encrypted), OTA `:3232` |
 | Automation | [`room_lights.yaml`](../voice-assistant/packages/room_lights.yaml) in HA's packages folder; switches `switch.living_room_tubelight` (Tinxy, so not in an ISP outage) |
-| Off switch | `input_boolean.living_room_auto_lights`; **starts off** |
+| Off switch | `input_boolean.living_room_auto_lights`; on since 2026-12-31 |
 | Secrets | `esphome/secrets.yaml`, gitignored; made on xero, the Mac copies it |
 | State | none, except `results/` on xero (gitignored: it shows when the room was empty) |
 
