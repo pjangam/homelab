@@ -18,6 +18,9 @@ whether the MirAIe AC is actually usable (only while the "AC health alerts" swit
 ([`projects/miraie-ac/`](../miraie-ac/README.md)) - which it also auto-fixes
 once per outage.
 
+**Containers stopped on purpose** go in `STOPPED_ON_PURPOSE` in `healthcheck.sh` (now `openclaw-gateway`,
+`openclaw-tailscale`): no alert while stopped, normal health checks once started again.
+
 | | |
 |---|---|
 | `healthcheck.sh` | the check itself (cron, */15) |

@@ -845,6 +845,9 @@ services:
     # volume here would hold on to removed users.
     tmpfs:
       - /data
+    # The image fills /data/lib only on a container's first start, but a restart
+    # (every reboot) empties the tmpfs, and smbd then crash-loops without this.
+    entrypoint: ["sh", "-c", "mkdir -p /data/lib/private && exec /init"]
     volumes:
       # The folder, not the file: git replaces files, a file mount goes stale.
       - ./services/samba:/config:ro

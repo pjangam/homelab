@@ -201,6 +201,10 @@ pool's root dataset, and `zfs create` then refuses to mount over it.
 
 ## Gotchas
 
+- **`smbd` crash-loops with `mkdir failed on directory /var/lib/samba/private/msg.sock`:** the image creates its
+  state folders only on a container's first start, and every restart empties the `/data` tmpfs. The `entrypoint`
+  in `docker-compose.yml` recreates the folder; do not drop it. Broke on the 2027-01-01 reboot;
+  `test_samba.sh` now restarts its container to cover this.
 - **Tailnet refused, LAN fine:** `SAMBA_HOSTS_ALLOW` lost `100.64.0.0/10`. The image's own default leaves it out.
 - **A share "looks empty" on the iPhone.** A server saved in Files with a
   share in its address (`smb://…/phone-uploads`) only ever opens that share.

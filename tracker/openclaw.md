@@ -106,6 +106,7 @@ Details, run steps and teardown: [`services/openclaw/README.md`](../services/ope
   - 1-2h: web UI trial, decide keep or delete - the overrun is the hardening, not the install
 
 #### Log
+- 2027-01-01: healthcheck no longer alerts while the OpenClaw containers are stopped (user); `STOPPED_ON_PURPOSE` in `projects/healthcheck/healthcheck.sh`.
 - 2026-12-29: container stopped (user): installed but never set up. `docker compose up -d openclaw-gateway` starts it; a plain `docker compose up -d` would too. Review its security before first use.
 - 2026-11-26: researched in conversation; concluded it adds only "messages you first" and judged email/PR triage; parked, probably never.
 - 2026-12-05: reopened as a trial. Architecture review found the bind note backwards, a Caddy port reaching the LAN, terminal/plugin installs on by default and billing to extra usage. Built: gateway `2026.12.3` on its own network with sidecar config, fence applied (`security audit` 0 warn), Claude Code 2.1.337 in the volume; ~1.2 GB idle RSS. Waiting on the Tailscale key and the Claude login.

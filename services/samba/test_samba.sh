@@ -6,12 +6,18 @@ set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); IMG=${SAMBA_IMAGE:-crazymax/samba:latest}; N=samba-test
 T=$(mktemp -d); trap 'docker rm -fv $N >/dev/null 2>&1; rm -rf "$T"' EXIT
 mkdir -p "$T"/{share,albums,documents,c}; chmod 755 "$T"
-docker run -d --name $N --tmpfs /data -p 127.0.0.1:1445:445 -e CONFIG_FILE=/config/config.yml \
+# Same entrypoint as docker-compose.yml: keep the two in step.
+docker run -d --name $N --tmpfs /data --entrypoint sh -p 127.0.0.1:1445:445 -e CONFIG_FILE=/config/config.yml \
   -e SAMBA_WIDE_LINKS=no -e SAMBA_HOSTS_ALLOW="127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10" \
   -e SAMBA_USER=phoneupload -e SAMBA_PASSWORD=testA1 -e SAMBA_PASSWORD_BHAKTI=testB2 \
-  -v "$HERE:/config:ro" -v "$T/share:/share" -v "$T/albums:/albums" -v "$T/documents:/documents" "$IMG" >/dev/null || exit 1
-for _ in $(seq 30); do [ "$(docker inspect -f '{{.State.Health.Status}}' $N)" = healthy ] && break; sleep 2; done
+  -v "$HERE:/config:ro" -v "$T/share:/share" -v "$T/albums:/albums" -v "$T/documents:/documents" "$IMG" \
+  -c 'mkdir -p /data/lib/private && exec /init' >/dev/null || exit 1
+healthy() { for _ in $(seq 35); do [ "$(docker inspect -f '{{.State.Health.Status}}' $N)" = healthy ] && return; sleep 2; done; return 1; }
 bad=0
+healthy || { echo "FAIL not healthy after first start"; bad=1; }
+# A restart (every reboot) empties the /data tmpfs; everything below runs after one.
+docker restart $N >/dev/null
+healthy || { echo "FAIL not healthy after a restart"; bad=1; }
 smb() { docker run --rm --network host -v "$T/c:/c" --entrypoint smbclient "${CLIENT_IMAGE:-$IMG}" -p 1445 "//127.0.0.1/$1" -U "$2" -c "$3" 2>&1; }
 ok()  { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: got '$2', want '$3'"; bad=1; fi; }
 P=phoneupload%testA1 B=bhakti%testB2

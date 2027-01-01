@@ -30,10 +30,15 @@ export PATH="$HOME/.local/bin:$PATH"
 problems=()
 docker_bad_containers=()
 
+# Containers stopped on purpose: no alert while they are stopped. Once started
+# again they are checked for health like any other.
+STOPPED_ON_PURPOSE=" openclaw-gateway openclaw-tailscale "
+
 # Docker containers: anything not running, or running but unhealthy
 while IFS=$'\t' read -r name state status; do
   [ -z "$name" ] && continue
   if [ "$state" != "running" ]; then
+    [ "$state" = exited ] && [[ "$STOPPED_ON_PURPOSE" == *" $name "* ]] && continue
     problems+=("🐳 $name container $state"$'\n'"  $status")
     docker_bad_containers+=("$name")
   fi
