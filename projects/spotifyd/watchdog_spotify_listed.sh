@@ -92,7 +92,10 @@ if [ -f "$up_file" ] && [ $(( (now - $(cat "$up_file")) / 60 )) -lt "$OUTAGE_WIN
   grace=0
 fi
 
-for name in ${HOSTS:-xero raspberrypi}; do
+# pi_spotifyd_off: the Pi's is stopped on purpose, and a restart would start it.
+default_hosts="xero raspberrypi"
+[ -e "$REPO/projects/spotifyd/pi_spotifyd_off" ] && default_hosts="xero"
+for name in ${HOSTS:-$default_hosts}; do
   since_file="$STATE_DIR/listed-missing-since-$name"
   last_file="$STATE_DIR/listed-last-restart-$name"
   defer_file="$STATE_DIR/listed-deferred-since-$name"

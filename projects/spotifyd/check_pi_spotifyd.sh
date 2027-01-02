@@ -12,6 +12,9 @@ REPO="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
 PI="${PI:-pramod@192.168.1.124}"
 STATE_DIR="$HOME/.cache/spotifyd-watchdog"
 
+# Stopped on purpose: answer "can't tell", which never alerts.
+if [ -e "$REPO/projects/spotifyd/pi_spotifyd_off" ]; then echo "2 2 -1"; exit 0; fi
+
 "$REPO/projects/spotifyd/check_spotifyd_advertising.sh" 8 raspberrypi --remote >/dev/null 2>&1
 advert_rc=$?
 "$REPO/projects/spotifyd/check_spotify_listed.sh" raspberrypi >/dev/null 2>&1

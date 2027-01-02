@@ -3,8 +3,8 @@
 Spotify Connect with no GUI, so HA scripts and the phone can play to the
 bedroom speaker. It runs on **both** hosts: the wol-sender Pi (`raspberrypi`,
 the bedroom speaker, since the 2026-09-24 audio move; Play Bedroom Track
-targets it) and xero (`xero`, enabled again since 2026-10-27). Keep both
-enabled. The setup below is xero's, which is where it was first built.
+targets it; **off since 2027-01-02**, below) and xero (`xero`, enabled again
+since 2026-10-27). The setup below is xero's, which is where it was first built.
 
 | | |
 |---|---|
@@ -23,6 +23,18 @@ enabled. The setup below is xero's, which is where it was first built.
 | **xero's speaker: reconnect on voice play** | `bt_speaker_mqtt.py` as `bt-speaker-mqtt.service` (`systemd --user`): HA publishes `bt_speaker_xero/connect`, it reconnects and answers on `bt_speaker_xero/state` |
 | **Build for the Pi** | `build_spotifyd_arm64.sh`, `build_spotifyd_on_pi.sh`, `install_raspotify_pi.sh` |
 | **xero: patched build for HA song clicks** | `build_spotifyd_webapi_fix.sh` (one core, stops at 85°C) then `install_spotifyd_xero.sh` (keeps `~/.local/bin/spotifyd.prev`) |
+
+### The Pi's spotifyd is off (2027-01-02)
+
+- **Why:** music kept starting by accident (user). Off for some time, not for good. xero's is unchanged.
+- **What is off:** the Pi's `spotifyd.service` (disabled), its watchdog cron line (commented out), and xero's restarts and alerts for it (the file `pi_spotifyd_off`).
+- **Does not work meanwhile:** anything that plays Spotify in the bedroom, such as Play Bedroom Track. White noise is separate and still works.
+- **The "Homelab Spotifyd (wol Pi)" tile** reads OK while it is off; it is not being checked.
+
+Turn it back on, from xero:
+1. `ssh 192.168.1.124 'systemctl --user enable --now spotifyd'`
+2. `ssh 192.168.1.124 crontab -e` and uncomment the `watchdog_spotifyd.sh` line
+3. `git rm projects/spotifyd/pi_spotifyd_off` and commit
 
 ### Trap: the connection to Spotify drops, and the watchdog's restart cut the song (2026-12-18)
 

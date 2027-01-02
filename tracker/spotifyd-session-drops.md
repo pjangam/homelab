@@ -7,6 +7,7 @@
 #### Open items
 - [ ] **Claude:** after the next real drop during music, check the log shows the watchdog waiting and then restarting (`journalctl -t spotifyd-watchdog | grep waiting`)
 - [ ] **Claude:** when a spotifyd release ships with librespot's reconnect fix (PR #1871 merged), install it on xero and the Pi and check the drops no longer need a restart
+- [ ] **Pramod:** say when to turn the Pi's spotifyd back on (off since 2027-01-02; steps in `projects/spotifyd/README.md`)
 
 **Why:** on 2026-12-18 a 17-minute song on xero stopped partway.
 **State:** both watchdogs now wait for the music to stop, on xero and the Pi. The drops themselves continue until upstream ships a fix.
@@ -28,3 +29,4 @@
 
 #### Log
 - **2026-12-18:** diagnosed; `spotifyd_playing.sh` added and used by both watchdogs; deployed to the Pi. Stubbed tests pass; the playing check was tried on both hosts with a silent stream. Not yet seen in a real drop.
+- **2027-01-02:** the Pi's spotifyd turned off for some time (user: music started by accident, several false triggers); xero's stays on. Undo steps in the project README.
