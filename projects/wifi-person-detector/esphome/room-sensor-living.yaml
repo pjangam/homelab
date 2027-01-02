@@ -1,6 +1,6 @@
 # Living room sensor: a bare ESP32 that notices movement from how bodies
 # disturb the WiFi signal (ESPectre). It cannot see a still person, so
-# HA waits 30 minutes before "off". A quicker off needs the radar in radar.yaml.
+# HA waits 10 minutes before "off". A quicker off needs the radar in radar.yaml.
 # See projects/wifi-person-detector/README.md.
 substitutions:
   name: room-sensor-living

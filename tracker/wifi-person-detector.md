@@ -7,20 +7,20 @@
 #### Open items
 - [ ] **Pramod:** use it for a few evenings and say if the light comes on with nobody there, misses someone, or goes off on someone sitting still
 - [ ] **Claude, after those evenings:** check the movement history in HA for false triggers (replaces the 30-minute empty-room tests)
-- [ ] **Pramod:** if 30 minutes is too slow or it goes dark on people, buy the LD2410C radar (parts below)
+- [ ] **Pramod:** if 10 minutes goes dark on people sitting still, buy the LD2410C radar (parts below)
 - [ ] **Claude, once the radar is bought:** wiring diagram for that module (circuit-diagram agent)
 - [ ] **Together, once the radar is wired:** repeat the tests; lights off then starts working by itself
 - [ ] **Pramod:** before next Diwali, buy an ESP32 for the door lights or take this board back
 
 **Why:** the idea arrived 2026-12-12 through the Discord idea bot as just "wifi based person detector"; no purpose was given. The appeal is real: no camera, no lens, no extra sensor, only a bare ESP32 on a charger. He sent the same idea again on 2026-12-31 as a [709 Lab reel](https://www.instagram.com/reel/DhkPF0nvvb_/), with no comment.
-**State:** board flashed and in HA 2026-12-31, placed in the living room the same day (-40 dBm, 95% of readings usable). Short tests with the fan off passed; short fan-on checks passed too. Lights on and off (30 minutes) switched on 2026-12-31, WiFi only; radar not bought. Code: [`projects/wifi-person-detector/`](../projects/wifi-person-detector/README.md).
+**State:** board flashed and in HA 2026-12-31, placed in the living room the same day (-40 dBm, 95% of readings usable). Short tests with the fan off passed; short fan-on checks passed too. Lights on and off switched on 2026-12-31 (off after 10 minutes since 2027-01-02, 30 before), WiFi only; radar not bought. Code: [`projects/wifi-person-detector/`](../projects/wifi-person-detector/README.md).
 
 #### Decided (user, 2026-12-31)
 - **Purpose:** lights on at entry, off when the room is empty.
 - **Room:** living room. **Board:** the Diwali ESP32. An unused spare was the first choice; this is the one that turned up, and Pramod said to use it.
 
 #### Design (Claude, 2026-12-31)
-- **WiFi alone for now:** on at entry, off after 30 minutes without movement (user, 2026-12-31: nobody sits still that long). If the radar is added, it takes over both and WiFi is ignored.
+- **WiFi alone for now:** on at entry, off after 10 minutes without movement (user, 2027-01-02; 30 before). If the radar is added, it takes over both and WiFi is ignored.
 - **What the radar would add:** WiFi sensing reads a still person as nobody, so a quick off needs the radar.
 - **Light:** `switch.living_room_tubelight`, from 30 minutes before sunset until sunrise, all night (user, 2026-12-31). Off works at any hour. If the automation switched it off, movement in those hours brings it straight back; if a person did, only after 15 minutes.
 - **ESPectre, not RuView** (asked 2026-12-31): RuView's own numbers are poor, and ESPectre is already in ESPHome.
@@ -141,3 +141,4 @@ qty | item | est | note
 - 2026-12-31: **lights on switched on** (Pramod), before the long empty-room tests; real use will show any false triggers.
 - 2026-12-31: **lights off put off for later** (Pramod), maybe with the LD2410C. Stopgap offered, not built: off after ~45 minutes with no WiFi movement, and any movement turns it straight back on if the automation switched it off (skips the 15-minute wait). Risk: goes dark on someone sitting very still.
 - 2026-12-31: **lights off built after all, WiFi only, 30 minutes** (Pramod's call and number). HA only, no reflash. Conditions checked against made-up times; not yet seen switching the light for real.
+- 2027-01-02: **lights off after 10 minutes instead of 30** (Pramod). More likely to go dark on someone sitting still; movement turns it back on in the lights-on hours.

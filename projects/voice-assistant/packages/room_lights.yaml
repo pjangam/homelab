@@ -5,8 +5,7 @@
 #
 # Two sensors on one board:
 #   ..._movement  WiFi sensing. Cannot see a still person, so it turns OFF only
-#                 after 30 minutes without movement (user, 2026-12-31: nobody
-#                 sits still that long). Used only while there is no radar.
+#                 after 10 minutes without movement (user, 2027-01-02; was 30). Used only while there is no radar.
 #   ..._presence  the radar, not bought yet. Sees a still person, so OFF after
 #                 10 minutes. Takes over both jobs once it works.
 # Unknown/unavailable never counts as empty.
@@ -83,7 +82,7 @@ automation:
       - trigger: state
         entity_id: binary_sensor.living_room_sensor_movement
         to: "off"
-        for: {minutes: 30}
+        for: {minutes: 10}
         id: wifi
     conditions:
       - condition: template
