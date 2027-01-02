@@ -37,13 +37,20 @@
 #     *used*, without clearing it, so every repair looked like a fix and the
 #     evidence went with it. It is kept because MagicDNS does sometimes need
 #     the nudge, but it now runs after step 1 has been verified, not instead.
+#
+# Usage: fix_macbook_dns.sh [--force]
+#   The fix steps run only when `ping google.com` fails and `ping 1.1.1.1`
+#   works, i.e. DNS is broken but the internet is up. --force runs them anyway:
+#   needed for the 8.8.8.8/1.1.1.1 variant above, where lookups work but skip
+#   Pi-hole, so the name ping passes.
 set -u
 
-# Status before the fix. Name fails but IP works = DNS is the problem, carry on.
-# Both fail = the internet itself is down, and this script will not help.
-ping -c3 google.com   # works = DNS works
-
-ping -c3 1.1.1.1      # works = the internet is up
+FORCE=0
+case "${1:-}" in
+  --force) FORCE=1 ;;
+  "") ;;
+  *) echo "usage: $0 [--force]" >&2; exit 2 ;;
+esac
 
 # The Wi-Fi service's UUID. Its Setup: key is where the bad pair lands, and
 # `networksetup` cannot see that key - so read it with scutil, here and after.
@@ -67,6 +74,31 @@ show_setup_dns() {
   return 0
 }
 
+# Gate: name fails but IP works = DNS is the problem, carry on.
+# Name works = nothing to fix. Both fail = the internet itself is down, and this
+# script will not help.
+echo "=== is DNS the problem? ==="
+ping -c2 -t5 google.com >/dev/null 2>&1 && NAME_OK=1 || NAME_OK=0
+ping -c2 -t5 1.1.1.1    >/dev/null 2>&1 && IP_OK=1   || IP_OK=0
+echo "  ping google.com: $([ $NAME_OK = 1 ] && echo ok || echo FAIL)"
+echo "  ping 1.1.1.1:    $([ $IP_OK = 1 ] && echo ok || echo FAIL)"
+if [ $FORCE = 1 ]; then
+  echo "  --force given: running the fix steps regardless"
+elif [ $NAME_OK = 0 ] && [ $IP_OK = 1 ]; then
+  echo "  DNS is broken, internet is up: fixing"
+elif [ $IP_OK = 0 ]; then
+  echo "  1.1.1.1 unreachable: the internet (or the Wi-Fi) is down, not DNS. Nothing changed."
+  exit 1
+else
+  echo "  DNS works: nothing to fix. Nothing changed."
+  if ! show_setup_dns; then
+    echo "  Lookups work but the override above is still there (likely bypassing"
+    echo "  Pi-hole). Re-run with --force to clear it."
+  fi
+  exit 0
+fi
+
+echo
 echo "=== before ==="
 echo "--- what networksetup thinks (it answered 'clean' through every outage) ---"
 networksetup -getdnsservers "Wi-Fi" | sed 's/^/  /'

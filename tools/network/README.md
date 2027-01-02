@@ -33,7 +33,7 @@ keeps breaking", and `docs/incidents/2026-09-23-mac-dns-openvpn-connect-left-sta
 | | |
 |---|---|
 | `diagnose_macbook_dns.sh` | what the Mac is configured to use, right now |
-| `fix_macbook_dns.sh` | undo the overrides (needs sudo, on the Mac) |
+| `fix_macbook_dns.sh` | undo the overrides (needs sudo, on the Mac); acts only when `ping google.com` fails and `ping 1.1.1.1` works, `--force` to run anyway |
 | `find_mac_stale_dns.sh` | read-only hunt for the bad pair in the places that **survive** the repair |
 | `mac-dns-recorder.sh` + `setup-mac-dns-recorder.sh` | record the resolver config every time it changes, under launchd - for catching it when nobody is watching |
 | `summarize_dns_snapshots.sh` | collapse that log to its transitions, against the tunnel coming up and down |
