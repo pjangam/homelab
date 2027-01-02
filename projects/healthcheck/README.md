@@ -31,6 +31,7 @@ once per outage.
 | `check_tailscale_expiry.py` | Linux tailnet nodes whose 180-day login is running out, or xero itself logged out. Run it by hand any time; `TS_WARN_DAYS=100` looks further ahead. Nodes with key expiry disabled never show. Tests: `test_tailscale_expiry.py` |
 | `check_bluetooth_drops.sh` | alerts on 5+ Bluetooth drops or hangs in 3 min, or a dead USB controller, with the command that protects the backup HDD. Single drops stay quiet. Run it by hand any time: no output means healthy. Tests: `test_bluetooth_drops.sh` |
 | `test_cpu_temp_check.sh`, `test_ssd_temp_check.sh`, `test_healthcheck_dashboard_verify.sh` | tests |
+| `test_alert_offline.sh` | tests that an alert raised with no internet is held and sent by the next online run (since 2027-01-02; before, it was marked sent and lost) |
 | `test_audio_bridges_check.sh` | runs the audio-bridge block alone against the live broker; `--fake` proves the alarm path on throwaway topics (no mail, real bridges untouched) |
 
 Alert routing (email + ntfy, and which topic) is in

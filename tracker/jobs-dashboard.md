@@ -7,7 +7,7 @@
 #### Open items
 - [ ] **Claude, 2026-11-20:** check the first nightly runs under timers: Vaultwarden 02:00, HA 03:00, hardware.md 03:30, documents 03:45, spotify-songs 04:30 (`backup.log`, dashboard rows no longer "not run yet", healthcheck backup ages)
 - [ ] **Claude, 2026-12-01:** check `glacier-archive`'s first run from its timer (04:00, hours; `backup.log`)
-- [ ] **Pramod:** decide whether healthcheck should alert on a failed `job-*` run (left out of its failed-units check for now, to keep alerting unchanged)
+- [ ] **Pramod:** decide whether healthcheck should alert on a failed `job-*` run (left out of its failed-units check for now, to keep alerting unchanged; `glacier-archive` has its own alert since 2027-01-02)
 - [ ] **Claude, after 2026-11-25:** remove the Diwali one-off, the crontab's last line
 - [ ] **Claude:** phase 1 remainder: scrub/TRIM read from `zpool status` (root's `/etc/cron.d`)
 - [ ] **Claude:** phase 2: repo-owned long-running `systemd --user` units (allowlist)

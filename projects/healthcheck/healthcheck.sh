@@ -139,8 +139,15 @@ backup_immich_age_hours=""
 if [ -f "$BACKUP_LOG" ]; then
   check_backup_freshness "Vaultwarden" "Backup complete: vaultwarden_" backup_vw_age_hours
   check_backup_freshness "Home Assistant" "] Done." backup_ha_age_hours
-  # Monthly (cron on the 1st, projects/immich-backup): 33 days of slack.
-  check_backup_freshness "Immich Deep Archive" "Immich archive complete:" backup_immich_age_hours 792
+  # Monthly (the 1st, retried on the 2nd; projects/immich-backup). A failed last
+  # run is listed until one succeeds; the age check (33 days of slack) is for
+  # a run that never started.
+  immich_failed=$("$SCRIPT_DIR/projects/immich-backup/check_archive.sh")
+  if [ -n "$immich_failed" ]; then
+    problems+=("$immich_failed")
+  else
+    check_backup_freshness "Immich Deep Archive" "Immich archive complete:" backup_immich_age_hours 792
+  fi
 else
   problems+=("🗄️ backup.log missing"$'\n'"  $BACKUP_LOG - backup freshness unknown")
 fi
@@ -851,8 +858,21 @@ headlines() { grep -v '^ ' | grep -v '^$'; }
 previous=""
 [ -f "$STATE_FILE" ] && previous=$(cat "$STATE_FILE")
 
+# Email and the phone push (via ntfy.sh) both need the internet. Offline, send
+# nothing and leave the state file alone, so the next run with a connection
+# sends it; marking it sent here lost the alert for good (2027-01-01).
+online() {
+  curl -fsS -m 10 -o /dev/null https://ntfy.sh/v1/health 2>/dev/null ||
+    curl -fsS -m 10 -o /dev/null https://www.google.com/generate_204 2>/dev/null
+}
+alert_offline() {
+  online && return 1
+  echo "[$(date)] no internet, alert held for the next run: $1"
+}
+
 if [ ${#problems[@]} -eq 0 ]; then
   if [ -n "$previous" ]; then
+    alert_offline "all clear" && exit 0
     send_email "[homelab] ✅ all clear" "Resolved:"$'\n\n'"$previous"
     push_ntfy "homelab: all clear" "Resolved:"$'\n'"$(headlines <<< "$previous")" 3 white_check_mark
     rm -f "$STATE_FILE"
@@ -877,6 +897,7 @@ if [ "$(headlines <<< "$current")" != "$(headlines <<< "$previous")" ]; then
   fi
   priority=4; tag=warning
   grep -q '^🔥' <<< "$current" && { priority=5; tag=rotating_light; }
+  alert_offline "$title" && exit 0
   send_email "[homelab] $title" "$current"
   push_ntfy "$title" "$push_body" "$priority" "$tag"
   printf '%s' "$current" > "$STATE_FILE"

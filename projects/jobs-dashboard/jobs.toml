@@ -176,6 +176,14 @@ log = "backup.log"
 network = true
 
 [[job]]
+name = "glacier-archive-retry"
+host = "xero"
+desc = "Starts glacier-archive again on the 2nd if it has not completed this month"
+on_calendar = "*-*-02 04:00:00"
+command = "projects/immich-backup/retry_archive.sh"
+log = "backup.log"
+
+[[job]]
 name = "spotify-songs-sync"
 host = "xero"
 desc = "Rebuilds the \"play <song>\" voice list from Spotify liked songs; retrains STT if changed"

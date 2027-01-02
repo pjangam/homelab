@@ -44,3 +44,24 @@ projects/immich-backup/archive_to_glacier.sh             # first run: ~80G, hour
 
 Monthly (1st, 04:00) from the `job-glacier-archive` timer in `projects/jobs-dashboard/jobs.toml`, logging into `backup.log` like the
 other backups.
+
+## When a run fails (since 2027-01-02)
+
+- **Alert at once:** `archive_to_glacier.sh` emails and pushes as it exits. Lost if the network is what failed.
+- **Alert that stays:** `check_archive.sh`, run by healthcheck every 15 min, lists the failure until a run succeeds. It also catches a run cut off by a power cut. Alerts raised offline are held until there is internet.
+- **Automatic retry:** `job-glacier-archive-retry`, 04:00 on the 2nd, starts the normal job again unless it completed this month or is still running. One retry only.
+- **By hand, after that:** it resumes after the last finished bundle.
+
+  ```
+  systemctl --user start --no-block job-glacier-archive.service
+  tail -f backup.log      # ends with "Immich archive complete"
+  ```
+
+  Start it this way, not by running the script: only the job logs to `backup.log`, which the alert reads.
+
+| Script | |
+|---|---|
+| `archive_to_glacier.sh` | the archive run |
+| `check_archive.sh` | prints the problem while the last run is a failed one |
+| `retry_archive.sh` | the 2nd's retry; `--dry-run` says what it would do |
+| `test_archive.sh`, `test_retry_and_check.sh` | tests, nothing uploaded or started |
